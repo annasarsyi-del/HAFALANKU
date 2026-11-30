@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="emeraldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0E4A36" />
+      <stop offset="100%" stop-color="#07281D" />
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F2D778" />
+      <stop offset="50%" stop-color="#D4AF37" />
+      <stop offset="100%" stop-color="#A67C1E" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#emeraldGrad)" />
+  <g transform="translate(256, 256)">
+    <rect x="-136" y="-136" width="272" height="272" rx="18" fill="none" stroke="url(#goldGrad)" stroke-width="14" />
+    <rect x="-136" y="-136" width="272" height="272" rx="18" transform="rotate(45)" fill="none" stroke="url(#goldGrad)" stroke-width="14" />
+    <circle cx="0" cy="0" r="108" fill="#082D21" stroke="url(#goldGrad)" stroke-width="6" />
+    <!-- Open Mushaf Book -->
+    <path d="M-64,-34 C-40,-44 -14,-40 0,-26 C14,-40 40,-44 64,-34 L64,46 C40,36 14,40 0,52 C-14,40 -40,36 -64,46 Z" fill="#FAF8F3" stroke="url(#goldGrad)" stroke-width="6" stroke-linejoin="round" />
+    <line x1="0" y1="-26" x2="0" y2="52" stroke="#B8860B" stroke-width="4" />
+    <line x1="-46" y1="-12" x2="-14" y2="-8" stroke="#0E4A36" stroke-width="5" stroke-linecap="round" />
+    <line x1="-46" y1="6" x2="-14" y2="10" stroke="#0E4A36" stroke-width="5" stroke-linecap="round" />
+    <line x1="-46" y1="24" x2="-14" y2="28" stroke="#D4AF37" stroke-width="5" stroke-linecap="round" />
+    <line x1="14" y1="-8" x2="46" y2="-12" stroke="#0E4A36" stroke-width="5" stroke-linecap="round" />
+    <line x1="14" y1="10" x2="46" y2="6" stroke="#0E4A36" stroke-width="5" stroke-linecap="round" />
+    <line x1="14" y1="28" x2="46" y2="24" stroke="#D4AF37" stroke-width="5" stroke-linecap="round" />
+  </g>
+</svg>

@@ -1,0 +1,83 @@
+{
+  "entities": {
+    "PageProgress": {
+      "title": "PageProgress",
+      "description": "Hafalan (memorization) and fluency status plus personal notes for a single Madinah Mushaf page (1 to 604).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated user UID owning this page record.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pageNumber": {
+          "type": "integer",
+          "description": "Madinah Mushaf page number between 1 and 604."
+        },
+        "isMemorized": {
+          "type": "boolean",
+          "description": "Whether the user has memorized (Sudah Hafal) this page."
+        },
+        "isFluent": {
+          "type": "boolean",
+          "description": "Whether the user recites this page fluently (Sudah Lancar)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Personal memorization notes for this page (maximum 1000 characters).",
+          "maxLength": 1000
+        },
+        "memorizedAyahs": {
+          "type": "array",
+          "description": "Bounded list (max 50) of memorized ayah keys formatted as '{surah}:{ayah}' on this page."
+        },
+        "fluentAyahs": {
+          "type": "array",
+          "description": "Bounded list (max 50) of fluent ayah keys formatted as '{surah}:{ayah}' on this page."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": ["pageNumber", "isMemorized", "isFluent", "notes", "updatedAt"]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "A user-bookmarked Madinah Mushaf page number (1 to 604).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated user UID owning this bookmark.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pageNumber": {
+          "type": "integer",
+          "description": "Madinah Mushaf page number between 1 and 604."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the bookmark was created."
+        }
+      },
+      "required": ["userId", "pageNumber", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/pages/{pageId}": {
+      "schema": { "$ref": "#/entities/PageProgress" },
+      "description": "Per-user Quran Mushaf page memorization progress and notes, synchronized with the Android app."
+    },
+    "/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "Top-level collection of bookmarked Mushaf pages keyed by {userId}_{pageNumber}."
+    }
+  }
+}
