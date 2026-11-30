@@ -131,24 +131,26 @@ type MushafViewportMode =
 
 /**
  * Responsive viewport layout hook:
- * - Tablet / iPad Landscape (wide horizontal screens): centered 2-page RTL book spread with balanced outer left/right margins
- * - Tablet / iPad Portrait (min(w, h) >= 600 && w >= 768 && w <= h): full-screen 2-page RTL spread (unchanged)
- * - Phone Landscape (w > h && w >= 560): symmetrical portrait-proportioned 2-page RTL spread
- * - Phone Portrait (or ultra-compact screens): 1 full-screen page
+ * - Portrait / Vertical (w <= h): ALWAYS 1 page!
+ *   - >= 600px wide (tablet/iPad portrait & narrow vertical desktop windows): centered proportional single-page book frame ('tablet-portrait')
+ *   - < 600px wide (phone portrait): full-screen single page ('phone-portrait')
+ * - Landscape / Horizontal (w > h): 2-page RTL open-book spread
+ *   - Tablet / Desktop Landscape: centered 2-page RTL book spread ('tablet-landscape')
+ *   - Phone Landscape (w >= 560): compact 2-page RTL book spread ('phone-landscape')
  */
 function useMushafViewportMode(): MushafViewportMode {
   const computeMode = (): MushafViewportMode => {
     if (typeof window === 'undefined') return 'phone-portrait';
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const minDim = Math.min(w, h);
-    if (minDim >= 600 && w >= 768) {
-      return w > h ? 'tablet-landscape' : 'tablet-portrait';
+    if (w <= h) {
+      return w >= 600 ? 'tablet-portrait' : 'phone-portrait';
     }
-    if (w > h && w >= 900 && h >= 520) {
+    const minDim = Math.min(w, h);
+    if ((minDim >= 600 && w >= 768) || (w >= 900 && h >= 520)) {
       return 'tablet-landscape';
     }
-    if (w > h && w >= 560) return 'phone-landscape';
+    if (w >= 560) return 'phone-landscape';
     return 'phone-portrait';
   };
 
@@ -1532,11 +1534,10 @@ export const LiquidGlassMushafReader: React.FC<
   const viewportMode = useMushafViewportMode();
   const isPhoneLandscape = viewportMode === 'phone-landscape';
   const isTabletLandscape = viewportMode === 'tablet-landscape';
-  const isSpreadMode =
-    viewportMode === 'tablet-portrait' ||
-    isTabletLandscape ||
-    isPhoneLandscape;
-  const isBookFramedSpread = isPhoneLandscape || isTabletLandscape;
+  const isTabletPortrait = viewportMode === 'tablet-portrait';
+  const isSpreadMode = isTabletLandscape || isPhoneLandscape;
+  const isBookFramedSpread =
+    isPhoneLandscape || isTabletLandscape || isTabletPortrait;
 
   // Compute displayed pages:
   // - Two-page spread (RTL): Right = odd page (e.g. Hal. 1), Left = even page (e.g. Hal. 2)
@@ -2798,7 +2799,9 @@ export const LiquidGlassMushafReader: React.FC<
               ? 'mushaf-phone-landscape-viewport'
               : isTabletLandscape
                 ? 'mushaf-tablet-landscape-viewport'
-                : 'relative w-full h-full overflow-hidden'
+                : isTabletPortrait
+                  ? 'mushaf-tablet-portrait-viewport'
+                  : 'relative w-full h-full overflow-hidden'
           }
         >
           <div
@@ -2808,7 +2811,9 @@ export const LiquidGlassMushafReader: React.FC<
                 ? 'mushaf-phone-landscape-book'
                 : isTabletLandscape
                   ? 'mushaf-tablet-landscape-book'
-                  : 'relative w-full h-full overflow-hidden'
+                  : isTabletPortrait
+                    ? 'mushaf-tablet-portrait-book'
+                    : 'relative w-full h-full overflow-hidden'
             }
           >
             <div className="mushaf-page-sheet">

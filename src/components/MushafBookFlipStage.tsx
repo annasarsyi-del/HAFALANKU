@@ -59,7 +59,7 @@ export const MushafBookFlipStage: React.FC<MushafBookFlipStageProps> = ({
   const { direction, fromAnchor, toAnchor } = flipState;
   const liftArc = Math.sin(p * Math.PI); // 0 -> 1 -> 0 smoothly peaking at midpoint
 
-  // 2. Two-Page Physical Arabic RTL Book Spread Flip (Tablet Landscape, Tablet Portrait, Phone Landscape)
+  // 2. Two-Page Physical Arabic RTL Book Spread Flip (Tablet Landscape & Phone Landscape)
   if (flipState.isSpread) {
     const fromRight = fromAnchor;
     const fromLeft = Math.min(604, fromAnchor + 1);
