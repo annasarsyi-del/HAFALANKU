@@ -360,6 +360,10 @@ export const idLocale: Translations = {
     scrubberPrecision: 'Presisi 1/5×',
     scrubberAria: 'Navigasi cepat halaman Mushaf 1 sampai 604',
     scrubberValueText: (page: number, juz: number) => `Halaman ${page}, Juz ${juz}`,
+    spreadToggleSingleAria: 'Beralih ke 1 halaman (potret)',
+    spreadToggleSpreadAria: 'Beralih ke 2 halaman berdampingan',
+    nightModeOnAria: 'Aktifkan mode malam',
+    nightModeOffAria: 'Matikan mode malam (siang)',
   },
   longPressMenu: {
     dialogAria: 'Menu Ayat Mushaf',

@@ -349,6 +349,10 @@ export const thLocale: Translations = {
     scrubberPrecision: 'ละเอียด 1/5×',
     scrubberAria: 'แถบเลื่อนหน้ามุสฮัฟอย่างรวดเร็ว 1 ถึง 604',
     scrubberValueText: (page: number, juz: number) => `หน้า ${page}, ญุซอ์ ${juz}`,
+    spreadToggleSingleAria: 'สลับเป็น 1 หน้า (แนวตั้ง)',
+    spreadToggleSpreadAria: 'สลับเป็น 2 หน้าคู่',
+    nightModeOnAria: 'เปิดโหมดกลางคืน',
+    nightModeOffAria: 'สลับเป็นโหมดกลางวัน',
   },
   longPressMenu: {
     dialogAria: 'เมนูอายะฮ์มุสฮัฟ',

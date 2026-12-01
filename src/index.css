@@ -684,64 +684,7 @@
 }
 
 /* ============================================================================
- * Smooth Gliding "Liquid Glass" Active Word Capsule (Voice Recitation)
- * ============================================================================ */
-.mushaf-liquid-glass-pill {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 5;
-  pointer-events: none;
-  user-select: none;
-  border-radius: 9999px;
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.50) 0%,
-    rgba(255, 255, 255, 0.24) 55%,
-    rgba(246, 241, 231, 0.16) 100%
-  );
-  -webkit-backdrop-filter: blur(10px) saturate(145%);
-  backdrop-filter: blur(10px) saturate(145%);
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  box-shadow:
-    0 6px 18px rgba(36, 28, 21, 0.10),
-    0 1px 3px rgba(36, 28, 21, 0.06),
-    inset 0 1px 1.5px rgba(255, 255, 255, 0.96),
-    inset 0 -1px 1.5px rgba(91, 33, 182, 0.08);
-  transition:
-    transform 185ms cubic-bezier(0.22, 1, 0.36, 1),
-    width 185ms cubic-bezier(0.22, 1, 0.36, 1),
-    height 185ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 150ms ease-out;
-  will-change: transform, width, height, opacity;
-}
-
-.mushaf-liquid-glass-pill::before {
-  content: '';
-  position: absolute;
-  inset: 1px 6px 52% 6px;
-  border-radius: 9999px;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.72) 0%,
-    rgba(255, 255, 255, 0.05) 100%
-  );
-}
-
-.mushaf-liquid-glass-pill--instant {
-  transition: opacity 150ms ease-out !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mushaf-liquid-glass-pill {
-    transition: opacity 120ms ease-out;
-  }
-}
-
-/* ============================================================================
- * Phone Landscape 2-Page Spread (Authentic Open-Book Spread Geometry)
- * Scoped strictly to phones in landscape so portrait & tablet remain untouched.
+ * Phone Landscape 2-Page Spread (Authentic 4:3 Open-Book Spread Geometry: Two 2:3 Pages)
  * ============================================================================ */
 .mushaf-phone-landscape-viewport {
   container-type: size;
@@ -757,8 +700,12 @@
 
 .mushaf-phone-landscape-book {
   position: relative;
-  width: min(100cqw, calc(100cqh * 1.48));
-  height: min(100cqh, calc(100cqw / 1.48));
+  margin-inline: auto;
+  aspect-ratio: 4 / 3;
+  width: min(100cqw, calc(100cqh * 4 / 3));
+  height: min(100cqh, calc(100cqw * 3 / 4));
+  max-width: 100%;
+  max-height: 100%;
   border-radius: 10px;
   overflow: hidden;
   background-color: #FAF6EB;
@@ -825,9 +772,8 @@
 }
 
 /* ============================================================================
- * Tablet / iPad & Wide Landscape 2-Page Spread (Physical Mushaf Book Proportions)
- * Constrains spread width with balanced outer left/right margins so pages never
- * stretch full-bleed across wide horizontal screens.
+ * Tablet / iPad & Wide Landscape 2-Page Spread (Exact 4:3 Open-Book Proportions)
+ * Displays two 2:3 upright Mushaf pages side-by-side in landscape orientation.
  * ============================================================================ */
 .mushaf-tablet-landscape-viewport {
   container-type: size;
@@ -836,7 +782,7 @@
   justify-content: center;
   width: 100%;
   height: 100%;
-  padding: clamp(12px, 2.2dvh, 26px) clamp(44px, 7.5vw, 128px);
+  padding: clamp(12px, 2.2dvh, 26px) clamp(20px, 4.5vw, 72px);
   box-sizing: border-box;
   overflow: hidden;
 }
@@ -844,8 +790,9 @@
 .mushaf-tablet-landscape-book {
   position: relative;
   margin-inline: auto;
-  width: min(100cqw, calc(100cqh * 1.32), 1120px);
-  height: min(100cqh, calc(min(100cqw, 1120px) / 1.24));
+  aspect-ratio: 4 / 3;
+  width: min(100cqw, calc(100cqh * 4 / 3));
+  height: min(100cqh, calc(100cqw * 3 / 4));
   max-width: 100%;
   max-height: 100%;
   border-radius: 14px;
@@ -899,9 +846,59 @@
 }
 
 /* ============================================================================
- * Tablet / iPad & Vertical Wide Viewport 1-Page Framed Mushaf Layout
- * Centers a single proportional Madinah Mushaf page on all vertical screens
- * >= 600px wide so lines stay crisp and readable without stretching full-bleed.
+ * Phone Portrait 1-Page Upright Mushaf Paper (Exact 2:3 Portrait Aspect Ratio)
+ * ============================================================================ */
+.mushaf-phone-portrait-viewport {
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 8px 8px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.mushaf-phone-portrait-book {
+  position: relative;
+  margin-inline: auto;
+  aspect-ratio: 2 / 3;
+  width: min(100cqw, calc(100cqh * 2 / 3));
+  height: min(100cqh, calc(100cqw * 3 / 2));
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  background-color: #FAF6EB;
+  border: 1px solid #D8CBB8;
+  box-shadow:
+    2px 0 0 -1px #FAF6EB,
+    3px 0 0 -1px #D8CBB8,
+    5px 0 0 -2px #EFE7D6,
+    6px 0 0 -2px #D0C0A8,
+    0 12px 28px rgba(36, 28, 21, 0.11),
+    0 3px 8px rgba(36, 28, 21, 0.06);
+}
+
+.mushaf-phone-portrait-book::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: 18px;
+  pointer-events: none;
+  z-index: 6;
+  background: linear-gradient(
+    to left,
+    rgba(45, 28, 16, 0.09) 0%,
+    rgba(45, 28, 16, 0.03) 42%,
+    rgba(45, 28, 16, 0) 100%
+  );
+}
+
+/* ============================================================================
+ * Tablet / iPad & Vertical Wide Viewport 1-Page Upright Mushaf (Exact 2:3 Ratio)
  * ============================================================================ */
 .mushaf-tablet-portrait-viewport {
   container-type: size;
@@ -910,7 +907,7 @@
   justify-content: center;
   width: 100%;
   height: 100%;
-  padding: clamp(12px, 2dvh, 24px) clamp(18px, 4vw, 48px);
+  padding: clamp(12px, 2dvh, 24px) clamp(16px, 3.5vw, 44px);
   box-sizing: border-box;
   overflow: hidden;
 }
@@ -918,8 +915,9 @@
 .mushaf-tablet-portrait-book {
   position: relative;
   margin-inline: auto;
-  width: min(100cqw, calc(100cqh * 0.72), 840px);
-  height: min(100cqh, calc(min(100cqw, 840px) / 0.68));
+  aspect-ratio: 2 / 3;
+  width: min(100cqw, calc(100cqh * 2 / 3));
+  height: min(100cqh, calc(100cqw * 3 / 2));
   max-width: 100%;
   max-height: 100%;
   border-radius: 14px;
@@ -1086,6 +1084,82 @@
   background-color: #FAF6EB;
   pointer-events: none;
   will-change: transform, opacity;
+}
+
+/* ============================================================================
+ * Mushaf Night Mode (.mushaf-night) — Restful Warm Charcoal & Ivory Ink
+ * ============================================================================ */
+.mushaf-night .mushaf-page-sheet,
+.mushaf-night .mushaf-flip-stage,
+.mushaf-night .mushaf-flip-base,
+.mushaf-night .mushaf-flip-half,
+.mushaf-night .mushaf-flip-face,
+.mushaf-night .mushaf-flip-face-inner,
+.mushaf-night .mushaf-flip-single-under,
+.mushaf-night .mushaf-flip-single-sheet {
+  background-color: #16181D;
+}
+
+.mushaf-night .mushaf-phone-portrait-book,
+.mushaf-night .mushaf-tablet-portrait-book {
+  background-color: #16181D;
+  border-color: #2D323D;
+  box-shadow:
+    3px 0 0 -1px #16181D,
+    4px 0 0 -1px #2D323D,
+    7px 0 0 -2px #111317,
+    8px 0 0 -2px #242832,
+    0 18px 42px rgba(0, 0, 0, 0.55),
+    0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.mushaf-night .mushaf-phone-portrait-book::after,
+.mushaf-night .mushaf-tablet-portrait-book::after {
+  background: linear-gradient(
+    to left,
+    rgba(0, 0, 0, 0.42) 0%,
+    rgba(0, 0, 0, 0.16) 42%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.mushaf-night .mushaf-phone-landscape-book,
+.mushaf-night .mushaf-tablet-landscape-book {
+  background-color: #16181D;
+  border-color: #2D323D;
+  box-shadow:
+    -3px 0 0 -1px #16181D,
+    -4px 0 0 -1px #2D323D,
+    -7px 0 0 -2px #111317,
+    -8px 0 0 -2px #242832,
+    3px 0 0 -1px #16181D,
+    4px 0 0 -1px #2D323D,
+    7px 0 0 -2px #111317,
+    8px 0 0 -2px #242832,
+    0 18px 42px rgba(0, 0, 0, 0.58),
+    0 4px 12px rgba(0, 0, 0, 0.36);
+}
+
+.mushaf-night .mushaf-phone-landscape-book::after,
+.mushaf-night .mushaf-tablet-landscape-book::after {
+  background: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.12) 22%,
+    rgba(0, 0, 0, 0.32) 42%,
+    rgba(0, 0, 0, 0.62) 49.5%,
+    rgba(255, 255, 255, 0.08) 50.5%,
+    rgba(0, 0, 0, 0.55) 52%,
+    rgba(0, 0, 0, 0.25) 65%,
+    rgba(0, 0, 0, 0.08) 82%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.mushaf-night .mushaf-phone-landscape-book .mushaf-spine-divider,
+.mushaf-night .mushaf-tablet-landscape-book .mushaf-spine-divider,
+.mushaf-night .mushaf-spine-divider {
+  background: rgba(212, 180, 117, 0.24);
 }
 
 /* ============================================================================

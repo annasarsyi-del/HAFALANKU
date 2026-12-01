@@ -348,6 +348,10 @@ export const jaLocale: Translations = {
     scrubberPrecision: '1/5× 精密',
     scrubberAria: 'ムスハフページ高速スライダー 1から604',
     scrubberValueText: (page: number, juz: number) => `${page}ページ、ジュズウ ${juz}`,
+    spreadToggleSingleAria: '1ページ表示（縦向き）に切替',
+    spreadToggleSpreadAria: '見開き2ページ表示に切替',
+    nightModeOnAria: 'ナイトモードを有効にする',
+    nightModeOffAria: 'デイモードに切替',
   },
   longPressMenu: {
     dialogAria: 'ムスハフ節メニュー',

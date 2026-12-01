@@ -351,6 +351,10 @@ export const frLocale: Translations = {
     scrubberPrecision: 'Précision 1/5×',
     scrubberAria: 'Curseur rapide des pages 1 à 604',
     scrubberValueText: (page: number, juz: number) => `Page ${page}, Juz ${juz}`,
+    spreadToggleSingleAria: 'Passer en vue 1 page (portrait)',
+    spreadToggleSpreadAria: 'Passer en vue double page',
+    nightModeOnAria: 'Activer le mode nuit',
+    nightModeOffAria: 'Passer en mode jour',
   },
   longPressMenu: {
     dialogAria: 'Menu du verset',

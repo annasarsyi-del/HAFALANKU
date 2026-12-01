@@ -355,6 +355,10 @@ export interface Translations {
     scrubberPrecision: string;
     scrubberAria: string;
     scrubberValueText: (page: number, juz: number) => string;
+    spreadToggleSingleAria: string;
+    spreadToggleSpreadAria: string;
+    nightModeOnAria: string;
+    nightModeOffAria: string;
   };
   longPressMenu: {
     dialogAria: string;

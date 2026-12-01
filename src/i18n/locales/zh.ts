@@ -345,6 +345,10 @@ export const zhLocale: Translations = {
     scrubberPrecision: '1/5× 精细',
     scrubberAria: '快速滑动选择 1 至 604 页',
     scrubberValueText: (page: number, juz: number) => `第 ${page} 页，第 ${juz} 卷`,
+    spreadToggleSingleAria: '切换为单页视图（竖屏比例）',
+    spreadToggleSpreadAria: '切换为双页对开视图',
+    nightModeOnAria: '开启夜间模式',
+    nightModeOffAria: '切换为日间模式',
   },
   longPressMenu: {
     dialogAria: '穆斯哈夫经文菜单',

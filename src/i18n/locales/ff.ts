@@ -351,6 +351,10 @@ export const ffLocale: Translations = {
     scrubberPrecision: 'Laaɓal 1/5×',
     scrubberAria: 'Dogdu yaawndu kelle Mushaf 1 haa 604',
     scrubberValueText: (page: number, juz: number) => `Hello ${page}, Juz ${juz}`,
+    spreadToggleSingleAria: 'Waylu to hello gooto (darnde)',
+    spreadToggleSpreadAria: 'Waylu to kelle ɗiɗi takkondirɗe',
+    nightModeOnAria: 'Huɓɓu mbayka jamma',
+    nightModeOffAria: 'Waylu to mbayka ñalawma',
   },
   longPressMenu: {
     dialogAria: 'Cuɓe Aaya Mushaf',

@@ -351,6 +351,10 @@ export const tlLocale: Translations = {
     scrubberPrecision: '1/5× Katumpakan',
     scrubberAria: 'Mabilisang paglipat ng pahina 1 hanggang 604',
     scrubberValueText: (page: number, juz: number) => `Pahina ${page}, Juz ${juz}`,
+    spreadToggleSingleAria: 'Lumipat sa 1 pahina (portrait)',
+    spreadToggleSpreadAria: 'Lumipat sa 2 magkatabing pahina',
+    nightModeOnAria: 'I-on ang night mode',
+    nightModeOffAria: 'Lumipat sa day mode',
   },
   longPressMenu: {
     dialogAria: 'Menu ng Ayah sa Mushaf',

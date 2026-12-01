@@ -15,6 +15,7 @@ export interface BookFlipState {
 
 interface MushafBookFlipStageProps {
   isSpreadMode: boolean;
+  isNightMode?: boolean;
   rightPageNum: number;
   leftPageNum: number | null;
   flipState: BookFlipState | null;
@@ -28,6 +29,7 @@ const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
 
 export const MushafBookFlipStage: React.FC<MushafBookFlipStageProps> = ({
   isSpreadMode,
+  isNightMode = false,
   rightPageNum,
   leftPageNum,
   flipState,
@@ -35,12 +37,10 @@ export const MushafBookFlipStage: React.FC<MushafBookFlipStageProps> = ({
 }) => {
   // 1. Settled Idle State: Pure 2D crisp layout with zero 3D transform overhead
   if (!flipState) {
+    const idleBg = isNightMode ? 'bg-[#16181D]' : 'bg-[#FAF6EB]';
     if (isSpreadMode && leftPageNum) {
       return (
-        <div
-          dir="ltr"
-          className="flex h-full w-full items-stretch bg-[#FAF6EB]"
-        >
+        <div dir="ltr" className={`flex h-full w-full items-stretch ${idleBg}`}>
           {renderHalfPage(leftPageNum, 'left')}
           <div aria-hidden="true" className="mushaf-spine-divider" />
           {renderHalfPage(rightPageNum, 'right')}
@@ -49,7 +49,7 @@ export const MushafBookFlipStage: React.FC<MushafBookFlipStageProps> = ({
     }
 
     return (
-      <div dir="ltr" className="flex h-full w-full items-stretch bg-[#FAF6EB]">
+      <div dir="ltr" className={`flex h-full w-full items-stretch ${idleBg}`}>
         {renderHalfPage(rightPageNum, 'single')}
       </div>
     );

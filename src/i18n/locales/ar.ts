@@ -351,6 +351,10 @@ export const arLocale: Translations = {
     scrubberPrecision: 'دقة ١/٥×',
     scrubberAria: 'شريط التمرير السريع لصفحات المصحف ١ إلى ٦٠٤',
     scrubberValueText: (page: number, juz: number) => `صفحة ${page}، الجزء ${juz}`,
+    spreadToggleSingleAria: 'التبديل إلى صفحة واحدة (عمودي)',
+    spreadToggleSpreadAria: 'التبديل إلى صفحتين متقابلتين',
+    nightModeOnAria: 'تفعيل الوضع الليلي',
+    nightModeOffAria: 'التبديل إلى الوضع النهاري',
   },
   longPressMenu: {
     dialogAria: 'قائمة آية المصحف',

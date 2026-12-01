@@ -359,6 +359,10 @@ export const enLocale: Translations = {
     scrubberPrecision: '1/5× Precision',
     scrubberAria: 'Quick Mushaf page scrubber 1 to 604',
     scrubberValueText: (page: number, juz: number) => `Page ${page}, Juz ${juz}`,
+    spreadToggleSingleAria: 'Switch to single page (portrait)',
+    spreadToggleSpreadAria: 'Switch to two-page spread',
+    nightModeOnAria: 'Enable night mode',
+    nightModeOffAria: 'Switch to day mode',
   },
   longPressMenu: {
     dialogAria: 'Mushaf Ayah Menu',
