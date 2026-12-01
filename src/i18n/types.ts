@@ -355,8 +355,6 @@ export interface Translations {
     scrubberPrecision: string;
     scrubberAria: string;
     scrubberValueText: (page: number, juz: number) => string;
-    recitationListening?: string;
-    recitationStop?: string;
     recitationMicStartAria?: string;
     recitationMicStopAria?: string;
     recitationMicActiveTitle?: string;
