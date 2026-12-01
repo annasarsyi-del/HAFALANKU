@@ -3476,18 +3476,10 @@ async function checkOrRequestMicrophonePermission(): Promise<boolean> {
 
   const handleSelectTestMode = useCallback(
     (nextMode: MemorizationTestMode) => {
-      if (nextMode !== 'normal' && !isPro) {
-        setIsTestModePopoverOpen(false);
-        setProModalContext({
-          isOpen: true,
-          title: 'Mode Fokus & Uji Hafalan (Sembunyikan Ayat)',
-        });
-        return;
-      }
       setTestMode(nextMode);
       setRevealedAyahs(new Set());
     },
-    [isPro]
+    []
   );
 
   const lastSwipeTsRef = useRef(0);
