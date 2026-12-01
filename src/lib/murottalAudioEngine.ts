@@ -482,7 +482,11 @@ class MurottalAudioEngine {
   }
 
   closePlayer(): void {
-    this.stop();
+    const isActivelyPlaying =
+      this.snapshot.status === 'playing' || this.snapshot.status === 'loading';
+    if (!isActivelyPlaying) {
+      this.stop();
+    }
     this.emit({ isPlayerOpen: false });
   }
 
@@ -507,7 +511,8 @@ class MurottalAudioEngine {
 
   async playTrack(
     target: { pageNumber: number; surahId: number; ayahNumber: number },
-    qariOverride?: string
+    qariOverride?: string,
+    openPlayerOnStart = true
   ): Promise<void> {
     const audio = this.ensureAudio();
     if (!audio) return;
@@ -516,6 +521,9 @@ class MurottalAudioEngine {
     const qari = getQariById(qariId);
     const requestToken = ++this.playRequestToken;
     this.triedFallbackForCurrentLoad = false;
+    const nextIsPlayerOpen = openPlayerOnStart
+      ? true
+      : this.snapshot.isPlayerOpen;
 
     const track: MurottalTrack = {
       pageNumber: target.pageNumber,
@@ -544,7 +552,7 @@ class MurottalAudioEngine {
     const fallbackUrl = buildQariFallbackTrackUrl(qari.id, track.surahId);
 
     this.emit({
-      isPlayerOpen: true,
+      isPlayerOpen: nextIsPlayerOpen,
       currentTrack: track,
       status: 'loading',
       currentTime: 0,
@@ -1298,7 +1306,7 @@ class MurottalAudioEngine {
     ) {
       this.onAutoAdvancePage(next.pageNumber);
     }
-    void this.playTrack(next);
+    void this.playTrack(next, undefined, false);
   }
 
   private handleTrackEnded(): void {

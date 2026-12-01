@@ -93,8 +93,10 @@ import {
 import { cleanUthmanicText } from '../utils/cleanUthmanicText';
 import {
   advanceRecitationAlignment,
+  findCrossPageRecitationMatch,
   getWebSpeechRecognitionConstructor,
   toArabicRecitationPhonetic,
+  type CrossPageRecitationMatch,
   type MushafPageWordItem,
   type RecitationAlignmentState,
   type WebSpeechRecognitionErrorEvent,
@@ -618,6 +620,7 @@ interface MushafWordTokenProps {
   word: QcfLineWord;
   renderedGlyph: string;
   useFallbackFont: boolean;
+  isCurrentRecitedWord?: boolean;
   className: string;
   onShortClick?: (e: React.MouseEvent<HTMLSpanElement>) => void;
   onLongPressWord: (target: MushafWordLongPressTarget) => void;
@@ -629,6 +632,7 @@ const MushafWordToken: React.FC<MushafWordTokenProps> = React.memo(
     word,
     renderedGlyph,
     useFallbackFont,
+    isCurrentRecitedWord = false,
     className,
     onShortClick,
     onLongPressWord,
@@ -719,9 +723,21 @@ const MushafWordToken: React.FC<MushafWordTokenProps> = React.memo(
         onPointerLeave={handlePointerEnd}
         onClick={handleClick}
         onContextMenu={(e) => e.preventDefault()}
-        className={className}
+        className={`${isCurrentRecitedWord ? 'relative z-20 ' : ''}${className}`}
       >
-        {renderedGlyph}
+        {isCurrentRecitedWord ? (
+          <>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute -inset-x-2.5 -inset-y-1 z-0 rounded-full bg-[#FCF9F2]/94 backdrop-blur-md border-[1.5px] border-white/95 shadow-[0_7px_20px_rgba(36,28,21,0.16),0_0_0_1px_rgba(67,56,202,0.12),inset_0_1.5px_2px_rgba(255,255,255,1)] transition-all duration-150"
+            />
+            <span className="relative z-10 inline-block scale-[1.13] text-[#1A140F] origin-center transition-transform duration-150">
+              {renderedGlyph}
+            </span>
+          </>
+        ) : (
+          renderedGlyph
+        )}
       </span>
     );
   }
@@ -1011,20 +1027,22 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
                   }
                 : undefined;
 
-          // Zero horizontal padding (no px-0.5) so highlighting or glowing a word never shifts line width or ayah position
+          // Zero horizontal padding (no px-0.5) so highlighting, blue recited ink, or Liquid Glass bubble never shifts line width or ayah position
           const wordVisualClass = isWordHiddenByTest
             ? 'blur-[5.5px] opacity-35 hover:opacity-55 cursor-pointer select-none'
             : isExactWordSelected
               ? 'rounded bg-[#4A1D24]/15 ring-1 ring-[#4A1D24]/40 text-[#4A1D24]'
               : isCurrentRecitedWord
-                ? 'rounded-full bg-[radial-gradient(ellipse_at_center,rgba(250,204,21,0.82)_0%,rgba(245,158,11,0.38)_64%,transparent_100%)] shadow-[0_0_18px_6px_rgba(245,158,11,0.52)] text-[#4A1D24]'
-                : isRecitedWord || isSearchMatchedWord
-                  ? 'rounded-full bg-[radial-gradient(ellipse_at_center,rgba(246,196,69,0.68)_0%,rgba(246,196,69,0.28)_62%,transparent_100%)] shadow-[0_0_16px_5px_rgba(246,196,69,0.42)] text-[#4A1D24]'
-                  : isWordHighlighted
-                    ? 'rounded bg-[#EADDC0]/90 text-[#4A1D24]'
-                    : isPeekRevealed
-                      ? 'rounded bg-[#E6EFE9]/85 text-[#1F4E3A] cursor-pointer'
-                      : '';
+                ? 'text-[#1A140F]'
+                : isRecitedWord
+                  ? 'text-[#4338CA]'
+                  : isSearchMatchedWord
+                    ? 'rounded-full bg-[radial-gradient(ellipse_at_center,rgba(246,196,69,0.68)_0%,rgba(246,196,69,0.28)_62%,transparent_100%)] shadow-[0_0_16px_5px_rgba(246,196,69,0.42)] text-[#4A1D24]'
+                    : isWordHighlighted
+                      ? 'rounded bg-[#EADDC0]/90 text-[#4A1D24]'
+                      : isPeekRevealed
+                        ? 'rounded bg-[#E6EFE9]/85 text-[#1F4E3A] cursor-pointer'
+                        : '';
 
           const renderedWordGlyph = group.word
             ? useFallbackFont
@@ -1043,6 +1061,7 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
                   word={group.word}
                   renderedGlyph={renderedWordGlyph}
                   useFallbackFont={useFallbackFont}
+                  isCurrentRecitedWord={isCurrentRecitedWord}
                   onShortClick={handleWordClick}
                   onLongPressWord={onLongPressWord}
                   className={`mushaf-qcf-word transition-colors duration-150 ${wordVisualClass}`}
@@ -1060,6 +1079,7 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
                 word={group.word}
                 renderedGlyph={renderedWordGlyph}
                 useFallbackFont={useFallbackFont}
+                isCurrentRecitedWord={isCurrentRecitedWord}
                 onShortClick={handleWordClick}
                 onLongPressWord={onLongPressWord}
                 className={`mushaf-qcf-word inline-block shrink-0 transition-colors duration-150 ${wordVisualClass}`}
@@ -2013,6 +2033,12 @@ export const LiquidGlassMushafReader: React.FC<
     Map<number, RecitationAlignmentState>
   >(new Map());
   const cumulativeRecitedKeysRef = useRef<Set<string>>(new Set());
+  const pendingCrossPageJumpRef = useRef<CrossPageRecitationMatch | null>(null);
+  const lastCrossPageJumpTsRef = useRef<number>(0);
+  const onSelectPageRef = useRef(onSelectPage);
+  useEffect(() => {
+    onSelectPageRef.current = onSelectPage;
+  }, [onSelectPage]);
 
   // Interactive physical book page-flip state & animation controller
   const [isDraggingPage, setIsDraggingPage] = useState(false);
@@ -2402,6 +2428,84 @@ export const LiquidGlassMushafReader: React.FC<
     rightPageNum,
   ]);
 
+  // Apply pending cross-page recitation match as soon as the target Mushaf page words finish loading
+  useEffect(() => {
+    const pending = pendingCrossPageJumpRef.current;
+    if (!pending || visiblePageWords.length === 0) return;
+
+    const hasTargetPage = visiblePageWords.some(
+      (w) => w.pageNumber === pending.pageNumber
+    );
+    if (!hasTargetPage) return;
+
+    const hasTargetAyahOnPage = visiblePageWords.some(
+      (w) => w.ayahKey === pending.ayahKey
+    );
+
+    if (!hasTargetAyahOnPage) {
+      // Check adjacent page (+1 / -1) in case a boundary ayah sits on a neighbor page
+      let cancelled = false;
+      const candidates = [pending.pageNumber + 1, pending.pageNumber - 1].filter(
+        (p) => p >= 1 && p <= 604
+      );
+      void (async () => {
+        for (const candidatePage of candidates) {
+          try {
+            const adjData = await fetchMushafPage(candidatePage);
+            if (cancelled) return;
+            const found = adjData.lines.some(
+              (slot) =>
+                slot.kind === 'text' &&
+                slot.words.some(
+                  (w) =>
+                    w.surahId === pending.surahId &&
+                    w.ayahNumber === pending.ayahNumber
+                )
+            );
+            if (found && pendingCrossPageJumpRef.current) {
+              pendingCrossPageJumpRef.current = {
+                ...pendingCrossPageJumpRef.current,
+                pageNumber: candidatePage,
+              };
+              setQuickPageInput(String(candidatePage));
+              onSelectPageRef.current(candidatePage);
+              return;
+            }
+          } catch {
+            // Ignore adjacent fetch errors
+          }
+        }
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    pendingCrossPageJumpRef.current = null;
+    const emptyState: RecitationAlignmentState = {
+      cursorIndex: -1,
+      recitedWordKeys: new Set(),
+      currentWordKey: null,
+      lastRevealedAyahKeys: new Set(),
+      completedPageNumber: null,
+    };
+
+    const aligned = advanceRecitationAlignment(
+      visiblePageWords,
+      emptyState,
+      pending.matchedSpokenTokens,
+      pending.ayahKey
+    );
+
+    if (aligned.cursorIndex >= 0 && aligned.currentWordKey) {
+      committedAlignmentRef.current = aligned;
+      segmentBaseAlignmentRef.current.clear();
+      cumulativeRecitedKeysRef.current = new Set(aligned.recitedWordKeys);
+      setRecitedWordKeys(new Set(aligned.recitedWordKeys));
+      setCurrentRecitedWordKey(aligned.currentWordKey);
+    }
+  }, [visiblePageWords]);
+
   // Verify searched ayah exists on the loaded Mushaf page (or auto-adjust if a boundary verse sits on an adjacent page)
   useEffect(() => {
     if (!searchHighlightedAyah) return;
@@ -2597,10 +2701,21 @@ export const LiquidGlassMushafReader: React.FC<
         if (pageWords.length === 0) return;
 
         let workingState = committedAlignmentRef.current;
+        let latestRawTokens: string[] = [];
+        let totalNewWordsMatchedOnCurrentPage = 0;
 
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const result = event.results[i];
           if (!result || result.length === 0) continue;
+
+          const primaryTranscript = result[0]?.transcript ?? '';
+          const primaryTokens = primaryTranscript
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean);
+          if (primaryTokens.length > 0) {
+            latestRawTokens = primaryTokens;
+          }
 
           // Retrieve or snapshot the alignment state at the start of segment `i`
           let baseForSegment = segmentBaseAlignmentRef.current.get(i);
@@ -2639,7 +2754,14 @@ export const LiquidGlassMushafReader: React.FC<
 
           if (!bestNextState) continue;
 
-          // Accumulate all recited word keys so already-lit words stay permanently glowing
+          const deltaMatched =
+            bestNextState.recitedWordKeys.size -
+            baseForSegment.recitedWordKeys.size;
+          if (deltaMatched > 0) {
+            totalNewWordsMatchedOnCurrentPage += deltaMatched;
+          }
+
+          // Accumulate all recited word keys so already-read words remain colored in blue
           for (const k of bestNextState.recitedWordKeys) {
             cumulativeRecitedKeysRef.current.add(k);
           }
@@ -2662,6 +2784,29 @@ export const LiquidGlassMushafReader: React.FC<
           }
         }
 
+        // Cross-page detection: if the user recites an ayah from a different page, jump to that page automatically
+        if (
+          latestRawTokens.length >= 2 &&
+          (workingState.cursorIndex < 0 ||
+            totalNewWordsMatchedOnCurrentPage === 0) &&
+          Date.now() - lastCrossPageJumpTsRef.current > 1100
+        ) {
+          const currentVisiblePages = Array.from(
+            new Set(pageWords.map((w) => w.pageNumber))
+          );
+          const crossMatch = findCrossPageRecitationMatch(
+            latestRawTokens,
+            currentVisiblePages
+          );
+          if (crossMatch) {
+            lastCrossPageJumpTsRef.current = Date.now();
+            pendingCrossPageJumpRef.current = crossMatch;
+            setQuickPageInput(String(crossMatch.pageNumber));
+            onSelectPageRef.current(crossMatch.pageNumber);
+            return;
+          }
+        }
+
         // Also keep committedAlignmentRef synced on forward movement so long single-breath recitations lock in
         if (
           workingState.cursorIndex > committedAlignmentRef.current.cursorIndex
@@ -2671,6 +2816,20 @@ export const LiquidGlassMushafReader: React.FC<
 
         setRecitedWordKeys(new Set(cumulativeRecitedKeysRef.current));
         setCurrentRecitedWordKey(workingState.currentWordKey);
+
+        // If user finished the very last word on the page, automatically advance to the next Mushaf page
+        if (
+          workingState.completedPageNumber !== null &&
+          workingState.completedPageNumber < 604 &&
+          Date.now() - lastCrossPageJumpTsRef.current > 1200
+        ) {
+          const nextSequentialPage = workingState.completedPageNumber + 1;
+          lastCrossPageJumpTsRef.current = Date.now();
+          window.setTimeout(() => {
+            setQuickPageInput(String(nextSequentialPage));
+            onSelectPageRef.current(nextSequentialPage);
+          }, 420);
+        }
       };
 
       recognition.onerror = (event: WebSpeechRecognitionErrorEvent) => {
@@ -3769,13 +3928,28 @@ export const LiquidGlassMushafReader: React.FC<
                     : t.mushafReader.openTilawahAria
                 }
                 title={t.mushafReader.tilawahTooltip}
-                className={`flex h-8 w-8 items-center justify-center rounded-xl border transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A1D24] ${
-                  isAudioPlayerOpen || audioStatus === 'playing'
+                className={`relative flex h-8 w-8 items-center justify-center rounded-xl border transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A1D24] ${
+                  isAudioPlayerOpen ||
+                  audioStatus === 'playing' ||
+                  audioStatus === 'loading'
                     ? 'bg-[#4A1D24] border-[#4A1D24] text-[#FAF6EB] shadow-xs'
                     : 'bg-white/60 border-white/85 text-[#4A1D24] hover:bg-white/85'
                 }`}
               >
-                <Volume2 className="h-4 w-4" />
+                <Volume2
+                  className={`h-4 w-4 ${
+                    !isAudioPlayerOpen && audioStatus === 'playing'
+                      ? 'animate-pulse'
+                      : ''
+                  }`}
+                />
+                {!isAudioPlayerOpen &&
+                  (audioStatus === 'playing' || audioStatus === 'loading') && (
+                    <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-300 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#D4AF37] border border-[#4A1D24]" />
+                    </span>
+                  )}
               </button>
 
               {/* Voice Recitation Word-by-Word Mic Trigger (Next to Eye Icon) */}
@@ -4301,26 +4475,6 @@ export const LiquidGlassMushafReader: React.FC<
                 </span>
               </button>
             )}
-
-            {/* Quick Tilawah Trigger in Bottom Overlay Bar */}
-            <button
-              type="button"
-              tabIndex={isChromeVisible ? 0 : -1}
-              onClick={(e) => {
-                e.stopPropagation();
-                handleOpenOrToggleTilawahBar();
-              }}
-              aria-pressed={isAudioPlayerOpen}
-              aria-label={t.mushafReader.openTilawahAria}
-              className={`inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition-all duration-150 active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A1D24] ${
-                isAudioPlayerOpen || audioStatus === 'playing'
-                  ? 'bg-[#4A1D24] border-[#4A1D24] text-[#FAF6EB] shadow-[0_4px_14px_rgba(74,29,36,0.28)]'
-                  : 'bg-[#FAF6EB]/92 backdrop-blur-md border-[#D8CBB8] text-[#4A1D24] hover:bg-[#FAF6EB] shadow-[0_2px_8px_rgba(36,28,21,0.08)]'
-              }`}
-            >
-              <Volume2 className="h-3.5 w-3.5 shrink-0 text-[#9C7A3C]" />
-              <span>{t.mushafReader.tilawahBtn}</span>
-            </button>
           </div>
         </div>
       </div>
