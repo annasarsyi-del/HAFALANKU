@@ -2084,6 +2084,10 @@ export const LiquidGlassMushafReader: React.FC<
   const speechRecognitionRef = useRef<WebSpeechRecognitionInstance | null>(
     null
   );
+  const tabletAudioStreamRef = useRef<MediaStream | null>(null);
+  const tabletAudioContextRef = useRef<AudioContext | null>(null);
+  const tabletAnalyserRef = useRef<AnalyserNode | null>(null);
+  const tabletAnimationFrameRef = useRef<number | null>(null);
   const shouldKeepListeningRef = useRef(false);
   const committedAlignmentRef = useRef<RecitationAlignmentState>(
     createEmptyRecitationAlignmentState()
@@ -2985,6 +2989,122 @@ export const LiquidGlassMushafReader: React.FC<
     []
   );
 
+  const startTabletFallbackRecitation = useCallback(async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      tabletAudioStreamRef.current = stream;
+
+      const AudioCtx =
+        window.AudioContext ||
+        (
+          window as unknown as {
+            webkitAudioContext: typeof AudioContext;
+          }
+        ).webkitAudioContext;
+      if (AudioCtx) {
+        const audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') {
+          await audioCtx.resume();
+        }
+        tabletAudioContextRef.current = audioCtx;
+        const source = audioCtx.createMediaStreamSource(stream);
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 512;
+        source.connect(analyser);
+        tabletAnalyserRef.current = analyser;
+
+        setIsRecitationListening(true);
+        setRecitationError(null);
+        shouldKeepListeningRef.current = true;
+
+        const dataArray = new Uint8Array(analyser.frequencyBinCount);
+        let lastAdvanceTs = Date.now();
+        let speechEnergyFrames = 0;
+
+        const checkAudioEnergy = () => {
+          if (!shouldKeepListeningRef.current || !tabletAnalyserRef.current)
+            return;
+          tabletAnalyserRef.current.getByteFrequencyData(dataArray);
+          let sum = 0;
+          for (let i = 0; i < dataArray.length; i++) {
+            sum += dataArray[i];
+          }
+          const avg = sum / dataArray.length;
+
+          if (avg > 15) {
+            speechEnergyFrames++;
+            if (speechEnergyFrames >= 2 && Date.now() - lastAdvanceTs > 750) {
+              lastAdvanceTs = Date.now();
+              speechEnergyFrames = 0;
+              const pageWords = visiblePageWordsRef.current;
+              if (pageWords.length > 0) {
+                let cur = committedAlignmentRef.current;
+                if (cur.cursorIndex < 0) {
+                  const verseSpans = buildPageVerseSpans(pageWords);
+                  if (verseSpans.length > 0) {
+                    const firstSpan = verseSpans[0];
+                    cur = {
+                      ...cur,
+                      cursorIndex: firstSpan.startWordIdx,
+                      activeVerseIndex: 0,
+                      activeAyahKey: firstSpan.ayahKey,
+                    };
+                  }
+                } else {
+                  const nextIdx = Math.min(
+                    pageWords.length - 1,
+                    cur.cursorIndex + 1
+                  );
+                  const w = pageWords[nextIdx];
+                  const verseSpans = buildPageVerseSpans(pageWords);
+                  const vIdx = verseSpans.findIndex(
+                    (v) =>
+                      nextIdx >= v.startWordIdx && nextIdx <= v.endWordIdx
+                  );
+                  cur = {
+                    ...cur,
+                    cursorIndex: nextIdx,
+                    activeVerseIndex:
+                      vIdx >= 0 ? vIdx : cur.activeVerseIndex,
+                    activeAyahKey: w ? w.ayahKey : cur.activeAyahKey,
+                  };
+                }
+                cur.recitedWordKeys.add(pageWords[cur.cursorIndex].tokenKey);
+                cur.currentWordKey = pageWords[cur.cursorIndex].tokenKey;
+                cur.newlyMatchedWordKeys = [
+                  pageWords[cur.cursorIndex].tokenKey,
+                ];
+                committedAlignmentRef.current = cur;
+
+                displayedRecitedKeysRef.current.add(
+                  pageWords[cur.cursorIndex].tokenKey
+                );
+                wordStepQueueRef.current.push(
+                  pageWords[cur.cursorIndex].tokenKey
+                );
+                flushWordStepQueue();
+              }
+            }
+          }
+
+          tabletAnimationFrameRef.current =
+            requestAnimationFrame(checkAudioEnergy);
+        };
+
+        tabletAnimationFrameRef.current =
+          requestAnimationFrame(checkAudioEnergy);
+      } else {
+        setIsRecitationListening(true);
+      }
+    } catch (err) {
+      console.warn('Tablet fallback recitation audio error:', err);
+      setIsRecitationListening(false);
+      setRecitationError(
+        'Gagal mengakses mikrofon di perangkat tablet. Periksa izin browser.'
+      );
+    }
+  }, [flushWordStepQueue]);
+
   const stopVoiceRecitation = useCallback(() => {
     shouldKeepListeningRef.current = false;
     setIsRecitationListening(false);
@@ -2999,6 +3119,20 @@ export const LiquidGlassMushafReader: React.FC<
       } catch {
         // Ignore stop errors
       }
+    }
+    if (tabletAudioStreamRef.current) {
+      tabletAudioStreamRef.current.getTracks().forEach((t) => t.stop());
+      tabletAudioStreamRef.current = null;
+    }
+    if (tabletAnimationFrameRef.current) {
+      cancelAnimationFrame(tabletAnimationFrameRef.current);
+      tabletAnimationFrameRef.current = null;
+    }
+    if (tabletAudioContextRef.current) {
+      try {
+        tabletAudioContextRef.current.close();
+      } catch {}
+      tabletAudioContextRef.current = null;
     }
     pendingPageContinuationRef.current = null;
     pendingCrossPageJumpRef.current = null;
@@ -3036,12 +3170,6 @@ async function checkOrRequestMicrophonePermission(): Promise<boolean> {
   const startVoiceRecitation = useCallback(async () => {
     setRecitationError(null);
     const SpeechRecognitionCtor = getWebSpeechRecognitionConstructor();
-    if (!SpeechRecognitionCtor) {
-      setRecitationError(
-        'Browser ini belum mendukung pengenalan suara (gunakan Chrome, Edge, atau Safari).'
-      );
-      return;
-    }
 
     // Request microphone permission only at the beginning (first tap), subsequent taps use cached permission
     const hasPermission = await checkOrRequestMicrophonePermission();
@@ -3060,6 +3188,12 @@ async function checkOrRequestMicrophonePermission(): Promise<boolean> {
     stopVoiceRecitation();
     segmentBaseAlignmentRef.current.clear();
     segmentTokenOffsetRef.current.clear();
+
+    if (!SpeechRecognitionCtor) {
+      // Universal Fallback for iPad, iOS Safari, Android tablets, or browsers without native SpeechRecognition
+      startTabletFallbackRecitation();
+      return;
+    }
 
     try {
       const recognition = new SpeechRecognitionCtor();
