@@ -360,16 +360,6 @@ export const idLocale: Translations = {
     scrubberPrecision: 'Presisi 1/5×',
     scrubberAria: 'Navigasi cepat halaman Mushaf 1 sampai 604',
     scrubberValueText: (page: number, juz: number) => `Halaman ${page}, Juz ${juz}`,
-    recitationMicStartAria: 'Mulai ikuti bacaan suara per kata',
-    recitationMicStopAria: 'Hentikan ikuti bacaan suara',
-    recitationMicActiveTitle:
-      'Mikrofon aktif mengikuti bacaan (klik untuk berhenti)',
-    recitationMicIdleTitle: 'Ikuti bacaan ayat per kata dengan suara',
-    recitationUnsupportedBrowser:
-      'Browser ini belum mendukung akses mikrofon untuk ikuti bacaan.',
-    recitationMicDenied:
-      'Izin mikrofon diperlukan. Izinkan akses mikrofon di browser untuk menggunakan fitur bacaan.',
-    recitationCloseAlertAria: 'Tutup pesan mikrofon',
   },
   longPressMenu: {
     dialogAria: 'Menu Ayat Mushaf',

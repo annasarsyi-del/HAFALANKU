@@ -6,7 +6,6 @@ import {
   Eye,
   KeyRound,
   ListChecks,
-  Mic,
   X,
 } from 'lucide-react';
 import { PRO_PAYMENT_LINKS, useProAccess } from '../lib/proAccess';
@@ -117,18 +116,6 @@ export const ProUpgradeModal: React.FC<ProUpgradeModalProps> = ({
               </p>
               <p className="text-[#6B5A4D] mt-0.5">
                 Latih kekuatan hafalan dengan menyembunyikan teks ayat atau menampilkan kata awal saja, lengkap dengan fitur intip per ayat.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-2.5">
-            <Mic className="h-4 w-4 text-[#4A1D24] shrink-0 mt-0.5" />
-            <div className="text-xs text-[#241C15]">
-              <p className="font-bold text-[#4A1D24]">
-                Pelacakan Bacaan Suara dengan Liquid Glass
-              </p>
-              <p className="text-[#6B5A4D] mt-0.5">
-                Sorotan kapsul kaca bening per kata secara real-time mengikuti ayat yang sedang Anda baca.
               </p>
             </div>
           </div>
