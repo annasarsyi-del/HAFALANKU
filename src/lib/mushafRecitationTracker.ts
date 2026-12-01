@@ -455,7 +455,7 @@ export function advanceRecitationAlignment(
             matchedCount += 2;
             wIdx++;
             tIdx += 2;
-          } else if (s1 >= 1.95) {
+          } else if (s1 >= 1.75) {
             totalScore += s1;
             matchedCount++;
             wIdx++;
@@ -500,7 +500,7 @@ export function advanceRecitationAlignment(
       );
       const allowed = targetVIdx >= 0 ? [targetVIdx] : undefined;
       const phrase = findPhraseInVerses(newSpokenTokens, allowed);
-      if (phrase && phrase.avgScore >= 1.95) {
+      if (phrase && phrase.avgScore >= 1.75) {
         for (let idx = phrase.startIdx; idx <= phrase.endIdx; idx++) {
           markWordIndexRecited(idx, phrase.avgScore);
         }
@@ -520,7 +520,7 @@ export function advanceRecitationAlignment(
               newSpokenTokens[tokIdx],
               pageWords[k]
             );
-            if (s >= 1.95) {
+            if (s >= 1.75) {
               for (let idx = span.startWordIdx; idx <= k; idx++) {
                 markWordIndexRecited(idx, s);
               }
@@ -542,7 +542,7 @@ export function advanceRecitationAlignment(
       for (let offset = 0; offset <= maxOffset; offset++) {
         const slice = newSpokenTokens.slice(offset, offset + 5);
         const phrase = findPhraseInVerses(slice, allowed);
-        if (phrase && phrase.avgScore >= 1.95) {
+        if (phrase && phrase.avgScore >= 1.75) {
           for (let idx = phrase.startIdx; idx <= phrase.endIdx; idx++) {
             markWordIndexRecited(idx, phrase.avgScore);
           }
@@ -565,7 +565,7 @@ export function advanceRecitationAlignment(
               newSpokenTokens[tokIdx],
               pageWords[k]
             );
-            if (s >= 1.95) {
+            if (s >= 1.75) {
               for (let idx = span.startWordIdx; idx <= k; idx++) {
                 markWordIndexRecited(idx, s);
               }

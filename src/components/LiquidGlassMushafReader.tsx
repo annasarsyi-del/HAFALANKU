@@ -3013,12 +3013,41 @@ export const LiquidGlassMushafReader: React.FC<
     };
   }, [stopVoiceRecitation]);
 
-  const startVoiceRecitation = useCallback(() => {
+async function checkOrRequestMicrophonePermission(): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+  const cachedGranted = localStorage.getItem('hafalanku_mic_granted') === 'true';
+  if (cachedGranted) return true;
+
+  if (!navigator.mediaDevices?.getUserMedia) {
+    return true; // Fallback if mediaDevices unavailable
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach((t) => t.stop());
+    localStorage.setItem('hafalanku_mic_granted', 'true');
+    return true;
+  } catch (err) {
+    console.warn('Microphone permission request failed:', err);
+    return false;
+  }
+}
+
+  const startVoiceRecitation = useCallback(async () => {
     setRecitationError(null);
     const SpeechRecognitionCtor = getWebSpeechRecognitionConstructor();
     if (!SpeechRecognitionCtor) {
       setRecitationError(
         'Browser ini belum mendukung pengenalan suara (gunakan Chrome, Edge, atau Safari).'
+      );
+      return;
+    }
+
+    // Request microphone permission only at the beginning (first tap), subsequent taps use cached permission
+    const hasPermission = await checkOrRequestMicrophonePermission();
+    if (!hasPermission) {
+      setRecitationError(
+        'Izin mikrofon diperlukan. Izinkan akses mikrofon di browser untuk menggunakan fitur bacaan.'
       );
       return;
     }
@@ -4747,6 +4776,32 @@ export const LiquidGlassMushafReader: React.FC<
           )}
         </div>
       </header>
+
+      {/* Live Audio Recitation Waveform Status Banner */}
+      {isRecitationListening && (
+        <div className="fixed top-[calc(3.5rem+env(safe-area-inset-top,0px))] inset-x-0 z-[48] flex justify-center px-4 pointer-events-none">
+          <div className="pointer-events-auto flex items-center gap-2.5 rounded-full bg-[#1E1B4B]/92 backdrop-blur-xl border border-purple-500/40 px-4 py-1.5 shadow-[0_8px_24px_rgba(109,40,217,0.35)] text-purple-100 text-xs font-medium">
+            <span className="flex h-2 w-2 relative">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-300" />
+            </span>
+            <span>Mendengarkan bacaan (Ikuti ayat per kata)...</span>
+            <div className="flex items-center gap-0.5 ml-1 h-3.5">
+              <span className="w-0.5 h-full bg-amber-300 animate-pulse rounded-full" />
+              <span className="w-0.5 h-2/3 bg-purple-300 animate-bounce rounded-full" />
+              <span className="w-0.5 h-full bg-amber-300 animate-pulse rounded-full" />
+              <span className="w-0.5 h-1/2 bg-purple-300 animate-bounce rounded-full" />
+            </div>
+            <button
+              type="button"
+              onClick={handleToggleVoiceRecitation}
+              className="ml-2 text-[10px] font-bold bg-white/20 hover:bg-white/30 px-2 py-0.5 rounded-full text-white cursor-pointer"
+            >
+              Berhenti
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ====================================================================
        * 3. OVERLAY SIDE NAVIGATION ARROWS (< Next RTL | Prev RTL >)
