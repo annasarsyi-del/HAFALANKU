@@ -141,7 +141,7 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
   onStatusFilterChange,
   onOpenJuz,
   onCloseJuz,
-  onBack,
+  onBack: _onBack,
   onSelectPage,
   onSelectAyahIndex,
   onCloseAyahDetail,

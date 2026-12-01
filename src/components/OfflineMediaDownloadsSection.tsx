@@ -16,7 +16,6 @@ import {
   ALL_SURAHS,
   getSurahDisplayName,
   normalizeSearchText,
-  SURAH_BY_NUM,
 } from '../data/mushaf';
 import { useLanguage } from '../i18n/LanguageContext';
 import {

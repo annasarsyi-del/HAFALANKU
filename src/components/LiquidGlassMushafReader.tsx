@@ -19,7 +19,6 @@ import {
   EyeOff,
   Menu,
   Mic,
-  MicOff,
   RefreshCw,
   Volume2,
   WifiOff,
@@ -105,8 +104,6 @@ import {
   type WebSpeechRecognitionEvent,
   type WebSpeechRecognitionInstance,
 } from '../lib/mushafRecitationTracker';
-import { useProAccess } from '../lib/proAccess';
-import { ProUpgradeModal } from './ProUpgradeModal';
 
 /* ============================================================================
  * Constants & Helpers
@@ -150,7 +147,6 @@ function getAlFatihahBasmalahWords(): string[] {
   return [...AL_FATIHAH_BASMALAH_FALLBACK_CODE_V2];
 }
 
-const LONG_PRESS_DURATION_MS = 500;
 const LONG_PRESS_MOVE_TOLERANCE_PX = 10;
 
 type MushafViewportMode =
@@ -1923,8 +1919,6 @@ export const LiquidGlassMushafReader: React.FC<
   const isTabletLandscape = viewportMode === 'tablet-landscape';
   const isTabletPortrait = viewportMode === 'tablet-portrait';
   const isSpreadMode = isTabletLandscape || isPhoneLandscape;
-  const isBookFramedSpread =
-    isPhoneLandscape || isTabletLandscape || isTabletPortrait;
 
   // Compute displayed pages:
   // - Two-page spread (RTL): Right = odd page (e.g. Hal. 1), Left = even page (e.g. Hal. 2)
@@ -2108,14 +2102,7 @@ export const LiquidGlassMushafReader: React.FC<
     ayahNumber: number;
   } | null>(null);
 
-  // Pro access hook & upgrade modal state
-  const { isPro } = useProAccess();
-  const [proModalContext, setProModalContext] = useState<{
-    isOpen: boolean;
-    title?: string;
-  }>({ isOpen: false });
-
-  // Voice Recitation Word-by-Word Tracker State (Web Speech API `ar-SA`)
+  // Voice Recitation Word-by-Word Tracker State (Web Speech API `ar-SA` + tablet fallback)
   const [isRecitationListening, setIsRecitationListening] = useState(false);
   const [recitedWordKeys, setRecitedWordKeys] = useState<Set<string>>(
     () => new Set()
@@ -4952,7 +4939,24 @@ async function checkOrRequestMicrophonePermission(): Promise<boolean> {
         </div>
       </header>
 
-
+      {recitationError && (
+        <div
+          role="alert"
+          className="fixed top-[calc(3.5rem+env(safe-area-inset-top,0px))] inset-x-0 z-[52] flex justify-center px-4 pointer-events-none"
+        >
+          <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-[#4A1D24]/95 border border-[#D4AF37]/40 px-3.5 py-1.5 text-xs font-medium text-[#FAF6EB] shadow-lg backdrop-blur-md">
+            <span>{recitationError}</span>
+            <button
+              type="button"
+              onClick={() => setRecitationError(null)}
+              aria-label="Tutup pesan mikrofon"
+              className="rounded-full p-0.5 text-[#FAF6EB]/80 hover:bg-white/15 hover:text-white cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ====================================================================
        * 3. OVERLAY SIDE NAVIGATION ARROWS (< Next RTL | Prev RTL >)
@@ -5418,15 +5422,6 @@ async function checkOrRequestMicrophonePermission(): Promise<boolean> {
         }
         ayahArabicText={tafsirArabicText}
         onClose={() => setTafsirTargetAyah(null)}
-      />
-
-      {/* ====================================================================
-       * 9. UPGRADE PRO MODAL (Mode Fokus / Uji Hafalan & Checklist Juz 1-29)
-       * ==================================================================== */}
-      <ProUpgradeModal
-        isOpen={proModalContext.isOpen}
-        contextMessage={proModalContext.title}
-        onClose={() => setProModalContext({ isOpen: false })}
       />
     </div>
   );
