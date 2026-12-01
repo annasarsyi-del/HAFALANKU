@@ -357,6 +357,13 @@ export interface Translations {
     scrubberValueText: (page: number, juz: number) => string;
     recitationListening?: string;
     recitationStop?: string;
+    recitationMicStartAria?: string;
+    recitationMicStopAria?: string;
+    recitationMicActiveTitle?: string;
+    recitationMicIdleTitle?: string;
+    recitationUnsupportedBrowser?: string;
+    recitationMicDenied?: string;
+    recitationCloseAlertAria?: string;
   };
   longPressMenu: {
     dialogAria: string;

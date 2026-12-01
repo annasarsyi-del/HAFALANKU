@@ -361,6 +361,16 @@ export const enLocale: Translations = {
     scrubberValueText: (page: number, juz: number) => `Page ${page}, Juz ${juz}`,
     recitationListening: 'Listening to recitation (Follow ayah word-by-word)...',
     recitationStop: 'Stop',
+    recitationMicStartAria: 'Start word-by-word voice recitation tracking',
+    recitationMicStopAria: 'Stop voice recitation tracking',
+    recitationMicActiveTitle:
+      'Microphone active following recitation (tap to stop)',
+    recitationMicIdleTitle: 'Follow ayah recitation word-by-word with voice',
+    recitationUnsupportedBrowser:
+      'This browser does not support microphone access for recitation tracking.',
+    recitationMicDenied:
+      'Microphone permission is required. Allow microphone access in your browser to use recitation tracking.',
+    recitationCloseAlertAria: 'Dismiss microphone alert',
   },
   longPressMenu: {
     dialogAria: 'Mushaf Ayah Menu',

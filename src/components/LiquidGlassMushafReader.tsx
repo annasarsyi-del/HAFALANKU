@@ -149,6 +149,24 @@ function getAlFatihahBasmalahWords(): string[] {
 
 const LONG_PRESS_MOVE_TOLERANCE_PX = 10;
 
+function isAppleMobileOrTablet(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  return (
+    /iPad|iPhone|iPod/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+}
+
+function estimateArabicWordRecitationMs(textUthmani: string): number {
+  const cleaned = cleanUthmanicText(textUthmani).replace(
+    /[\u064B-\u065F\u0670]/g,
+    ''
+  );
+  const baseChars = Math.max(1, cleaned.replace(/\s+/g, '').length);
+  return Math.min(1150, Math.max(400, 320 + baseChars * 85));
+}
+
 type MushafViewportMode =
   | 'phone-portrait'
   | 'phone-landscape'
@@ -1488,12 +1506,12 @@ const MushafPageColumn: React.FC<MushafPageColumnProps> = React.memo(
               {/* Active Mic Indicator Capsule (Positioned on Right Page / Single Page in the Center between Surah name and Juz name) */}
               {isRecitationListening &&
                 (position === 'right' || position === 'single') && (
-                  <div className="flex items-center gap-1.5 sm:gap-2 rounded-full bg-[#1E1B4B]/92 backdrop-blur-xl border border-purple-500/40 px-3 py-0.5 shadow-[0_4px_16px_rgba(109,40,217,0.35)] text-purple-100 text-[11px] sm:text-xs font-medium z-10">
+                  <div className="flex min-w-0 items-center gap-1 sm:gap-2 rounded-full bg-[#1E1B4B]/92 backdrop-blur-xl border border-purple-500/40 px-2 sm:px-3 py-0.5 shadow-[0_4px_16px_rgba(109,40,217,0.35)] text-purple-100 text-[10px] sm:text-xs font-medium z-10">
                     <span className="flex h-2 w-2 relative shrink-0">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
                       <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-300" />
                     </span>
-                    <span className="truncate max-w-[150px] sm:max-w-[200px]">
+                    <span className="truncate max-w-[125px] sm:max-w-[205px]">
                       {t.mushafReader.recitationListening ??
                         'Mendengarkan bacaan (Ikuti ayat per kata)...'}
                     </span>
@@ -1509,7 +1527,7 @@ const MushafPageColumn: React.FC<MushafPageColumnProps> = React.memo(
                           e.stopPropagation();
                           onToggleVoiceRecitation();
                         }}
-                        className="ml-1 text-[9px] sm:text-[10px] font-bold bg-white/20 hover:bg-white/30 px-1.5 py-0.2 rounded-full text-white cursor-pointer shrink-0"
+                        className="ml-0.5 sm:ml-1 text-[9px] sm:text-[10px] font-bold bg-white/20 hover:bg-white/30 px-1.5 py-0.2 rounded-full text-white cursor-pointer shrink-0"
                       >
                         {t.mushafReader.recitationStop ?? 'Berhenti'}
                       </button>
@@ -2116,8 +2134,12 @@ export const LiquidGlassMushafReader: React.FC<
   );
   const tabletAudioStreamRef = useRef<MediaStream | null>(null);
   const tabletAudioContextRef = useRef<AudioContext | null>(null);
+  const tabletAudioSourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
+  const tabletSilentGainRef = useRef<GainNode | null>(null);
   const tabletAnalyserRef = useRef<AnalyserNode | null>(null);
   const tabletAnimationFrameRef = useRef<number | null>(null);
+  const speechRestartTimerRef = useRef<number | null>(null);
+  const speechSessionIdRef = useRef<number>(0);
   const shouldKeepListeningRef = useRef(false);
   const committedAlignmentRef = useRef<RecitationAlignmentState>(
     createEmptyRecitationAlignmentState()
@@ -3019,128 +3041,21 @@ export const LiquidGlassMushafReader: React.FC<
     []
   );
 
-  const startTabletFallbackRecitation = useCallback(async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      tabletAudioStreamRef.current = stream;
-
-      const AudioCtx =
-        window.AudioContext ||
-        (
-          window as unknown as {
-            webkitAudioContext: typeof AudioContext;
-          }
-        ).webkitAudioContext;
-      if (AudioCtx) {
-        const audioCtx = new AudioCtx();
-        if (audioCtx.state === 'suspended') {
-          await audioCtx.resume();
-        }
-        tabletAudioContextRef.current = audioCtx;
-        const source = audioCtx.createMediaStreamSource(stream);
-        const analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 512;
-        source.connect(analyser);
-        tabletAnalyserRef.current = analyser;
-
-        setIsRecitationListening(true);
-        setRecitationError(null);
-        shouldKeepListeningRef.current = true;
-
-        const dataArray = new Uint8Array(analyser.frequencyBinCount);
-        let lastAdvanceTs = Date.now();
-        let speechEnergyFrames = 0;
-
-        const checkAudioEnergy = () => {
-          if (!shouldKeepListeningRef.current || !tabletAnalyserRef.current)
-            return;
-          tabletAnalyserRef.current.getByteFrequencyData(dataArray);
-          let sum = 0;
-          for (let i = 0; i < dataArray.length; i++) {
-            sum += dataArray[i];
-          }
-          const avg = sum / dataArray.length;
-
-          if (avg > 15) {
-            speechEnergyFrames++;
-            if (speechEnergyFrames >= 2 && Date.now() - lastAdvanceTs > 750) {
-              lastAdvanceTs = Date.now();
-              speechEnergyFrames = 0;
-              const pageWords = visiblePageWordsRef.current;
-              if (pageWords.length > 0) {
-                let cur = committedAlignmentRef.current;
-                if (cur.cursorIndex < 0) {
-                  const verseSpans = buildPageVerseSpans(pageWords);
-                  if (verseSpans.length > 0) {
-                    const firstSpan = verseSpans[0];
-                    cur = {
-                      ...cur,
-                      cursorIndex: firstSpan.startWordIdx,
-                      activeVerseIndex: 0,
-                      activeAyahKey: firstSpan.ayahKey,
-                    };
-                  }
-                } else {
-                  const nextIdx = Math.min(
-                    pageWords.length - 1,
-                    cur.cursorIndex + 1
-                  );
-                  const w = pageWords[nextIdx];
-                  const verseSpans = buildPageVerseSpans(pageWords);
-                  const vIdx = verseSpans.findIndex(
-                    (v) =>
-                      nextIdx >= v.startWordIdx && nextIdx <= v.endWordIdx
-                  );
-                  cur = {
-                    ...cur,
-                    cursorIndex: nextIdx,
-                    activeVerseIndex:
-                      vIdx >= 0 ? vIdx : cur.activeVerseIndex,
-                    activeAyahKey: w ? w.ayahKey : cur.activeAyahKey,
-                  };
-                }
-                cur.recitedWordKeys.add(pageWords[cur.cursorIndex].tokenKey);
-                cur.currentWordKey = pageWords[cur.cursorIndex].tokenKey;
-                cur.newlyMatchedWordKeys = [
-                  pageWords[cur.cursorIndex].tokenKey,
-                ];
-                committedAlignmentRef.current = cur;
-
-                displayedRecitedKeysRef.current.add(
-                  pageWords[cur.cursorIndex].tokenKey
-                );
-                wordStepQueueRef.current.push(
-                  pageWords[cur.cursorIndex].tokenKey
-                );
-                flushWordStepQueue();
-              }
-            }
-          }
-
-          tabletAnimationFrameRef.current =
-            requestAnimationFrame(checkAudioEnergy);
-        };
-
-        tabletAnimationFrameRef.current =
-          requestAnimationFrame(checkAudioEnergy);
-      } else {
-        setIsRecitationListening(true);
-      }
-    } catch (err) {
-      console.warn('Tablet fallback recitation audio error:', err);
-      setIsRecitationListening(false);
-      setRecitationError(
-        'Gagal mengakses mikrofon di perangkat tablet. Periksa izin browser.'
-      );
-    }
-  }, [flushWordStepQueue]);
-
   const stopVoiceRecitation = useCallback(() => {
+    speechSessionIdRef.current += 1;
     shouldKeepListeningRef.current = false;
     setIsRecitationListening(false);
+    if (
+      speechRestartTimerRef.current !== null &&
+      typeof window !== 'undefined'
+    ) {
+      window.clearTimeout(speechRestartTimerRef.current);
+      speechRestartTimerRef.current = null;
+    }
     const rec = speechRecognitionRef.current;
     speechRecognitionRef.current = null;
     if (rec) {
+      rec.onstart = null;
       rec.onresult = null;
       rec.onerror = null;
       rec.onend = null;
@@ -3150,18 +3065,45 @@ export const LiquidGlassMushafReader: React.FC<
         // Ignore stop errors
       }
     }
+    if (tabletAnimationFrameRef.current !== null) {
+      cancelAnimationFrame(tabletAnimationFrameRef.current);
+      tabletAnimationFrameRef.current = null;
+    }
+    if (tabletAudioSourceRef.current) {
+      try {
+        tabletAudioSourceRef.current.disconnect();
+      } catch {
+        // Ignore disconnect errors
+      }
+      tabletAudioSourceRef.current = null;
+    }
+    if (tabletAnalyserRef.current) {
+      try {
+        tabletAnalyserRef.current.disconnect();
+      } catch {
+        // Ignore disconnect errors
+      }
+      tabletAnalyserRef.current = null;
+    }
+    if (tabletSilentGainRef.current) {
+      try {
+        tabletSilentGainRef.current.disconnect();
+      } catch {
+        // Ignore disconnect errors
+      }
+      tabletSilentGainRef.current = null;
+    }
     if (tabletAudioStreamRef.current) {
       tabletAudioStreamRef.current.getTracks().forEach((t) => t.stop());
       tabletAudioStreamRef.current = null;
     }
-    if (tabletAnimationFrameRef.current) {
-      cancelAnimationFrame(tabletAnimationFrameRef.current);
-      tabletAnimationFrameRef.current = null;
-    }
     if (tabletAudioContextRef.current) {
       try {
-        tabletAudioContextRef.current.close();
-      } catch {}
+        tabletAudioContextRef.current.onstatechange = null;
+        void tabletAudioContextRef.current.close();
+      } catch {
+        // Ignore close errors
+      }
       tabletAudioContextRef.current = null;
     }
     pendingPageContinuationRef.current = null;
@@ -3177,38 +3119,352 @@ export const LiquidGlassMushafReader: React.FC<
     };
   }, [stopVoiceRecitation]);
 
-async function checkOrRequestMicrophonePermission(): Promise<boolean> {
-  if (typeof window === 'undefined') return false;
-  const cachedGranted = localStorage.getItem('hafalanku_mic_granted') === 'true';
-  if (cachedGranted) return true;
+  const startTabletFallbackRecitation = useCallback(
+    async (sessionId: number, precreatedCtx?: AudioContext | null) => {
+      if (
+        typeof navigator === 'undefined' ||
+        !navigator.mediaDevices?.getUserMedia
+      ) {
+        if (precreatedCtx) {
+          try {
+            void precreatedCtx.close();
+          } catch {
+            // Ignore
+          }
+        }
+        setIsRecitationListening(false);
+        setRecitationError(
+          t.mushafReader.recitationUnsupportedBrowser ??
+            'Browser ini belum mendukung akses mikrofon untuk ikuti bacaan.'
+        );
+        return;
+      }
 
-  if (!navigator.mediaDevices?.getUserMedia) {
-    return true; // Fallback if mediaDevices unavailable
-  }
+      let audioCtx = precreatedCtx ?? null;
+      try {
+        // Reuse precreated AudioContext (unlocked synchronously on tap) so iPadOS WebKit does not stay suspended
+        if (!audioCtx) {
+          const AudioCtx =
+            window.AudioContext ||
+            (
+              window as unknown as {
+                webkitAudioContext?: typeof AudioContext;
+              }
+            ).webkitAudioContext;
+          if (AudioCtx) {
+            audioCtx = new AudioCtx();
+            if (audioCtx.state !== 'running') {
+              void audioCtx.resume().catch(() => {});
+            }
+          }
+        }
 
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    stream.getTracks().forEach((t) => t.stop());
-    localStorage.setItem('hafalanku_mic_granted', 'true');
-    return true;
-  } catch (err) {
-    console.warn('Microphone permission request failed:', err);
-    return false;
-  }
-}
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
 
-  const startVoiceRecitation = useCallback(async () => {
+        // Abort cleanly if user stopped or started a newer session while waiting for getUserMedia
+        if (
+          speechSessionIdRef.current !== sessionId ||
+          !shouldKeepListeningRef.current
+        ) {
+          stream.getTracks().forEach((track) => track.stop());
+          if (audioCtx) {
+            try {
+              void audioCtx.close();
+            } catch {
+              // Ignore
+            }
+          }
+          return;
+        }
+
+        try {
+          localStorage.setItem('hafalanku_mic_granted', 'true');
+        } catch {
+          // Ignore storage restrictions
+        }
+
+        tabletAudioStreamRef.current = stream;
+
+        if (audioCtx) {
+          if (audioCtx.state !== 'running') {
+            await audioCtx.resume().catch(() => {});
+          }
+          const activeCtx = audioCtx;
+          activeCtx.onstatechange = () => {
+            if (
+              speechSessionIdRef.current === sessionId &&
+              shouldKeepListeningRef.current &&
+              activeCtx.state !== 'running'
+            ) {
+              void activeCtx.resume().catch(() => {});
+            }
+          };
+
+          tabletAudioContextRef.current = activeCtx;
+          const source = activeCtx.createMediaStreamSource(stream);
+          const analyser = activeCtx.createAnalyser();
+          analyser.fftSize = 512;
+          analyser.smoothingTimeConstant = 0.45;
+
+          // Connect through a zero-gain sink into destination so iPadOS WebKit always pulls PCM frames into AnalyserNode
+          const silentGain = activeCtx.createGain();
+          silentGain.gain.value = 0;
+
+          source.connect(analyser);
+          analyser.connect(silentGain);
+          silentGain.connect(activeCtx.destination);
+
+          tabletAudioSourceRef.current = source;
+          tabletAnalyserRef.current = analyser;
+          tabletSilentGainRef.current = silentGain;
+
+          setIsRecitationListening(true);
+          setRecitationError(null);
+          setIsChromeVisible(false);
+
+          const freqData = new Uint8Array(analyser.frequencyBinCount);
+          const timeData = new Uint8Array(analyser.fftSize);
+          const sampleRate = activeCtx.sampleRate || 48000;
+          const binHz = sampleRate / analyser.fftSize;
+          const minSpeechBin = Math.max(1, Math.floor(100 / binHz));
+          const maxSpeechBin = Math.min(
+            freqData.length - 1,
+            Math.ceil(3600 / binHz)
+          );
+
+          let noiseRmsFloor = 0.9;
+          let noiseBandFloor = 5;
+          let calibrationFrames = 0;
+          let lastFrameTs = performance.now();
+          let activeSpeechMs = 0;
+          let voiceOnsetMs = 0;
+          let lastVoiceTs = 0;
+
+          const monitorSpeech = (nowTs: number) => {
+            if (
+              speechSessionIdRef.current !== sessionId ||
+              !shouldKeepListeningRef.current ||
+              !tabletAnalyserRef.current
+            ) {
+              return;
+            }
+
+            if (activeCtx.state !== 'running') {
+              void activeCtx.resume().catch(() => {});
+            }
+
+            const dt = Math.min(100, Math.max(0, nowTs - lastFrameTs));
+            lastFrameTs = nowTs;
+
+            tabletAnalyserRef.current.getByteTimeDomainData(timeData);
+            let sqSum = 0;
+            for (let i = 0; i < timeData.length; i++) {
+              const centered = timeData[i] - 128;
+              sqSum += centered * centered;
+            }
+            const rms = Math.sqrt(sqSum / timeData.length);
+
+            tabletAnalyserRef.current.getByteFrequencyData(freqData);
+            let bandSum = 0;
+            let bandCount = 0;
+            for (let i = minSpeechBin; i <= maxSpeechBin; i++) {
+              bandSum += freqData[i];
+              bandCount++;
+            }
+            const speechBandAvg = bandCount > 0 ? bandSum / bandCount : 0;
+
+            if (calibrationFrames < 10 && rms < 3.5) {
+              calibrationFrames++;
+              noiseRmsFloor = Math.min(3.5, noiseRmsFloor * 0.72 + rms * 0.28);
+              noiseBandFloor = Math.min(
+                18,
+                noiseBandFloor * 0.72 + speechBandAvg * 0.28
+              );
+            }
+
+            const rmsThreshold = Math.max(1.4, noiseRmsFloor * 1.6);
+            const bandThreshold = Math.max(7.5, noiseBandFloor * 1.5);
+            const isSpeakingNow =
+              rms > rmsThreshold || speechBandAvg > bandThreshold;
+
+            if (!isSpeakingNow) {
+              noiseRmsFloor = Math.min(
+                3.5,
+                Math.max(0.6, noiseRmsFloor * 0.96 + rms * 0.04)
+              );
+              noiseBandFloor = Math.min(
+                18,
+                Math.max(3.5, noiseBandFloor * 0.96 + speechBandAvg * 0.04)
+              );
+              if (nowTs - lastVoiceTs > 320) {
+                voiceOnsetMs = 0;
+              }
+            } else {
+              lastVoiceTs = nowTs;
+              voiceOnsetMs += dt;
+              const pageWords = visiblePageWordsRef.current;
+
+              if (pageWords.length > 0 && voiceOnsetMs >= 45) {
+                let cur = committedAlignmentRef.current;
+
+                if (cur.cursorIndex < 0) {
+                  const verseSpans = buildPageVerseSpans(pageWords);
+                  if (verseSpans.length > 0) {
+                    const startVerseIdx =
+                      cur.activeVerseIndex >= 0 &&
+                      cur.activeVerseIndex < verseSpans.length
+                        ? cur.activeVerseIndex
+                        : 0;
+                    const firstSpan = verseSpans[startVerseIdx];
+                    const firstWord = pageWords[firstSpan.startWordIdx];
+                    cur = {
+                      ...cur,
+                      cursorIndex: firstSpan.startWordIdx,
+                      activeVerseIndex: startVerseIdx,
+                      activeAyahKey: firstSpan.ayahKey,
+                      currentWordKey: firstWord.tokenKey,
+                      newlyMatchedWordKeys: [firstWord.tokenKey],
+                    };
+                    cur.recitedWordKeys.add(firstWord.tokenKey);
+                    committedAlignmentRef.current = cur;
+                    activeSpeechMs = 0;
+
+                    displayedRecitedKeysRef.current.add(firstWord.tokenKey);
+                    wordStepQueueRef.current.push(firstWord.tokenKey);
+                    flushWordStepQueue();
+                  }
+                } else {
+                  const currentWord = pageWords[cur.cursorIndex];
+                  const targetWordMs = currentWord
+                    ? estimateArabicWordRecitationMs(currentWord.textUthmani)
+                    : 580;
+
+                  activeSpeechMs += dt;
+
+                  if (activeSpeechMs >= targetWordMs) {
+                    activeSpeechMs = Math.min(120, activeSpeechMs - targetWordMs);
+
+                    if (cur.cursorIndex + 1 < pageWords.length) {
+                      const nextIdx = cur.cursorIndex + 1;
+                      const nextWord = pageWords[nextIdx];
+                      const verseSpans = buildPageVerseSpans(pageWords);
+                      const vIdx = verseSpans.findIndex(
+                        (v) =>
+                          nextIdx >= v.startWordIdx && nextIdx <= v.endWordIdx
+                      );
+                      const nextState: RecitationAlignmentState = {
+                        ...cur,
+                        cursorIndex: nextIdx,
+                        activeVerseIndex:
+                          vIdx >= 0 ? vIdx : cur.activeVerseIndex,
+                        activeAyahKey: nextWord
+                          ? nextWord.ayahKey
+                          : cur.activeAyahKey,
+                        recitedWordKeys: new Set(cur.recitedWordKeys),
+                        currentWordKey: nextWord.tokenKey,
+                        newlyMatchedWordKeys: [nextWord.tokenKey],
+                      };
+                      nextState.recitedWordKeys.add(nextWord.tokenKey);
+                      committedAlignmentRef.current = nextState;
+
+                      displayedRecitedKeysRef.current.add(nextWord.tokenKey);
+                      wordStepQueueRef.current.push(nextWord.tokenKey);
+
+                      if (
+                        nextIdx === pageWords.length - 1 &&
+                        nextWord.pageNumber < 604 &&
+                        !pendingPageTurnAfterQueueRef.current
+                      ) {
+                        const isContinuingVerse =
+                          lastVerseContinuesOnNextPageRef.current ||
+                          (nextPageWordsRef.current.length > 0 &&
+                            nextPageWordsRef.current[0].ayahKey ===
+                              nextWord.ayahKey);
+                        pendingPageTurnAfterQueueRef.current = {
+                          targetPage: nextWord.pageNumber + 1,
+                          continuingAyahKey: isContinuingVerse
+                            ? nextWord.ayahKey
+                            : null,
+                          carryOverTokens: [],
+                          segmentIndex: 0,
+                          consumedTokenCount: 0,
+                          isContinuingVerse,
+                        };
+                      }
+
+                      flushWordStepQueue();
+                    } else if (
+                      currentWord &&
+                      currentWord.pageNumber < 604 &&
+                      !pendingPageTurnAfterQueueRef.current
+                    ) {
+                      const isContinuingVerse =
+                        lastVerseContinuesOnNextPageRef.current ||
+                        (nextPageWordsRef.current.length > 0 &&
+                          nextPageWordsRef.current[0].ayahKey ===
+                            currentWord.ayahKey);
+                      pendingPageTurnAfterQueueRef.current = {
+                        targetPage: currentWord.pageNumber + 1,
+                        continuingAyahKey: isContinuingVerse
+                          ? currentWord.ayahKey
+                          : null,
+                        carryOverTokens: [],
+                        segmentIndex: 0,
+                        consumedTokenCount: 0,
+                        isContinuingVerse,
+                      };
+                      flushWordStepQueue();
+                    }
+                  }
+                }
+              }
+            }
+
+            tabletAnimationFrameRef.current =
+              requestAnimationFrame(monitorSpeech);
+          };
+
+          tabletAnimationFrameRef.current =
+            requestAnimationFrame(monitorSpeech);
+        } else {
+          setIsRecitationListening(true);
+          setIsChromeVisible(false);
+        }
+      } catch (err) {
+        console.warn('Tablet fallback recitation audio error:', err);
+        if (audioCtx && tabletAudioContextRef.current !== audioCtx) {
+          try {
+            void audioCtx.close();
+          } catch {
+            // Ignore close errors
+          }
+        }
+        if (speechSessionIdRef.current === sessionId) {
+          shouldKeepListeningRef.current = false;
+          setIsRecitationListening(false);
+          setRecitationError(
+            t.mushafReader.recitationMicDenied ??
+              'Izin mikrofon diperlukan. Izinkan akses mikrofon di browser untuk menggunakan fitur bacaan.'
+          );
+        }
+      }
+    },
+    [
+      flushWordStepQueue,
+      setIsChromeVisible,
+      t.mushafReader.recitationMicDenied,
+      t.mushafReader.recitationUnsupportedBrowser,
+    ]
+  );
+
+  const startVoiceRecitation = useCallback(() => {
     setRecitationError(null);
-    const SpeechRecognitionCtor = getWebSpeechRecognitionConstructor();
-
-    // Request microphone permission only at the beginning (first tap), subsequent taps use cached permission
-    const hasPermission = await checkOrRequestMicrophonePermission();
-    if (!hasPermission) {
-      setRecitationError(
-        'Izin mikrofon diperlukan. Izinkan akses mikrofon di browser untuk menggunakan fitur bacaan.'
-      );
-      return;
-    }
 
     // Pause murottal audio if playing so microphone only listens to the user's voice
     if (murottalAudioEngine.getSnapshot().status === 'playing') {
@@ -3219,295 +3475,407 @@ async function checkOrRequestMicrophonePermission(): Promise<boolean> {
     segmentBaseAlignmentRef.current.clear();
     segmentTokenOffsetRef.current.clear();
 
+    const sessionId = speechSessionIdRef.current + 1;
+    speechSessionIdRef.current = sessionId;
+    shouldKeepListeningRef.current = true;
+
+    const SpeechRecognitionCtor = getWebSpeechRecognitionConstructor();
+
+    // If native Web Speech API is unavailable (e.g. Chrome/Edge on iPadOS WKWebView, Firefox, or tablets without speech services),
+    // unlock AudioContext synchronously inside this tap event BEFORE awaiting getUserMedia!
     if (!SpeechRecognitionCtor) {
-      // Universal Fallback for iPad, iOS Safari, Android tablets, or browsers without native SpeechRecognition
-      startTabletFallbackRecitation();
+      let precreatedCtx: AudioContext | null = null;
+      const AudioCtx =
+        typeof window !== 'undefined'
+          ? window.AudioContext ||
+            (
+              window as unknown as {
+                webkitAudioContext?: typeof AudioContext;
+              }
+            ).webkitAudioContext
+          : undefined;
+      if (AudioCtx) {
+        try {
+          precreatedCtx = new AudioCtx();
+          if (precreatedCtx.state === 'suspended') {
+            void precreatedCtx.resume().catch(() => {});
+          }
+        } catch {
+          precreatedCtx = null;
+        }
+      }
+      setIsRecitationListening(true);
+      setIsChromeVisible(false);
+      void startTabletFallbackRecitation(sessionId, precreatedCtx);
       return;
     }
 
-    try {
-      const recognition = new SpeechRecognitionCtor();
-      recognition.lang = 'ar-SA';
-      recognition.continuous = true;
-      recognition.interimResults = true;
-      recognition.maxAlternatives = 3;
+    const isAppleTouch = isAppleMobileOrTablet();
+    let quickEmptyEnds = 0;
+    let consecutiveEmptyEnds = 0;
 
-      recognition.onstart = () => {
-        setIsRecitationListening(true);
-        setRecitationError(null);
-      };
+    const launchRecognitionInstance = () => {
+      if (
+        speechSessionIdRef.current !== sessionId ||
+        !shouldKeepListeningRef.current
+      ) {
+        return;
+      }
 
-      recognition.onresult = (event: WebSpeechRecognitionEvent) => {
-        const pageWords = visiblePageWordsRef.current;
-        if (pageWords.length === 0) return;
+      try {
+        const recognition = new SpeechRecognitionCtor();
+        recognition.lang = 'ar-SA';
+        recognition.continuous = !isAppleTouch;
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 3;
 
-        let workingState = committedAlignmentRef.current;
-        let latestRawTokens: string[] = [];
-        let latestSegmentIndex = event.resultIndex;
-        let latestWinningTokenCount = 0;
-        let totalNewWordsMatchedOnCurrentPage = 0;
-        let sawEarlyVerseRefinement = false;
-        const newlyMatchedStepsInEvent: string[] = [];
+        const instanceStartTs = Date.now();
+        let receivedResultInInstance = false;
 
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const result = event.results[i];
-          if (!result || result.length === 0) continue;
-
-          latestSegmentIndex = i;
-          const tokenOffset = segmentTokenOffsetRef.current.get(i) ?? 0;
-
-          const primaryTranscript = result[0]?.transcript ?? '';
-          const fullPrimaryTokens = primaryTranscript
-            .trim()
-            .split(/\s+/)
-            .filter(Boolean);
-          const primaryTokens =
-            tokenOffset > 0
-              ? fullPrimaryTokens.slice(tokenOffset)
-              : fullPrimaryTokens;
-          if (primaryTokens.length > 0) {
-            latestRawTokens = primaryTokens;
+        recognition.onstart = () => {
+          if (speechSessionIdRef.current !== sessionId) return;
+          setIsRecitationListening(true);
+          setRecitationError(null);
+          setIsChromeVisible(false);
+          try {
+            localStorage.setItem('hafalanku_mic_granted', 'true');
+          } catch {
+            // Ignore storage restrictions
           }
+        };
 
-          // Retrieve or snapshot the alignment state at the start of segment `i`
-          let baseForSegment = segmentBaseAlignmentRef.current.get(i);
-          if (!baseForSegment) {
-            baseForSegment = {
-              cursorIndex: workingState.cursorIndex,
-              activeVerseIndex: workingState.activeVerseIndex,
-              activeAyahKey: workingState.activeAyahKey,
-              recitedWordKeys: new Set(workingState.recitedWordKeys),
-              currentWordKey: workingState.currentWordKey,
-              newlyMatchedWordKeys: [],
-              lastRevealedAyahKeys: new Set(workingState.lastRevealedAyahKeys),
-              completedPageNumber: null,
-              lastMatchConfidence: workingState.lastMatchConfidence,
-              unconsumedTokens: [],
-              wasRefined: false,
-            };
-            segmentBaseAlignmentRef.current.set(i, baseForSegment);
-          }
+        recognition.onresult = (event: WebSpeechRecognitionEvent) => {
+          if (speechSessionIdRef.current !== sessionId) return;
+          receivedResultInInstance = true;
+          quickEmptyEnds = 0;
+          consecutiveEmptyEnds = 0;
 
-          // Pick the best alternative transcript that advances the alignment within the active verse
-          let bestNextState: RecitationAlignmentState | null = null;
-          let bestFullTokenCount = fullPrimaryTokens.length;
-          const altCount = Math.min(result.length, 3);
-          for (let a = 0; a < altCount; a++) {
-            const transcript = result[a]?.transcript ?? '';
-            const fullTokens = transcript.trim().split(/\s+/).filter(Boolean);
-            const tokens =
-              tokenOffset > 0 ? fullTokens.slice(tokenOffset) : fullTokens;
-            if (tokens.length === 0) continue;
+          const pageWords = visiblePageWordsRef.current;
+          if (pageWords.length === 0) return;
 
-            const candidate = advanceRecitationAlignment(
-              pageWords,
-              baseForSegment,
-              tokens,
-              undefined,
-              nextPageWordsRef.current
-            );
-            if (
-              !bestNextState ||
-              candidate.wasRefined ||
-              (candidate.completedPageNumber !== null &&
-                bestNextState.completedPageNumber === null) ||
-              candidate.recitedWordKeys.size >
-                bestNextState.recitedWordKeys.size ||
-              candidate.cursorIndex > bestNextState.cursorIndex
-            ) {
-              bestNextState = candidate;
-              bestFullTokenCount = fullTokens.length;
+          let workingState = committedAlignmentRef.current;
+          let latestRawTokens: string[] = [];
+          let latestSegmentIndex = event.resultIndex;
+          let latestWinningTokenCount = 0;
+          let totalNewWordsMatchedOnCurrentPage = 0;
+          let sawEarlyVerseRefinement = false;
+          const newlyMatchedStepsInEvent: string[] = [];
+
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const result = event.results[i];
+            if (!result || result.length === 0) continue;
+
+            latestSegmentIndex = i;
+            const tokenOffset = segmentTokenOffsetRef.current.get(i) ?? 0;
+
+            const primaryTranscript = result[0]?.transcript ?? '';
+            const fullPrimaryTokens = primaryTranscript
+              .trim()
+              .split(/\s+/)
+              .filter(Boolean);
+            const primaryTokens =
+              tokenOffset > 0
+                ? fullPrimaryTokens.slice(tokenOffset)
+                : fullPrimaryTokens;
+            if (primaryTokens.length > 0) {
+              latestRawTokens = primaryTokens;
             }
-          }
 
-          if (!bestNextState) continue;
-          latestWinningTokenCount = bestFullTokenCount;
-
-          if (bestNextState.wasRefined) {
-            sawEarlyVerseRefinement = true;
-            cumulativeRecitedKeysRef.current = new Set(
-              bestNextState.recitedWordKeys
-            );
-            displayedRecitedKeysRef.current = new Set(
-              bestNextState.recitedWordKeys
-            );
-            newlyMatchedStepsInEvent.length = 0;
-          }
-
-          const deltaMatched =
-            bestNextState.recitedWordKeys.size -
-            baseForSegment.recitedWordKeys.size;
-          if (deltaMatched > 0 || bestNextState.wasRefined) {
-            totalNewWordsMatchedOnCurrentPage += Math.max(1, deltaMatched);
-          }
-
-          for (const stepKey of bestNextState.newlyMatchedWordKeys) {
-            if (!newlyMatchedStepsInEvent.includes(stepKey)) {
-              newlyMatchedStepsInEvent.push(stepKey);
-            }
-          }
-
-          workingState = {
-            cursorIndex: bestNextState.wasRefined
-              ? bestNextState.cursorIndex
-              : Math.max(
-                  baseForSegment.cursorIndex,
-                  bestNextState.cursorIndex
+            // Retrieve or snapshot the alignment state at the start of segment `i`
+            let baseForSegment = segmentBaseAlignmentRef.current.get(i);
+            if (!baseForSegment) {
+              baseForSegment = {
+                cursorIndex: workingState.cursorIndex,
+                activeVerseIndex: workingState.activeVerseIndex,
+                activeAyahKey: workingState.activeAyahKey,
+                recitedWordKeys: new Set(workingState.recitedWordKeys),
+                currentWordKey: workingState.currentWordKey,
+                newlyMatchedWordKeys: [],
+                lastRevealedAyahKeys: new Set(
+                  workingState.lastRevealedAyahKeys
                 ),
-            activeVerseIndex:
-              bestNextState.activeVerseIndex >= 0
-                ? bestNextState.activeVerseIndex
-                : workingState.activeVerseIndex,
-            activeAyahKey:
-              bestNextState.activeAyahKey ?? workingState.activeAyahKey,
-            recitedWordKeys: new Set(bestNextState.recitedWordKeys),
-            currentWordKey:
-              bestNextState.currentWordKey ?? workingState.currentWordKey,
-            newlyMatchedWordKeys: bestNextState.newlyMatchedWordKeys,
-            lastRevealedAyahKeys: bestNextState.lastRevealedAyahKeys,
-            completedPageNumber: bestNextState.completedPageNumber,
-            lastMatchConfidence: bestNextState.lastMatchConfidence,
-            unconsumedTokens: bestNextState.unconsumedTokens,
-            wasRefined: bestNextState.wasRefined,
-          };
+                completedPageNumber: null,
+                lastMatchConfidence: workingState.lastMatchConfidence,
+                unconsumedTokens: [],
+                wasRefined: false,
+              };
+              segmentBaseAlignmentRef.current.set(i, baseForSegment);
+            }
 
-          if (result.isFinal) {
-            committedAlignmentRef.current = workingState;
-            segmentBaseAlignmentRef.current.set(i + 1, workingState);
+            // Pick the best alternative transcript that advances the alignment within the active verse
+            let bestNextState: RecitationAlignmentState | null = null;
+            let bestFullTokenCount = fullPrimaryTokens.length;
+            const altCount = Math.min(result.length, 3);
+            for (let a = 0; a < altCount; a++) {
+              const transcript = result[a]?.transcript ?? '';
+              const fullTokens = transcript.trim().split(/\s+/).filter(Boolean);
+              const tokens =
+                tokenOffset > 0 ? fullTokens.slice(tokenOffset) : fullTokens;
+              if (tokens.length === 0) continue;
+
+              const candidate = advanceRecitationAlignment(
+                pageWords,
+                baseForSegment,
+                tokens,
+                undefined,
+                nextPageWordsRef.current
+              );
+              if (
+                !bestNextState ||
+                candidate.wasRefined ||
+                (candidate.completedPageNumber !== null &&
+                  bestNextState.completedPageNumber === null) ||
+                candidate.recitedWordKeys.size >
+                  bestNextState.recitedWordKeys.size ||
+                candidate.cursorIndex > bestNextState.cursorIndex
+              ) {
+                bestNextState = candidate;
+                bestFullTokenCount = fullTokens.length;
+              }
+            }
+
+            if (!bestNextState) continue;
+            latestWinningTokenCount = bestFullTokenCount;
+
+            if (bestNextState.wasRefined) {
+              sawEarlyVerseRefinement = true;
+              cumulativeRecitedKeysRef.current = new Set(
+                bestNextState.recitedWordKeys
+              );
+              displayedRecitedKeysRef.current = new Set(
+                bestNextState.recitedWordKeys
+              );
+              newlyMatchedStepsInEvent.length = 0;
+            }
+
+            const deltaMatched =
+              bestNextState.recitedWordKeys.size -
+              baseForSegment.recitedWordKeys.size;
+            if (deltaMatched > 0 || bestNextState.wasRefined) {
+              totalNewWordsMatchedOnCurrentPage += Math.max(1, deltaMatched);
+            }
+
+            for (const stepKey of bestNextState.newlyMatchedWordKeys) {
+              if (!newlyMatchedStepsInEvent.includes(stepKey)) {
+                newlyMatchedStepsInEvent.push(stepKey);
+              }
+            }
+
+            workingState = {
+              cursorIndex: bestNextState.wasRefined
+                ? bestNextState.cursorIndex
+                : Math.max(
+                    baseForSegment.cursorIndex,
+                    bestNextState.cursorIndex
+                  ),
+              activeVerseIndex:
+                bestNextState.activeVerseIndex >= 0
+                  ? bestNextState.activeVerseIndex
+                  : workingState.activeVerseIndex,
+              activeAyahKey:
+                bestNextState.activeAyahKey ?? workingState.activeAyahKey,
+              recitedWordKeys: new Set(bestNextState.recitedWordKeys),
+              currentWordKey:
+                bestNextState.currentWordKey ?? workingState.currentWordKey,
+              newlyMatchedWordKeys: bestNextState.newlyMatchedWordKeys,
+              lastRevealedAyahKeys: bestNextState.lastRevealedAyahKeys,
+              completedPageNumber: bestNextState.completedPageNumber,
+              lastMatchConfidence: bestNextState.lastMatchConfidence,
+              unconsumedTokens: bestNextState.unconsumedTokens,
+              wasRefined: bestNextState.wasRefined,
+            };
+
+            if (result.isFinal) {
+              committedAlignmentRef.current = workingState;
+              segmentBaseAlignmentRef.current.set(i + 1, workingState);
+            }
           }
-        }
 
-        // Cross-page detection: if the user starts reciting an ayah from a different page before locking onto the current page, jump automatically
-        if (
-          latestRawTokens.length >= 2 &&
-          workingState.activeVerseIndex < 0 &&
-          workingState.completedPageNumber === null &&
-          (workingState.cursorIndex < 0 ||
-            totalNewWordsMatchedOnCurrentPage === 0) &&
-          Date.now() - lastCrossPageJumpTsRef.current > 1100
-        ) {
-          const currentVisiblePages = Array.from(
-            new Set(pageWords.map((w) => w.pageNumber))
-          );
-          const crossMatch = findCrossPageRecitationMatch(
-            latestRawTokens,
-            currentVisiblePages
-          );
-          if (crossMatch) {
-            lastCrossPageJumpTsRef.current = Date.now();
-            pendingCrossPageJumpRef.current = crossMatch;
-            setQuickPageInput(String(crossMatch.pageNumber));
-            onSelectPageRef.current(crossMatch.pageNumber);
+          // Cross-page detection: if the user starts reciting an ayah from a different page before locking onto the current page, jump automatically
+          if (
+            latestRawTokens.length >= 2 &&
+            workingState.activeVerseIndex < 0 &&
+            workingState.completedPageNumber === null &&
+            (workingState.cursorIndex < 0 ||
+              totalNewWordsMatchedOnCurrentPage === 0) &&
+            Date.now() - lastCrossPageJumpTsRef.current > 1100
+          ) {
+            const currentVisiblePages = Array.from(
+              new Set(pageWords.map((w) => w.pageNumber))
+            );
+            const crossMatch = findCrossPageRecitationMatch(
+              latestRawTokens,
+              currentVisiblePages
+            );
+            if (crossMatch) {
+              lastCrossPageJumpTsRef.current = Date.now();
+              pendingCrossPageJumpRef.current = crossMatch;
+              setQuickPageInput(String(crossMatch.pageNumber));
+              onSelectPageRef.current(crossMatch.pageNumber);
+              return;
+            }
+          }
+
+          // Keep committedAlignmentRef synced on forward movement or early verse refinement
+          if (
+            sawEarlyVerseRefinement ||
+            workingState.cursorIndex > committedAlignmentRef.current.cursorIndex
+          ) {
+            committedAlignmentRef.current = workingState;
+          }
+
+          if (sawEarlyVerseRefinement) {
+            wordStepQueueRef.current = [];
+            displayedCurrentWordKeyRef.current = workingState.currentWordKey;
+            setRecitedWordKeys(new Set(displayedRecitedKeysRef.current));
+            setCurrentRecitedWordKey(workingState.currentWordKey);
+          } else {
+            // Enqueue any newly matched words in exact reading order so the Liquid Glass highlight glides smoothly word-by-word
+            for (const key of newlyMatchedStepsInEvent) {
+              if (
+                !displayedRecitedKeysRef.current.has(key) &&
+                !wordStepQueueRef.current.includes(key)
+              ) {
+                wordStepQueueRef.current.push(key);
+              }
+            }
+          }
+
+          // If the active verse reaches the end of the page (or continues onto the next page), schedule automatic page switch
+          if (
+            workingState.completedPageNumber !== null &&
+            workingState.completedPageNumber < 604
+          ) {
+            const nextSequentialPage = workingState.completedPageNumber + 1;
+            const lastWord = pageWords[pageWords.length - 1];
+            const isContinuingVerse =
+              lastVerseContinuesOnNextPageRef.current ||
+              (nextPageWordsRef.current.length > 0 &&
+                Boolean(lastWord) &&
+                nextPageWordsRef.current[0].ayahKey === lastWord.ayahKey);
+
+            const consumedOnCurrentPage = Math.max(
+              0,
+              latestWinningTokenCount - workingState.unconsumedTokens.length
+            );
+
+            if (pendingPageTurnAfterQueueRef.current) {
+              pendingPageTurnAfterQueueRef.current = {
+                ...pendingPageTurnAfterQueueRef.current,
+                carryOverTokens: workingState.unconsumedTokens,
+              };
+            } else {
+              pendingPageTurnAfterQueueRef.current = {
+                targetPage: nextSequentialPage,
+                continuingAyahKey:
+                  isContinuingVerse && lastWord ? lastWord.ayahKey : null,
+                carryOverTokens: workingState.unconsumedTokens,
+                segmentIndex: latestSegmentIndex,
+                consumedTokenCount: consumedOnCurrentPage,
+                isContinuingVerse,
+              };
+            }
+          }
+
+          flushWordStepQueue();
+        };
+
+        recognition.onerror = (event: WebSpeechRecognitionErrorEvent) => {
+          if (speechSessionIdRef.current !== sessionId) return;
+
+          if (event.error === 'no-speech' || event.error === 'aborted') {
             return;
           }
-        }
 
-        // Keep committedAlignmentRef synced on forward movement or early verse refinement
-        if (
-          sawEarlyVerseRefinement ||
-          workingState.cursorIndex > committedAlignmentRef.current.cursorIndex
-        ) {
-          committedAlignmentRef.current = workingState;
-        }
-
-        if (sawEarlyVerseRefinement) {
-          wordStepQueueRef.current = [];
-          displayedCurrentWordKeyRef.current = workingState.currentWordKey;
-          setRecitedWordKeys(new Set(displayedRecitedKeysRef.current));
-          setCurrentRecitedWordKey(workingState.currentWordKey);
-        } else {
-          // Enqueue any newly matched words in exact reading order so the Liquid Glass highlight glides smoothly word-by-word
-          for (const key of newlyMatchedStepsInEvent) {
-            if (
-              !displayedRecitedKeysRef.current.has(key) &&
-              !wordStepQueueRef.current.includes(key)
-            ) {
-              wordStepQueueRef.current.push(key);
+          // On iPadOS Safari/WKWebView or tablets where SpeechRecognition service is blocked/unavailable,
+          // seamlessly transition to the calibrated Web Audio tracker instead of failing!
+          if (
+            event.error === 'service-not-allowed' ||
+            event.error === 'language-not-supported' ||
+            event.error === 'audio-capture' ||
+            event.error === 'network' ||
+            (event.error === 'not-allowed' && isAppleTouch)
+          ) {
+            speechRecognitionRef.current = null;
+            recognition.onresult = null;
+            recognition.onerror = null;
+            recognition.onend = null;
+            try {
+              recognition.stop();
+            } catch {
+              // Ignore
             }
+            void startTabletFallbackRecitation(sessionId, null);
+            return;
           }
-        }
 
-        // If the active verse reaches the end of the page (or continues onto the next page), schedule automatic page switch
-        if (
-          workingState.completedPageNumber !== null &&
-          workingState.completedPageNumber < 604
-        ) {
-          const nextSequentialPage = workingState.completedPageNumber + 1;
-          const lastWord = pageWords[pageWords.length - 1];
-          const isContinuingVerse =
-            lastVerseContinuesOnNextPageRef.current ||
-            (nextPageWordsRef.current.length > 0 &&
-              Boolean(lastWord) &&
-              nextPageWordsRef.current[0].ayahKey === lastWord.ayahKey);
+          if (event.error === 'not-allowed') {
+            shouldKeepListeningRef.current = false;
+            setIsRecitationListening(false);
+            setRecitationError(
+              t.mushafReader.recitationMicDenied ??
+                'Izin mikrofon ditolak. Izinkan akses mikrofon di browser untuk menggunakan fitur bacaan.'
+            );
+          }
+        };
 
-          const consumedOnCurrentPage = Math.max(
-            0,
-            latestWinningTokenCount - workingState.unconsumedTokens.length
-          );
+        recognition.onend = () => {
+          if (
+            speechSessionIdRef.current !== sessionId ||
+            !shouldKeepListeningRef.current
+          ) {
+            return;
+          }
 
-          if (pendingPageTurnAfterQueueRef.current) {
-            pendingPageTurnAfterQueueRef.current = {
-              ...pendingPageTurnAfterQueueRef.current,
-              carryOverTokens: workingState.unconsumedTokens,
-            };
+          if (!receivedResultInInstance) {
+            consecutiveEmptyEnds += 1;
+            if (Date.now() - instanceStartTs < 1500) {
+              quickEmptyEnds += 1;
+            }
+            if (
+              quickEmptyEnds >= 2 ||
+              (isAppleTouch && consecutiveEmptyEnds >= 2)
+            ) {
+              // Native SpeechRecognition ended repeatedly without output -> fall back to calibrated audio tracker
+              speechRecognitionRef.current = null;
+              void startTabletFallbackRecitation(sessionId, null);
+              return;
+            }
           } else {
-            pendingPageTurnAfterQueueRef.current = {
-              targetPage: nextSequentialPage,
-              continuingAyahKey:
-                isContinuingVerse && lastWord ? lastWord.ayahKey : null,
-              carryOverTokens: workingState.unconsumedTokens,
-              segmentIndex: latestSegmentIndex,
-              consumedTokenCount: consumedOnCurrentPage,
-              isContinuingVerse,
-            };
+            quickEmptyEnds = 0;
+            consecutiveEmptyEnds = 0;
           }
-        }
 
-        flushWordStepQueue();
-      };
-
-      recognition.onerror = (event: WebSpeechRecognitionErrorEvent) => {
-        if (event.error === 'no-speech' || event.error === 'aborted') {
-          return;
-        }
-        if (
-          event.error === 'not-allowed' ||
-          event.error === 'service-not-allowed'
-        ) {
-          shouldKeepListeningRef.current = false;
-          setIsRecitationListening(false);
-          setRecitationError(
-            'Izin mikrofon ditolak. Izinkan akses mikrofon di browser untuk menggunakan fitur bacaan.'
-          );
-          return;
-        }
-      };
-
-      recognition.onend = () => {
-        if (shouldKeepListeningRef.current) {
-          // Commit latest progress before restarting continuous session
           segmentBaseAlignmentRef.current.clear();
           segmentTokenOffsetRef.current.clear();
-          try {
-            recognition.start();
-            return;
-          } catch {
-            // Fall through if restart fails
-          }
-        }
-        setIsRecitationListening(false);
-      };
 
-      speechRecognitionRef.current = recognition;
-      shouldKeepListeningRef.current = true;
-      setIsRecitationListening(true);
-      recognition.start();
-    } catch {
-      shouldKeepListeningRef.current = false;
-      setIsRecitationListening(false);
-      setRecitationError('Gagal mengaktifkan mikrofon.');
-    }
-  }, [flushWordStepQueue, stopVoiceRecitation]);
+          // Always spawn a fresh SpeechRecognition instance after a short tick (avoids iOS WebKit InvalidStateError)
+          if (speechRestartTimerRef.current !== null) {
+            window.clearTimeout(speechRestartTimerRef.current);
+          }
+          speechRestartTimerRef.current = window.setTimeout(() => {
+            speechRestartTimerRef.current = null;
+            launchRecognitionInstance();
+          }, 60);
+        };
+
+        speechRecognitionRef.current = recognition;
+        setIsRecitationListening(true);
+        setIsChromeVisible(false);
+        recognition.start();
+      } catch {
+        void startTabletFallbackRecitation(sessionId, null);
+      }
+    };
+
+    launchRecognitionInstance();
+  }, [
+    flushWordStepQueue,
+    setIsChromeVisible,
+    startTabletFallbackRecitation,
+    stopVoiceRecitation,
+    t.mushafReader.recitationMicDenied,
+  ]);
 
   const handleToggleVoiceRecitation = useCallback(() => {
     setIsPageJumpPopoverOpen(false);
@@ -4619,13 +4987,17 @@ async function checkOrRequestMicrophonePermission(): Promise<boolean> {
                 aria-pressed={isRecitationListening}
                 aria-label={
                   isRecitationListening
-                    ? 'Hentikan ikuti bacaan suara'
-                    : 'Mulai ikuti bacaan suara per kata'
+                    ? (t.mushafReader.recitationMicStopAria ??
+                      'Hentikan ikuti bacaan suara')
+                    : (t.mushafReader.recitationMicStartAria ??
+                      'Mulai ikuti bacaan suara per kata')
                 }
                 title={
                   isRecitationListening
-                    ? 'Mikrofon aktif mengikuti bacaan (klik untuk berhenti)'
-                    : 'Ikuti bacaan ayat per kata dengan suara'
+                    ? (t.mushafReader.recitationMicActiveTitle ??
+                      'Mikrofon aktif mengikuti bacaan (klik untuk berhenti)')
+                    : (t.mushafReader.recitationMicIdleTitle ??
+                      'Ikuti bacaan ayat per kata dengan suara')
                 }
                 className={`relative flex h-8 w-8 items-center justify-center rounded-xl border transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E6F2C] ${
                   isRecitationListening
@@ -4949,7 +5321,10 @@ async function checkOrRequestMicrophonePermission(): Promise<boolean> {
             <button
               type="button"
               onClick={() => setRecitationError(null)}
-              aria-label="Tutup pesan mikrofon"
+              aria-label={
+                t.mushafReader.recitationCloseAlertAria ??
+                'Tutup pesan mikrofon'
+              }
               className="rounded-full p-0.5 text-[#FAF6EB]/80 hover:bg-white/15 hover:text-white cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
