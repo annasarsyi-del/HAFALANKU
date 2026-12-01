@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
-  ArrowRight,
   BookOpen,
   Check,
   CheckCircle2,
@@ -18,7 +17,6 @@ import {
   X,
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
-import { getHomeScreenTutorialContent } from '../i18n/homeScreenTutorialContent';
 import { getPromoVideoContent } from '../i18n/promoVideoContent';
 import { PromoVideoPlayer } from './PromoVideoPlayer';
 import {
@@ -34,6 +32,7 @@ interface ShowcaseLandingProps {
   onToggleTilawah: () => void;
   onboardingStepMode?: boolean;
   onCompleteOnboarding?: () => void;
+  onOnboardingBack?: () => void;
 }
 
 interface ShowcaseFeatureItem {
@@ -52,9 +51,9 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
   onToggleTilawah,
   onboardingStepMode = false,
   onCompleteOnboarding,
+  onOnboardingBack,
 }) => {
   const { t, language } = useLanguage();
-  const tutorialContent = getHomeScreenTutorialContent(language);
   const promoContent = getPromoVideoContent(language);
   const promoUi = promoContent.ui;
 
@@ -238,7 +237,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
       </header>
 
       <main className="mx-auto max-w-5xl px-4 sm:px-6 py-8 sm:py-12 space-y-10 sm:space-y-12 pb-16">
-        {/* Step 5 Onboarding Card -> Advance to Step 6 (Home Screen Tutorial) */}
+        {/* Step 6 of 6 Onboarding Card -> Complete Onboarding & Enter App */}
         {onboardingStepMode && (
           <section
             aria-label={t.onboarding.step6Title}
@@ -246,7 +245,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
           >
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
               <span className="text-[#8C6D33] tabular-nums">
-                {t.onboarding.stepCounter(5, 6)}
+                {t.onboarding.stepCounter(6, 6)}
               </span>
               <span className="inline-flex items-center gap-1 text-[#2D6A4F]">
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
@@ -254,7 +253,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
               </span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EAE0D0]">
-              <div className="h-full w-[83.3%] rounded-full bg-[#4A1D24]" />
+              <div className="h-full w-full rounded-full bg-[#2D6A4F]" />
             </div>
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-1">
               <div className="space-y-1">
@@ -265,14 +264,26 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
                   {t.onboarding.step6Desc}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={handleFinishOrExit}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#4A1D24] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] shadow-sm transition-all hover:bg-[#3A161C] active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0"
-              >
-                <span>{tutorialContent.step6NextToStep7Btn}</span>
-                <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" />
-              </button>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {onOnboardingBack && (
+                  <button
+                    type="button"
+                    onClick={onOnboardingBack}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[#D8CBB8] bg-[#F3ECE0] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#4A1D24] transition-colors hover:bg-[#EAE0D0] cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <ArrowLeft className="h-4 w-4 shrink-0 rtl:rotate-180" />
+                    <span>{t.onboarding.backBtn}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleFinishOrExit}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#2D6A4F] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] shadow-sm transition-all hover:bg-[#235740] active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <span>{t.onboarding.step6FinishBtn}</span>
+                </button>
+              </div>
             </div>
           </section>
         )}
@@ -312,8 +323,8 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
               >
                 {onboardingStepMode ? (
                   <>
-                    <span>{tutorialContent.step6NextToStep7Btn}</span>
-                    <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" />
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    <span>{t.onboarding.step6FinishBtn}</span>
                   </>
                 ) : (
                   <>
@@ -602,8 +613,8 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
           >
             {onboardingStepMode ? (
               <>
-                <span>{tutorialContent.step6NextToStep7Btn}</span>
-                <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" />
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>{t.onboarding.step6FinishBtn}</span>
               </>
             ) : (
               <>

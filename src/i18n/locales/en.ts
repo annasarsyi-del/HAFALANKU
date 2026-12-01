@@ -637,7 +637,7 @@ export const enLocale: Translations = {
         : 'Not required now — you can always download audio later.',
     step6Title: 'Learn How to Use the App (About & Features)',
     step6Desc:
-      'Explore all 8 core features with live app previews, then continue to the Home Screen install guide.',
+      'Explore all 8 core features with live app previews, then tap Finish to start using the app.',
     step6FinishBtn: 'Finish & Start Using App',
   },
   misc: {

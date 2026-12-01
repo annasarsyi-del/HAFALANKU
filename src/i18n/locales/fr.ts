@@ -627,7 +627,7 @@ export const frLocale: Translations = {
         : 'Non obligatoire — vous pourrez télécharger l’audio plus tard.',
     step6Title: 'Découvrir l’utilisation (À propos & Fonctions)',
     step6Desc:
-      'Parcourez les 8 fonctions clés avec leurs aperçus GIF réels puis passez au tutoriel d’ajout à l’écran d’accueil.',
+      'Parcourez les 8 fonctions clés avec leurs aperçus GIF réels puis appuyez sur Terminer pour ouvrir l’application.',
     step6FinishBtn: 'Terminer & Ouvrir l’application',
   },
   misc: {

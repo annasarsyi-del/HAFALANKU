@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
+  ArrowRight,
   Check,
   CheckCircle2,
   Compass,
@@ -26,8 +27,11 @@ interface HomeScreenTutorialModalProps {
   onClose: () => void;
   onboardingStepMode?: boolean;
   onboardingLocked?: boolean;
+  onboardingReplayMode?: boolean;
+  onOnboardingNext?: () => void;
   onOnboardingFinish?: () => void;
   onOnboardingBack?: () => void;
+  onOnboardingExitReplay?: () => void;
 }
 
 function detectInitialBrowserTab(): TutorialBrowserTab {
@@ -52,8 +56,11 @@ export const HomeScreenTutorialModal: React.FC<HomeScreenTutorialModalProps> = (
   onClose,
   onboardingStepMode = false,
   onboardingLocked = false,
+  onboardingReplayMode = false,
+  onOnboardingNext,
   onOnboardingFinish,
   onOnboardingBack,
+  onOnboardingExitReplay,
 }) => {
   const { language, t } = useLanguage();
   const content = useMemo(
@@ -75,9 +82,20 @@ export const HomeScreenTutorialModal: React.FC<HomeScreenTutorialModalProps> = (
   }, [isOpen]);
 
   const handleDismiss = () => {
-    if (onboardingStepMode && onOnboardingFinish) {
-      onOnboardingFinish();
-      return;
+    if (onboardingStepMode) {
+      if (onboardingReplayMode && onOnboardingExitReplay) {
+        onOnboardingExitReplay();
+        onClose();
+        return;
+      }
+      if (onOnboardingNext) {
+        onOnboardingNext();
+        return;
+      }
+      if (onOnboardingFinish) {
+        onOnboardingFinish();
+        return;
+      }
     }
     onClose();
   };
@@ -126,8 +144,8 @@ export const HomeScreenTutorialModal: React.FC<HomeScreenTutorialModalProps> = (
     label: string;
     Icon: React.ComponentType<{ className?: string }>;
   }[] = [
-    { id: 'safari', label: content.browsers.safari.tabLabel, Icon: Compass },
     { id: 'chrome', label: content.browsers.chrome.tabLabel, Icon: Globe },
+    { id: 'safari', label: content.browsers.safari.tabLabel, Icon: Compass },
     { id: 'firefox', label: content.browsers.firefox.tabLabel, Icon: Smartphone },
   ];
 
@@ -153,12 +171,12 @@ export const HomeScreenTutorialModal: React.FC<HomeScreenTutorialModalProps> = (
       >
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[#D8C4A9] sm:hidden" />
 
-        {/* Step 6 of 6 Onboarding Header */}
+        {/* Step 1 of 6 Onboarding Header */}
         {onboardingStepMode && (
           <div className="mb-4 space-y-2 border-b border-[#D8CBB8]/80 pb-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
               <span className="text-[#8C6D33] tabular-nums">
-                {t.onboarding.stepCounter(6, 6)}
+                {t.onboarding.stepCounter(1, 6)}
               </span>
               <span className="inline-flex items-center gap-1 text-[#2D6A4F]">
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
@@ -166,7 +184,11 @@ export const HomeScreenTutorialModal: React.FC<HomeScreenTutorialModalProps> = (
               </span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EAE0D0]">
-              <div className="h-full w-full rounded-full bg-[#2D6A4F] transition-all duration-300" />
+              <div
+                className={`h-full w-[16.7%] rounded-full transition-all duration-300 ${
+                  isInstalled ? 'bg-[#2D6A4F]' : 'bg-[#4A0E17]'
+                }`}
+              />
             </div>
           </div>
         )}
@@ -329,7 +351,7 @@ export const HomeScreenTutorialModal: React.FC<HomeScreenTutorialModalProps> = (
           </button>
         </div>
 
-        {/* Footer Actions: Onboarding Step 7 Finish vs Standalone Modal Close */}
+        {/* Footer Actions: Onboarding Step 1 Next vs Standalone Modal Close */}
         {onboardingStepMode ? (
           <div className="mt-4 flex items-center gap-2.5 border-t border-[#D8CBB8]/80 pt-4">
             {onOnboardingBack && (
@@ -346,17 +368,32 @@ export const HomeScreenTutorialModal: React.FC<HomeScreenTutorialModalProps> = (
             <button
               type="button"
               onClick={() => {
-                if (onOnboardingFinish) {
+                if (onOnboardingNext) {
+                  onOnboardingNext();
+                } else if (onOnboardingFinish) {
                   onOnboardingFinish();
                 } else {
                   onClose();
                 }
               }}
-              className="flex-1 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#2D6A4F] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] shadow-sm transition-all hover:bg-[#235740] active:scale-[0.98] cursor-pointer whitespace-nowrap"
+              className="flex-1 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#4A0E17] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] shadow-sm transition-all hover:bg-[#3A161C] active:scale-[0.98] cursor-pointer whitespace-nowrap"
             >
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-              <span>{content.step7FinishBtn}</span>
+              <span>{t.onboarding.nextBtn}</span>
+              <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" />
             </button>
+
+            {onboardingReplayMode && onOnboardingExitReplay && (
+              <button
+                type="button"
+                onClick={() => {
+                  onOnboardingExitReplay();
+                  onClose();
+                }}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#D8CBB8] bg-[#F3ECE0] px-3.5 py-2.5 text-xs font-semibold text-[#5A4A4F] transition-colors hover:bg-[#EAE0D0] cursor-pointer whitespace-nowrap shrink-0"
+              >
+                {t.onboarding.exitReplayBtn}
+              </button>
+            )}
           </div>
         ) : (
           <div className="mt-4">

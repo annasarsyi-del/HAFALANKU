@@ -616,7 +616,7 @@ export const tlLocale: Translations = {
         : 'Hindi kailangan ngayon — maaari kang mag-download kahit kailan.',
     step6Title: 'Alamin ang Paggamit (Tungkol & Mga Tampok)',
     step6Desc:
-      'Suriin ang 8 pangunahing tampok na may totoong GIF ng app, pagkatapos ay magpatuloy sa gabay sa Home Screen.',
+      'Suriin ang 8 pangunahing tampok na may totoong GIF ng app, pagkatapos ay pindutin ang Tapusin upang simulang gamitin ang app.',
     step6FinishBtn: 'Tapusin & Simulang Gamitin ang App',
   },
   misc: {

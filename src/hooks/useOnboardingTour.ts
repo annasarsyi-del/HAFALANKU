@@ -106,12 +106,13 @@ export function useOnboardingTour(user: User | null) {
       if (isReplayMode) return true;
       switch (targetStep) {
         case 1:
-          return step1Done;
+          return true;
         case 2:
-          return step2Done;
+          return step1Done;
         case 3:
-          return step3Done;
+          return step2Done;
         case 4:
+          return step3Done;
         case 5:
         case 6:
           return true;
@@ -122,25 +123,16 @@ export function useOnboardingTour(user: User | null) {
 
   /**
    * Starts first-run onboarding right after the user dismisses the Splash Screen
-   * if they have not completed onboarding yet. Returns true if started.
+   * if they have not completed onboarding yet. Always begins at Step 1 (Home Screen Install Tutorial).
    */
   const startFirstRunIfNeeded = useCallback((): boolean => {
     if (hasCompleted) return false;
 
-    // Smart resume: jump straight to the first incomplete mandatory step
-    const initialStep: OnboardingStep = !step1Done
-      ? 1
-      : !step2Done
-        ? 2
-        : !step3Done
-          ? 3
-          : 4;
-
     setIsReplayMode(false);
-    setStep(initialStep);
+    setStep(1);
     setIsActive(true);
     return true;
-  }, [hasCompleted, step1Done, step2Done, step3Done]);
+  }, [hasCompleted]);
 
   /**
    * Lets returning users replay the 6-step guide from inside the Edge Menu.

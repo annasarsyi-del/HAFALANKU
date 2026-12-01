@@ -584,53 +584,74 @@ export default function App() {
     if (startedOnboarding) {
       pushNav({
         showSplash: false,
-        showEdgeMenu: true,
+        showEdgeMenu: false,
       });
+      setShowInstallTutorialModal(true);
     } else {
       pushNav({ showSplash: false });
     }
   }, [onboarding, pushNav]);
 
+  const handleAdvanceFromStep1ToStep2 = useCallback(() => {
+    setShowInstallTutorialModal(false);
+    onboarding.goToStep(2);
+    replaceNav({
+      showSplash: false,
+      showShowcase: false,
+      showEdgeMenu: true,
+    });
+  }, [onboarding, replaceNav]);
+
+  const handleStartOnboardingReplay = useCallback(() => {
+    onboarding.startReplay();
+    replaceNav({
+      showEdgeMenu: false,
+      showShowcase: false,
+    });
+    setShowInstallTutorialModal(true);
+  }, [onboarding, replaceNav]);
+
   const handleOnboardingNext = useCallback(() => {
     if (!onboarding.canAdvanceFromStep(onboarding.step)) return;
-    if (onboarding.step < 4) {
+    if (onboarding.step === 1) {
+      handleAdvanceFromStep1ToStep2();
+      return;
+    }
+    if (onboarding.step < 5) {
       onboarding.goToStep((onboarding.step + 1) as OnboardingStep);
       return;
     }
-    if (onboarding.step === 4) {
-      // Transition directly from Audio (Step 4) to Tentang & Fitur (Step 5)
-      onboarding.goToStep(5);
+    if (onboarding.step === 5) {
+      // Transition directly from Audio (Step 5) to Tentang & Fitur (Step 6)
+      onboarding.goToStep(6);
       replaceNav({
         showEdgeMenu: false,
         showShowcase: true,
       });
       window.scrollTo({ top: 0 });
     }
-  }, [onboarding, replaceNav]);
+  }, [handleAdvanceFromStep1ToStep2, onboarding, replaceNav]);
 
   const handleOnboardingPrev = useCallback(() => {
-    if (onboarding.step > 1) {
+    if (onboarding.step === 2) {
+      onboarding.goToStep(1);
+      replaceNav({
+        showEdgeMenu: false,
+        showShowcase: false,
+      });
+      setShowInstallTutorialModal(true);
+      return;
+    }
+    if (onboarding.step > 2) {
       onboarding.goToStep((onboarding.step - 1) as OnboardingStep);
     }
-  }, [onboarding]);
-
-  const handleAdvanceFromShowcaseToStep6 = useCallback(() => {
-    onboarding.goToStep(6);
-    replaceNav({
-      showShowcase: false,
-      showSplash: false,
-      showEdgeMenu: false,
-    });
-    setShowInstallTutorialModal(true);
-    window.scrollTo({ top: 0 });
   }, [onboarding, replaceNav]);
 
   const handleOnboardingBackFromStep6 = useCallback(() => {
-    setShowInstallTutorialModal(false);
     onboarding.goToStep(5);
     replaceNav({
-      showShowcase: true,
-      showEdgeMenu: false,
+      showShowcase: false,
+      showEdgeMenu: true,
     });
     window.scrollTo({ top: 0 });
   }, [onboarding, replaceNav]);
@@ -653,8 +674,9 @@ export default function App() {
           onOpenApp={(skipSplash) => closeShowcase(skipSplash ?? true)}
           isTilawahPlaying={isTilawahPlaying}
           onToggleTilawah={handleToggleTilawah}
-          onboardingStepMode={onboarding.isActive && onboarding.step === 5}
-          onCompleteOnboarding={handleAdvanceFromShowcaseToStep6}
+          onboardingStepMode={onboarding.isActive && onboarding.step === 6}
+          onCompleteOnboarding={handleCompleteOnboarding}
+          onOnboardingBack={handleOnboardingBackFromStep6}
         />
       ) : showSplash ? (
         <div
@@ -983,7 +1005,7 @@ export default function App() {
               showEdgeMenu ||
               showReminderModal ||
               showInstallTutorialModal ||
-              (onboarding.isActive && onboarding.step === 6) ||
+              (onboarding.isActive && onboarding.step === 1) ||
               isMushafQuickJumpOpen ||
               isChecklistNotesOpen ||
               checklistAyahIndex !== null
@@ -998,7 +1020,7 @@ export default function App() {
               showReminderModal ||
               showPromoVideoModal ||
               showInstallTutorialModal ||
-              (onboarding.isActive && onboarding.step === 6)
+              (onboarding.isActive && onboarding.step === 1)
             }
           />
 
@@ -1056,7 +1078,7 @@ export default function App() {
             onOnboardingNext={handleOnboardingNext}
             onOnboardingPrev={handleOnboardingPrev}
             onOnboardingExitReplay={onboarding.exitReplay}
-            onStartOnboardingReplay={onboarding.startReplay}
+            onStartOnboardingReplay={handleStartOnboardingReplay}
           />
         </div>
       )}
@@ -1086,24 +1108,26 @@ export default function App() {
       <HomeScreenTutorialModal
         isOpen={
           showInstallTutorialModal ||
-          (onboarding.isActive && onboarding.step === 6)
+          (onboarding.isActive && onboarding.step === 1)
         }
         onClose={() => {
-          if (onboarding.isActive && onboarding.step === 6) {
+          if (onboarding.isActive && onboarding.step === 1) {
             if (onboarding.isReplayMode) {
               onboarding.exitReplay();
               setShowInstallTutorialModal(false);
             } else {
-              handleCompleteOnboarding();
+              handleAdvanceFromStep1ToStep2();
             }
             return;
           }
           setShowInstallTutorialModal(false);
         }}
-        onboardingStepMode={onboarding.isActive && onboarding.step === 6}
+        onboardingStepMode={onboarding.isActive && onboarding.step === 1}
         onboardingLocked={onboarding.isLocked}
+        onboardingReplayMode={onboarding.isReplayMode}
+        onOnboardingNext={handleAdvanceFromStep1ToStep2}
         onOnboardingFinish={handleCompleteOnboarding}
-        onOnboardingBack={handleOnboardingBackFromStep6}
+        onOnboardingExitReplay={onboarding.exitReplay}
       />
 
       {/* Subtle Left-Edge Swipe Back Visual Indicator */}

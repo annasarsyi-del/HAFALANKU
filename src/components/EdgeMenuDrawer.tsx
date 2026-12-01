@@ -151,11 +151,11 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
   useEffect(() => {
     if (!isOpen || !onboardingActive) return;
     const targetRef =
-      onboardingStep === 1
+      onboardingStep === 2
         ? accountSectionRef.current
-        : onboardingStep === 2
+        : onboardingStep === 3
           ? mushafSectionRef.current
-          : onboardingStep === 3 || onboardingStep === 4
+          : onboardingStep === 4 || onboardingStep === 5
             ? mediaSectionRef.current
             : null;
 
@@ -187,9 +187,10 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
     offlineState.status === 'completed' ||
     offlineState.downloadedPages >= offlineState.totalPages;
   const shouldShowOfflineCard =
-    isDownloading || !isOfflineComplete || (onboardingActive && onboardingStep === 2);
+    isDownloading || !isOfflineComplete || (onboardingActive && onboardingStep === 3);
 
-  const showOnboardingCard = onboardingActive && onboardingStep <= 4;
+  const showOnboardingCard =
+    onboardingActive && onboardingStep >= 2 && onboardingStep <= 5;
   const isStepHighlighted = (targetStep: OnboardingStep | OnboardingStep[]) => {
     if (!showOnboardingCard) return false;
     return Array.isArray(targetStep)
@@ -209,58 +210,60 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
   const tafsirSavedPackages = onboardingStatus?.tafsirSavedPackages ?? 0;
   const murottalSavedPackages = onboardingStatus?.murottalSavedPackages ?? 0;
 
+  const isMandatoryDrawerStep = onboardingStep >= 2 && onboardingStep <= 4;
+
   const isCurrentStepSatisfied =
-    onboardingStep === 1
+    onboardingStep === 2
       ? step1Done
-      : onboardingStep === 2
+      : onboardingStep === 3
         ? step2Done
-        : onboardingStep === 3
+        : onboardingStep === 4
           ? step3Done
           : true;
 
   const currentStepTitle =
-    onboardingStep === 1
+    onboardingStep === 2
       ? t.onboarding.step1Title
-      : onboardingStep === 2
+      : onboardingStep === 3
         ? t.onboarding.step2Title
-        : onboardingStep === 3
+        : onboardingStep === 4
           ? t.onboarding.step3Title
           : t.onboarding.step4Title;
 
   const currentStepDesc =
-    onboardingStep === 1
+    onboardingStep === 2
       ? t.onboarding.step1Desc
-      : onboardingStep === 2
+      : onboardingStep === 3
         ? t.onboarding.step2Desc
-        : onboardingStep === 3
+        : onboardingStep === 4
           ? t.onboarding.step3Desc
           : t.onboarding.step4Desc;
 
   const currentStepStatusText =
-    onboardingStep === 1
+    onboardingStep === 2
       ? step1Done
         ? t.onboarding.completedTag
         : t.onboarding.step1Waiting
-      : onboardingStep === 2
+      : onboardingStep === 3
         ? step2Done
           ? t.onboarding.step2Ready
           : t.onboarding.step2Waiting(
               offlineState.downloadedPages,
               offlineState.totalPages
             )
-        : onboardingStep === 3
+        : onboardingStep === 4
           ? step3Done
             ? t.onboarding.step3Ready(tafsirSavedPackages)
             : t.onboarding.step3Waiting
-          : onboardingStep === 4
+          : onboardingStep === 5
             ? t.onboarding.step4Ready(murottalSavedPackages)
             : '';
 
   const currentStepPct = Math.round((onboardingStep / 6) * 100);
   const forcedMediaTab: 'murottal' | 'tafsir' | null =
-    showOnboardingCard && onboardingStep === 3
+    showOnboardingCard && onboardingStep === 4
       ? 'tafsir'
-      : showOnboardingCard && onboardingStep === 4
+      : showOnboardingCard && onboardingStep === 5
         ? 'murottal'
         : null;
 
@@ -328,7 +331,7 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
           </button>
         </div>
 
-        {/* Sticky Guided Onboarding Card (Steps 1–5 inside Edge Menu) */}
+        {/* Sticky Guided Onboarding Card (Steps 2–5 inside Edge Menu) */}
         {showOnboardingCard && (
           <div className="shrink-0 border-b border-[#CDB89E]/75 bg-[#F4ECDC] px-4 py-3.5 space-y-2.5 shadow-xs">
             <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
@@ -337,19 +340,19 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
               </span>
               <span
                 className={`inline-flex items-center gap-1 ${
-                  isCurrentStepSatisfied && onboardingStep <= 3
+                  isCurrentStepSatisfied && isMandatoryDrawerStep
                     ? 'text-[#2D6A4F]'
-                    : onboardingStep <= 3
+                    : isMandatoryDrawerStep
                       ? 'text-[#4A0E17]'
                       : 'text-[#6A5A5F]'
                 }`}
               >
-                {isCurrentStepSatisfied && onboardingStep <= 3 ? (
+                {isCurrentStepSatisfied && isMandatoryDrawerStep ? (
                   <>
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                     <span>{t.onboarding.completedTag}</span>
                   </>
-                ) : onboardingStep <= 3 ? (
+                ) : isMandatoryDrawerStep ? (
                   <span>{t.onboarding.requiredTag}</span>
                 ) : (
                   <span>{t.onboarding.optionalTag}</span>
@@ -360,7 +363,7 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#DFD3BD]">
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
-                  isCurrentStepSatisfied && onboardingStep <= 3
+                  isCurrentStepSatisfied && isMandatoryDrawerStep
                     ? 'bg-[#2D6A4F]'
                     : 'bg-[#4A0E17]'
                 }`}
@@ -378,7 +381,7 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
               {currentStepStatusText && (
                 <p
                   className={`text-[11px] font-semibold ${
-                    isCurrentStepSatisfied && onboardingStep <= 3
+                    isCurrentStepSatisfied && isMandatoryDrawerStep
                       ? 'text-[#2D6A4F]'
                       : 'text-[#8C6D33]'
                   }`}
@@ -416,7 +419,7 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
                   className="btn-liquid-maroon flex-1 inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-[#FDFBF7] disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap cursor-pointer"
                 >
                   <span className="truncate">
-                    {onboardingStep === 4
+                    {onboardingStep === 5
                       ? murottalSavedPackages > 0
                         ? t.onboarding.nextBtn
                         : t.onboarding.skipOptionalBtn
@@ -469,7 +472,7 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
           <section
             ref={accountSectionRef}
             aria-label={t.edgeMenu.accountSection}
-            className={`space-y-2.5 ${spotlightClass(isStepHighlighted(1))}`}
+            className={`space-y-2.5 ${spotlightClass(isStepHighlighted(2))}`}
           >
             <h3 className="text-xs font-bold text-[#8C6D33]">
               {t.edgeMenu.accountSection}
@@ -555,10 +558,10 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
             )}
           </section>
 
-          {/* 2. Offline Mushaf Storage & Batch Downloader (auto-hides smoothly once 604/604 complete, stays visible during onboarding Step 2) */}
+          {/* 2. Offline Mushaf Storage & Batch Downloader (auto-hides smoothly once 604/604 complete, stays visible during onboarding Step 3) */}
           <div
             ref={mushafSectionRef}
-            className={shouldShowOfflineCard ? spotlightClass(isStepHighlighted(2)) : ''}
+            className={shouldShowOfflineCard ? spotlightClass(isStepHighlighted(3)) : ''}
           >
             <AnimatePresence initial={false}>
               {shouldShowOfflineCard && (
@@ -777,7 +780,7 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
           {/* 2b. Offline Murottal Audio & Tafsir Kitab Downloads */}
           <div
             ref={mediaSectionRef}
-            className={spotlightClass(isStepHighlighted([3, 4]))}
+            className={spotlightClass(isStepHighlighted([4, 5]))}
           >
             <OfflineMediaDownloadsSection
               isOnline={isOnline}
@@ -843,7 +846,7 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
             <div className="space-y-2">
               <button
                 type="button"
-                disabled={onboardingLocked && onboardingStep !== 5}
+                disabled={onboardingLocked && onboardingStep !== 6}
                 onClick={onOpenShowcase}
                 className="btn-liquid-glass flex w-full min-h-[44px] items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-[#4A0E17] disabled:opacity-50 cursor-pointer"
               >
@@ -854,7 +857,7 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
               {onOpenInstallTutorial && (
                 <button
                   type="button"
-                  disabled={onboardingLocked && onboardingStep !== 6}
+                  disabled={onboardingLocked && onboardingStep !== 1}
                   onClick={onOpenInstallTutorial}
                   className="btn-liquid-glass flex w-full min-h-[44px] items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-[#4A0E17] disabled:opacity-50 cursor-pointer"
                 >

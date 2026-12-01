@@ -602,7 +602,7 @@ export const zhLocale: Translations = {
         : '目前为可选项，您随时可以稍后再下载。',
     step6Title: '了解使用方式（关于与功能）',
     step6Desc:
-      '通过真实界面 GIF 预览了解全部 8 项核心功能，然后前往添加到主屏幕教程。',
+      '通过真实界面 GIF 预览了解全部 8 项核心功能，然后点击“完成”开始使用应用。',
     step6FinishBtn: '完成并开始使用应用',
   },
   misc: {

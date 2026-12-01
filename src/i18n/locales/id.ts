@@ -641,7 +641,7 @@ export const idLocale: Translations = {
         : 'Tidak wajib diunduh sekarang — Anda bisa melanjutkannya kapan saja.',
     step6Title: 'Pelajari Cara Penggunaan (Tentang & Fitur)',
     step6Desc:
-      'Lihat ringkasan 8 fitur utama beserta cuplikan asli aplikasi, lalu lanjutkan ke tutorial pasang di layar utama.',
+      'Lihat ringkasan 8 fitur utama beserta cuplikan asli aplikasi, lalu ketuk Selesai untuk mulai menggunakan aplikasi.',
     step6FinishBtn: 'Selesai & Mulai Gunakan Aplikasi',
   },
   misc: {

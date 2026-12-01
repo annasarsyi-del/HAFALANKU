@@ -38,7 +38,7 @@ export const HOME_SCREEN_TUTORIAL_CONTENT: Record<
     dir: 'ltr',
     edgeMenuBtn: 'Cara Pasang ke Layar Utama',
     step6NextToStep7Btn: 'Lanjut: Pasang ke Layar Utama',
-    step7Title: 'Langkah 6: Tambahkan Aplikasi ke Layar Utama',
+    step7Title: 'Langkah 1: Tambahkan Aplikasi ke Layar Utama',
     step7Desc:
       'Pasang HAFALANKU ke layar utama perangkat Anda lewat Safari, Google Chrome, atau Mozilla Firefox agar bisa dibuka cepat seperti aplikasi penuh dan siap digunakan offline.',
     step7FinishBtn: 'Selesai & Mulai Gunakan Aplikasi',
@@ -97,7 +97,7 @@ export const HOME_SCREEN_TUTORIAL_CONTENT: Record<
     dir: 'ltr',
     edgeMenuBtn: 'How to Add to Home Screen',
     step6NextToStep7Btn: 'Next: Add to Home Screen Guide',
-    step7Title: 'Step 6: Add the App to Your Home Screen',
+    step7Title: 'Step 1: Add the App to Your Home Screen',
     step7Desc:
       'Add HAFALANKU to your device Home Screen via Safari, Google Chrome, or Mozilla Firefox for instant full-screen access and reliable offline use.',
     step7FinishBtn: 'Finish & Start Using the App',
@@ -156,7 +156,7 @@ export const HOME_SCREEN_TUTORIAL_CONTENT: Record<
     dir: 'rtl',
     edgeMenuBtn: 'طريقة الإضافة إلى الشاشة الرئيسية',
     step6NextToStep7Btn: 'التالي: الإضافة إلى الشاشة الرئيسية',
-    step7Title: 'الخطوة ٦: إضافة التطبيق إلى الشاشة الرئيسية',
+    step7Title: 'الخطوة ١: إضافة التطبيق إلى الشاشة الرئيسية',
     step7Desc:
       'أضف تطبيق حفظي (HAFALANKU) إلى الشاشة الرئيسية لجهازك عبر Safari أو Google Chrome أو Mozilla Firefox للوصول السريع بملء الشاشة والعمل دون إنترنت.',
     step7FinishBtn: 'إنهاء والبدء باستخدام التطبيق',
@@ -215,7 +215,7 @@ export const HOME_SCREEN_TUTORIAL_CONTENT: Record<
     dir: 'ltr',
     edgeMenuBtn: 'Cara Pasang ke Skrin Utama',
     step6NextToStep7Btn: 'Seterusnya: Pasang ke Skrin Utama',
-    step7Title: 'Langkah 6: Tambah Aplikasi ke Skrin Utama',
+    step7Title: 'Langkah 1: Tambah Aplikasi ke Skrin Utama',
     step7Desc:
       'Pasang HAFALANKU ke skrin utama peranti anda melalui Safari, Google Chrome atau Mozilla Firefox untuk akses pantas skrin penuh dan kegunaan luar talian.',
     step7FinishBtn: 'Selesai & Mula Gunakan Aplikasi',
@@ -274,7 +274,7 @@ export const HOME_SCREEN_TUTORIAL_CONTENT: Record<
     dir: 'ltr',
     edgeMenuBtn: 'Ajouter à l’écran d’accueil',
     step6NextToStep7Btn: 'Suivant : Ajouter à l’écran d’accueil',
-    step7Title: 'Étape 6 : Ajouter l’application à l’écran d’accueil',
+    step7Title: 'Étape 1 : Ajouter l’application à l’écran d’accueil',
     step7Desc:
       'Installez HAFALANKU sur votre écran d’accueil via Safari, Google Chrome ou Mozilla Firefox pour un accès rapide en plein écran et hors ligne.',
     step7FinishBtn: 'Terminer et utiliser l’application',
@@ -333,7 +333,7 @@ export const HOME_SCREEN_TUTORIAL_CONTENT: Record<
     dir: 'ltr',
     edgeMenuBtn: 'No Ɓeydirtee e Yaynirde Mawnde',
     step6NextToStep7Btn: 'Yeeso: Ɓeydu e Yaynirde Mawnde',
-    step7Title: 'Daawal 6: Ɓeydu App oo e Yaynirde Mawnde',
+    step7Title: 'Daawal 1: Ɓeydu App oo e Yaynirde Mawnde',
     step7Desc:
       'Ɓeydu HAFALANKU e yaynirde mawnde kaɓirgal maa rewrude e Safari, Google Chrome walla Mozilla Firefox ngam udditde ɗum e jaawgol tawa alaa enternet.',
     step7FinishBtn: 'Timmin & Fuɗɗo Huutoraade App',
@@ -392,7 +392,7 @@ export const HOME_SCREEN_TUTORIAL_CONTENT: Record<
     dir: 'ltr',
     edgeMenuBtn: 'วิธีเพิ่มแอปลงในหน้าจอโฮม',
     step6NextToStep7Btn: 'ถัดไป: วิธีเพิ่มลงหน้าจอโฮม',
-    step7Title: 'ขั้นตอนที่ 6: เพิ่มแอปลงในหน้าจอโฮม',
+    step7Title: 'ขั้นตอนที่ 1: เพิ่มแอปลงในหน้าจอโฮม',
     step7Desc:
       'ติดตั้ง HAFALANKU ลงบนหน้าจอโฮมผ่าน Safari, Google Chrome หรือ Mozilla Firefox เพื่อเปิดใช้งานเต็มหน้าจอได้ทันทีและใช้งานออฟไลน์ได้อย่างสมบูรณ์',
     step7FinishBtn: 'เสร็จสิ้นและเริ่มใช้งานแอป',
@@ -451,7 +451,7 @@ export const HOME_SCREEN_TUTORIAL_CONTENT: Record<
     dir: 'ltr',
     edgeMenuBtn: 'Paano Idagdag sa Home Screen',
     step6NextToStep7Btn: 'Susunod: Idagdag sa Home Screen',
-    step7Title: 'Hakbang 6: Idagdag ang App sa Home Screen',
+    step7Title: 'Hakbang 1: Idagdag ang App sa Home Screen',
     step7Desc:
       'Ilagay ang HAFALANKU sa iyong Home Screen gamit ang Safari, Google Chrome, o Mozilla Firefox para sa mabilis na full-screen access at paggamit kahit offline.',
     step7FinishBtn: 'Tapusin at Simulang Gamitin ang App',
@@ -510,7 +510,7 @@ export const HOME_SCREEN_TUTORIAL_CONTENT: Record<
     dir: 'ltr',
     edgeMenuBtn: 'ホーム画面への追加方法',
     step6NextToStep7Btn: '次へ：ホーム画面への追加方法',
-    step7Title: 'ステップ 6：アプリをホーム画面に追加',
+    step7Title: 'ステップ 1：アプリをホーム画面に追加',
     step7Desc:
       'Safari、Google Chrome、または Mozilla Firefox から HAFALANKU をホーム画面に追加すると、ネイティブアプリのように全画面で素早く起動しオフラインでも快適に使えます。',
     step7FinishBtn: '完了してアプリを使い始める',
@@ -569,7 +569,7 @@ export const HOME_SCREEN_TUTORIAL_CONTENT: Record<
     dir: 'ltr',
     edgeMenuBtn: '如何添加到主屏幕',
     step6NextToStep7Btn: '下一步：添加到主屏幕教程',
-    step7Title: '第 6 步：将应用添加到主屏幕',
+    step7Title: '第 1 步：将应用添加到主屏幕',
     step7Desc:
       '通过 Safari、Google Chrome 或 Mozilla Firefox 将 HAFALANKU 添加到设备主屏幕，即可像原生应用一样全屏秒开并支持随时离线使用。',
     step7FinishBtn: '完成并开始使用应用',

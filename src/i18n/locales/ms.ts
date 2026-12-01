@@ -637,7 +637,7 @@ export const msLocale: Translations = {
         : 'Tidak wajib sekarang — anda boleh memuat turun audio bila-bila masa.',
     step6Title: 'Lihat Cara Penggunaan (Tentang & Ciri)',
     step6Desc:
-      'Kenali 8 ciri utama bersama paparan GIF sebenar aplikasi, kemudian teruskan ke panduan Skrin Utama.',
+      'Kenali 8 ciri utama bersama paparan GIF sebenar aplikasi, kemudian ketik Selesai untuk mula menggunakan aplikasi.',
     step6FinishBtn: 'Selesai & Mula Guna Aplikasi',
   },
   misc: {
