@@ -6,6 +6,9 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  LayoutGrid,
+  ListChecks,
+  Lock,
   NotebookPen,
   Save,
   X,
@@ -32,7 +35,9 @@ import {
   resolveFluentAyahSet,
   resolveMemorizedAyahSet,
 } from '../utils/hafalanProgress';
+import { useProAccess } from '../lib/proAccess';
 import { AyahDetailView } from './AyahDetailView';
+import { ProUpgradeModal } from './ProUpgradeModal';
 
 const MAX_NOTES_LENGTH = 1000;
 
@@ -146,6 +151,14 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
   onSaveProgress,
 }) => {
   const { t } = useLanguage();
+  const { isPro } = useProAccess();
+  const [proModalContext, setProModalContext] = useState<{
+    isOpen: boolean;
+    title?: string;
+  }>({ isOpen: false });
+  const [juzSubViewMode, setJuzSubViewMode] = useState<'pages' | 'ayahs'>(
+    'pages'
+  );
   const [draftNotes, setDraftNotes] = useState('');
   const [noteStatus, setNoteStatus] = useState<'idle' | 'saving' | 'saved'>(
     'idle'
@@ -298,9 +311,23 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
     [currentPage, currentProgress]
   );
 
-  // Coupled page-level & ayah-level toggle handlers
+  // Coupled page-level & ayah-level toggle handlers (Free for Juz 30, Pro-gated for Juz 1-29 when !isPro)
+  const isCurrentJuzLocked =
+    !isPro && currentPage !== null && currentPage.j !== 30;
+
+  const openProModalForJuz = (juzNum: number) => {
+    setProModalContext({
+      isOpen: true,
+      title: `Checklist Hafalan Juz ${juzNum} (Juz 1–29)`,
+    });
+  };
+
   const handleTogglePageMemorized = () => {
     if (!currentPage) return;
+    if (isCurrentJuzLocked) {
+      openProModalForJuz(currentPage.j);
+      return;
+    }
     void onSaveProgress(
       currentPage.p,
       buildTogglePageMemorizedUpdate(currentPage, isMemorized)
@@ -309,6 +336,10 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
 
   const handleTogglePageFluent = () => {
     if (!currentPage) return;
+    if (isCurrentJuzLocked) {
+      openProModalForJuz(currentPage.j);
+      return;
+    }
     void onSaveProgress(
       currentPage.p,
       buildTogglePageFluentUpdate(currentPage, isFluent)
@@ -317,6 +348,10 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
 
   const handleToggleAyahMemorized = (surahId: number, ayahNumber: number) => {
     if (!currentPage) return;
+    if (isCurrentJuzLocked) {
+      openProModalForJuz(currentPage.j);
+      return;
+    }
     void onSaveProgress(
       currentPage.p,
       buildToggleAyahMemorizedUpdate(
@@ -331,6 +366,10 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
 
   const handleToggleAyahFluent = (surahId: number, ayahNumber: number) => {
     if (!currentPage) return;
+    if (isCurrentJuzLocked) {
+      openProModalForJuz(currentPage.j);
+      return;
+    }
     void onSaveProgress(
       currentPage.p,
       buildToggleAyahFluentUpdate(
@@ -432,6 +471,7 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
                   onClick={() => {
                     const firstMatching =
                       filteredByJuz.get(juz.juzNumber)?.[0]?.p ?? juz.startPage;
+                    setJuzSubViewMode('pages');
                     onOpenJuz(juz.juzNumber, firstMatching);
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
@@ -439,8 +479,16 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
                   className="relative z-10 flex w-full flex-col justify-between h-full p-3 sm:p-3.5 text-start cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A1D24] rounded-2xl"
                 >
                   <div className="flex items-start justify-between gap-1.5 w-full">
-                    <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full bg-[#4A1D24] text-[#FDFBF7] font-bold text-xs shadow-2xs tabular-nums">
-                      {juz.juzNumber}
+                    <div className="flex items-center gap-1.5">
+                      <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full bg-[#4A1D24] text-[#FDFBF7] font-bold text-xs shadow-2xs tabular-nums">
+                        {juz.juzNumber}
+                      </div>
+                      {!isPro && juz.juzNumber !== 30 && (
+                        <span className="inline-flex items-center gap-0.5 rounded-full bg-[#8E6F2C]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#8E6F2C]">
+                          <Lock className="h-2.5 w-2.5" />
+                          PRO
+                        </span>
+                      )}
                     </div>
                     <span
                       dir="ltr"
@@ -488,7 +536,9 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
   }
 
   /* ==========================================================================
-   * LEVEL 2: Selected Juz Drill-Down (Icon-Only Back + Page Strip + Checklist)
+   * LEVEL 2 & LEVEL 3: Selected Juz Drill-Down
+   * - Level 2 ('pages'): Daftar Halaman di Juz tersebut
+   * - Level 3 ('ayahs'): Daftar Ayat & Checklist per Ayat di Halaman terpilih
    * ========================================================================== */
   const prevJuzPage =
     currentPageIndexInJuz > 0 ? juzPages[currentPageIndexInJuz - 1] : null;
@@ -498,62 +548,234 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
       : null;
   const hasSavedNote = savedNotes.trim().length > 0;
 
+  // Compute overall Juz progress for the Level 2/3 header
+  let juzMemorizedPagesCount = 0;
+  let juzFluentPagesCount = 0;
+  for (const pg of selectedJuzMeta.allPages) {
+    const pgProg = progressMap[pg.p];
+    if (pgProg?.isMemorized) juzMemorizedPagesCount++;
+    if (pgProg?.isFluent) juzFluentPagesCount++;
+  }
+
   return (
     <div className="space-y-4">
-      {/* Top Row: Compact Icon-Only Back Button + Horizontal Page Selector Strip */}
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={onCloseJuz}
-          aria-label={t.ayahDetail.backAria}
-          title={t.ayahDetail.backBtn}
-          className="btn-liquid-glass flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#4A1D24] cursor-pointer"
-        >
-          <ArrowLeft className="h-4.5 w-4.5 text-[#4A1D24] rtl:rotate-180" />
-        </button>
+      {/* Top Row: Back Button + Breadcrumb (Juz -> Halaman -> Ayat) + Sub-View Toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/75 bg-[#F5EFE2]/92 px-3 py-2.5 shadow-2xs">
+        <div className="flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            onClick={() => {
+              if (juzSubViewMode === 'ayahs') {
+                setJuzSubViewMode('pages');
+              } else {
+                onCloseJuz();
+              }
+            }}
+            aria-label={t.ayahDetail.backAria}
+            title={t.ayahDetail.backBtn}
+            className="btn-liquid-glass flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#4A1D24] cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4 text-[#4A1D24] rtl:rotate-180" />
+          </button>
 
-        <div className="flex flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#4A1D24] truncate">
+              <button
+                type="button"
+                onClick={onCloseJuz}
+                className="hover:underline cursor-pointer"
+              >
+                30 Juz
+              </button>
+              <ChevronRight className="h-3.5 w-3.5 text-[#8E6F2C] shrink-0 rtl:rotate-180" />
+              <button
+                type="button"
+                onClick={() => setJuzSubViewMode('pages')}
+                className={`cursor-pointer ${
+                  juzSubViewMode === 'pages'
+                    ? 'text-[#4A1D24]'
+                    : 'text-[#6A5A5F] hover:text-[#4A1D24] hover:underline'
+                }`}
+              >
+                {t.juzGroup.juzTitle(selectedJuzMeta.juzNumber)}
+              </button>
+              {juzSubViewMode === 'ayahs' && (
+                <>
+                  <ChevronRight className="h-3.5 w-3.5 text-[#8E6F2C] shrink-0 rtl:rotate-180" />
+                  <span className="text-[#8E6F2C] tabular-nums">
+                    {t.card.pageLabel(currentPage.p)}
+                  </span>
+                </>
+              )}
+            </div>
+            <p className="text-[11px] font-medium text-[#6A5A5F] tabular-nums">
+              {juzMemorizedPagesCount}/{selectedJuzMeta.allPages.length}{' '}
+              {t.overview.pagesUnit} {t.overview.memorizedLabel} ·{' '}
+              {juzFluentPagesCount}/{selectedJuzMeta.allPages.length}{' '}
+              {t.overview.fluentLabel}
+            </p>
+          </div>
+        </div>
+
+        {/* Toggle between Level 2 (Daftar Halaman) and Level 3 (Checklist Ayat) */}
+        <div className="inline-flex items-center gap-1 rounded-full bg-[#EAE0D0]/85 p-1">
+          <button
+            type="button"
+            onClick={() => setJuzSubViewMode('pages')}
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition-all cursor-pointer ${
+              juzSubViewMode === 'pages'
+                ? 'bg-[#4A1D24] text-[#FDFBF7] shadow-2xs'
+                : 'text-[#5A4A4F] hover:text-[#2D1A1F]'
+            }`}
+          >
+            <LayoutGrid className="h-3 w-3" />
+            <span>Halaman</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setJuzSubViewMode('ayahs')}
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition-all cursor-pointer ${
+              juzSubViewMode === 'ayahs'
+                ? 'bg-[#4A1D24] text-[#FDFBF7] shadow-2xs'
+                : 'text-[#5A4A4F] hover:text-[#2D1A1F]'
+            }`}
+          >
+            <ListChecks className="h-3 w-3" />
+            <span>Ayat</span>
+          </button>
+        </div>
+      </div>
+
+      {/* LEVEL 2 VIEW: Daftar Halaman di Juz Terpilih */}
+      {juzSubViewMode === 'pages' ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
           {juzPages.map((pg) => {
-            const isSelected = pg.p === currentPage.p;
             const pgProg = progressMap[pg.p];
-            const pgMem = pgProg?.isMemorized ?? false;
-            const pgFlu = pgProg?.isFluent ?? false;
+            const pgMemSet = resolveMemorizedAyahSet(pg, pgProg);
+            const pgFluSet = resolveFluentAyahSet(pg, pgProg);
+            const totalAyahsOnPage = pg.a.length;
+            const memCount = pgMemSet.size;
+            const fluCount = pgFluSet.size;
+            const isFullMem = pgProg?.isMemorized ?? false;
+            const isFullFlu = pgProg?.isFluent ?? false;
+            const firstAy = pg.a[0];
+            const lastAy = pg.a[pg.a.length - 1];
+            const surahNames = pg.s
+              .map((sId) => getSurahDisplayName(sId))
+              .join(' · ');
+            const ayahRangeInfo =
+              firstAy && lastAy
+                ? firstAy.s === lastAy.s
+                  ? `Ayat ${firstAy.n}–${lastAy.n}`
+                  : `${getSurahDisplayName(firstAy.s)} ${firstAy.n} – ${getSurahDisplayName(lastAy.s)} ${lastAy.n}`
+                : '';
+
             return (
               <button
                 key={pg.p}
-                ref={isSelected ? activePagePillRef : null}
                 type="button"
-                onClick={() => onSelectPage(pg.p)}
-                className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold tabular-nums transition-all cursor-pointer ${
-                  isSelected
-                    ? 'bg-[#4A1D24] border-[#4A1D24] text-[#FDFBF7] shadow-sm'
-                    : pgFlu
-                      ? 'bg-[#8E6F2C]/15 border-[#8E6F2C]/45 text-[#4A1D24] hover:bg-[#8E6F2C]/25'
-                      : pgMem
-                        ? 'bg-[#4A1D24]/10 border-[#4A1D24]/30 text-[#4A1D24] hover:bg-[#4A1D24]/15'
-                        : 'bg-[#F5EFE2]/90 border-[#CDB89E]/60 text-[#5A4A4F] hover:bg-white'
+                onClick={() => {
+                  onSelectPage(pg.p);
+                  setJuzSubViewMode('ayahs');
+                }}
+                className={`group flex flex-col justify-between rounded-2xl border p-3.5 text-start transition-all cursor-pointer ${
+                  pg.p === currentPage.p
+                    ? 'border-[#4A1D24]/60 bg-[#FAF6EE] shadow-xs'
+                    : 'border-[#CDB89E]/65 bg-[#F5EFE2]/95 hover:border-[#4A1D24]/40 hover:bg-[#FAF6EE]'
                 }`}
               >
-                <span>{t.card.pageLabel(pg.p)}</span>
-                {(pgMem || pgFlu) && (
-                  <Check
-                    className={`h-3 w-3 stroke-[3] ${
-                      isSelected
-                        ? 'text-[#E7DEC8]'
-                        : pgFlu
-                          ? 'text-[#8E6F2C]'
-                          : 'text-[#4A1D24]'
-                    }`}
-                  />
-                )}
+                <div className="flex items-start justify-between gap-2 w-full">
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-sm font-bold text-[#4A1D24] tabular-nums">
+                        {t.detail.pageTitle(pg.p)}
+                      </span>
+                      {bookmarkedPages.has(pg.p) && (
+                        <Bookmark className="h-3.5 w-3.5 fill-[#8E6F2C] text-[#8E6F2C]" />
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xs font-semibold text-[#5A4A4F] truncate">
+                      {surahNames}
+                    </p>
+                    <p className="text-[11px] text-[#8E6F2C] tabular-nums">
+                      {ayahRangeInfo} ({totalAyahsOnPage} ayat)
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    {isFullMem && (
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-[#4A1D24] px-2 py-0.5 text-[10px] font-bold text-[#FDFBF7]">
+                        <Check className="h-2.5 w-2.5 stroke-[3]" />
+                        Hafal
+                      </span>
+                    )}
+                    {isFullFlu && (
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-[#8E6F2C] px-2 py-0.5 text-[10px] font-bold text-white">
+                        <Check className="h-2.5 w-2.5 stroke-[3]" />
+                        Lancar
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-3 pt-2.5 border-t border-[#E5DCC8] flex items-center justify-between text-[11px] font-semibold text-[#6A5A5F] tabular-nums w-full">
+                  <span>
+                    Hafal: {memCount}/{totalAyahsOnPage} · Lancar: {fluCount}/
+                    {totalAyahsOnPage}
+                  </span>
+                  <span className="inline-flex items-center gap-0.5 font-bold text-[#4A1D24] group-hover:translate-x-0.5 transition-transform">
+                    Buka Ayat
+                    <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                  </span>
+                </div>
               </button>
             );
           })}
         </div>
-      </div>
+      ) : (
+        <>
+          {/* Horizontal Page Selector Strip inside Level 3 Ayah View */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+            {juzPages.map((pg) => {
+              const isSelected = pg.p === currentPage.p;
+              const pgProg = progressMap[pg.p];
+              const pgMem = pgProg?.isMemorized ?? false;
+              const pgFlu = pgProg?.isFluent ?? false;
+              return (
+                <button
+                  key={pg.p}
+                  ref={isSelected ? activePagePillRef : null}
+                  type="button"
+                  onClick={() => onSelectPage(pg.p)}
+                  className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold tabular-nums transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#4A1D24] border-[#4A1D24] text-[#FDFBF7] shadow-sm'
+                      : pgFlu
+                        ? 'bg-[#8E6F2C]/15 border-[#8E6F2C]/45 text-[#4A1D24] hover:bg-[#8E6F2C]/25'
+                        : pgMem
+                          ? 'bg-[#4A1D24]/10 border-[#4A1D24]/30 text-[#4A1D24] hover:bg-[#4A1D24]/15'
+                          : 'bg-[#F5EFE2]/90 border-[#CDB89E]/60 text-[#5A4A4F] hover:bg-white'
+                  }`}
+                >
+                  <span>{t.card.pageLabel(pg.p)}</span>
+                  {(pgMem || pgFlu) && (
+                    <Check
+                      className={`h-3 w-3 stroke-[3] ${
+                        isSelected
+                          ? 'text-[#E7DEC8]'
+                          : pgFlu
+                            ? 'text-[#8E6F2C]'
+                            : 'text-[#4A1D24]'
+                      }`}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
 
-      {/* Main Page & Verse Checklist Card */}
-      <div className="rounded-3xl border border-white/75 bg-[#F5EFE2]/92 p-3.5 sm:p-5 shadow-sm space-y-3.5">
+          {/* Main Page & Verse Checklist Card (LEVEL 3: Daftar Ayat & Checklist per Ayat) */}
+          <div className="rounded-3xl border border-white/75 bg-[#F5EFE2]/92 p-3.5 sm:p-5 shadow-sm space-y-3.5">
         {/* Single-Row Inline Page Header: Page Title + Prev/Next + Bookmark | Sudah Hafal & Sudah Lancar */}
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 pb-2.5 border-b border-[#E5DCC8]">
           <div className="flex items-center gap-1.5 min-w-0">
@@ -799,6 +1021,8 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
           </button>
         </div>
       </div>
+        </>
+      )}
 
       {/* Dedicated Catatan Pribadi Modal */}
       {isNotesOpen &&
@@ -921,6 +1145,13 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
         onToggleAyahFluent={handleToggleAyahFluent}
         onSelectIndex={(nextIdx) => onSelectAyahIndex(nextIdx, true)}
         onBack={onCloseAyahDetail}
+      />
+
+      {/* Upgrade Pro Modal for Juz 1-29 Checklist when !isPro */}
+      <ProUpgradeModal
+        isOpen={proModalContext.isOpen}
+        contextMessage={proModalContext.title}
+        onClose={() => setProModalContext({ isOpen: false })}
       />
     </div>
   );

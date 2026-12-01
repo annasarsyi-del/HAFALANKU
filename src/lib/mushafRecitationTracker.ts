@@ -15,6 +15,43 @@ export interface MushafPageWordItem {
   phonetic: string;
 }
 
+export interface MushafPageVerseSpan {
+  verseIndex: number;
+  ayahKey: string;
+  surahId: number;
+  ayahNumber: number;
+  startWordIdx: number;
+  endWordIdx: number;
+}
+
+/**
+ * Groups ordered page words into contiguous verse spans so voice tracking
+ * can lock strictly onto the active verse (`activeVerseIndex`) and advance
+ * sequentially to the next verse only when the current verse finishes.
+ */
+export function buildPageVerseSpans(
+  pageWords: MushafPageWordItem[]
+): MushafPageVerseSpan[] {
+  const spans: MushafPageVerseSpan[] = [];
+  for (let i = 0; i < pageWords.length; i++) {
+    const w = pageWords[i];
+    const last = spans[spans.length - 1];
+    if (!last || last.ayahKey !== w.ayahKey) {
+      spans.push({
+        verseIndex: spans.length,
+        ayahKey: w.ayahKey,
+        surahId: w.surahId,
+        ayahNumber: w.ayahNumber,
+        startWordIdx: i,
+        endWordIdx: i,
+      });
+    } else {
+      last.endWordIdx = i;
+    }
+  }
+  return spans;
+}
+
 /**
  * Normalizes Arabic text into a recitation-tolerant phonetic skeleton so that
  * standard Web Speech API (`ar-SA`) transcripts accurately match Uthmani Mushaf words.
@@ -158,11 +195,27 @@ export function scoreSpokenTokenAgainstMushafWord(
 }
 
 export interface RecitationAlignmentState {
-  cursorIndex: number; // Current index in pageWords (-1 if not locked yet)
+  cursorIndex: number; // Current word index in pageWords (-1 if not locked yet)
+  activeVerseIndex: number; // Index into buildPageVerseSpans(pageWords) (-1 if not locked yet)
+  activeAyahKey: string | null; // "${surahId}:${ayahNumber}" of currently tracked verse
   recitedWordKeys: Set<string>;
   currentWordKey: string | null;
   lastRevealedAyahKeys: Set<string>;
   completedPageNumber: number | null;
+  lastMatchConfidence: number; // Confidence of the latest word advancement (0..4)
+}
+
+export function createEmptyRecitationAlignmentState(): RecitationAlignmentState {
+  return {
+    cursorIndex: -1,
+    activeVerseIndex: -1,
+    activeAyahKey: null,
+    recitedWordKeys: new Set(),
+    currentWordKey: null,
+    lastRevealedAyahKeys: new Set(),
+    completedPageNumber: null,
+    lastMatchConfidence: 0,
+  };
 }
 
 const TAAWWUDZ_NORMS = new Set([
@@ -228,8 +281,16 @@ export function stripLeadingOpeningFormulas(
 }
 
 /**
- * Advances the recitation alignment state given a sequence of newly spoken Arabic tokens
- * against the ordered words of the currently displayed Mushaf page(s).
+ * Advances the recitation alignment state given a sequence of spoken Arabic tokens.
+ *
+ * Behavior:
+ * 1. Starts from the very first word spoken (`cursorIndex < 0`). As the phrase becomes clear,
+ *    locks onto that active verse (`activeVerseIndex` / `activeAyahKey`).
+ * 2. Once locked onto an active verse, strictly restricts word matching and lookahead
+ *    to the words inside `activeVerseIndex` (preventing erratic jumps to other verses).
+ * 3. When the last word of `activeVerseIndex` is recited, automatically advances
+ *    `activeVerseIndex` to the next sequential verse (`activeVerseIndex + 1`) and continues
+ *    word-by-word until the end of the page or until the microphone is turned off.
  */
 export function advanceRecitationAlignment(
   pageWords: MushafPageWordItem[],
@@ -246,37 +307,77 @@ export function advanceRecitationAlignment(
     return prevState;
   }
 
+  const verseSpans = buildPageVerseSpans(pageWords);
+  if (verseSpans.length === 0) {
+    return prevState;
+  }
+
+  const findVerseIndexForWordIndex = (wordIdx: number): number => {
+    for (let v = 0; v < verseSpans.length; v++) {
+      if (
+        wordIdx >= verseSpans[v].startWordIdx &&
+        wordIdx <= verseSpans[v].endWordIdx
+      ) {
+        return v;
+      }
+    }
+    return -1;
+  };
+
   let cursor = prevState.cursorIndex;
+  let activeVerseIdx =
+    prevState.activeVerseIndex >= 0
+      ? prevState.activeVerseIndex
+      : cursor >= 0
+        ? findVerseIndexForWordIndex(cursor)
+        : -1;
   const recited = new Set(prevState.recitedWordKeys);
   const revealedAyahs = new Set(prevState.lastRevealedAyahKeys);
   let currentKey = prevState.currentWordKey;
   let completedPage: number | null = null;
+  let latestConfidence = prevState.lastMatchConfidence;
 
-  const markWordIndexRecited = (idx: number) => {
+  const markWordIndexRecited = (idx: number, confidence = 3.2) => {
     if (idx < 0 || idx >= pageWords.length) return;
     const w = pageWords[idx];
-    // Ensure any earlier words of the same ayah on this page are also marked recited (for a continuous blue ink trail)
-    for (let k = idx - 1; k >= 0; k--) {
-      if (pageWords[k].ayahKey !== w.ayahKey) break;
-      recited.add(pageWords[k].tokenKey);
+    const vIdx = findVerseIndexForWordIndex(idx);
+
+    // Fill earlier words of the same active verse so the purple recited trail is continuous
+    if (vIdx >= 0) {
+      const span = verseSpans[vIdx];
+      for (let k = span.startWordIdx; k < idx; k++) {
+        recited.add(pageWords[k].tokenKey);
+      }
+      activeVerseIdx = vIdx;
     }
+
     recited.add(w.tokenKey);
     revealedAyahs.add(w.ayahKey);
     currentKey = w.tokenKey;
+    latestConfidence = confidence;
+
     if (idx > cursor) {
       cursor = idx;
     }
+
+    // If we just reached the final word of the active verse, unlock the immediate next verse for sequential continuation
+    if (vIdx >= 0 && idx === verseSpans[vIdx].endWordIdx) {
+      if (vIdx + 1 < verseSpans.length) {
+        activeVerseIdx = vIdx + 1;
+      }
+    }
+
     if (idx === pageWords.length - 1) {
       completedPage = w.pageNumber;
     }
   };
 
-  // Helper: find best contiguous multi-token phrase match anywhere on the page
-  const findPhraseOnPage = (
+  // Helper: find best contiguous phrase match within a SINGLE verse span (or across all verse spans when unlocking initial verse)
+  const findPhraseInVerses = (
     tokens: string[],
-    preferredStartIdx: number,
-    targetAyahKey?: string
+    allowedVerseIndices?: number[]
   ): {
+    verseIndex: number;
     startIdx: number;
     endIdx: number;
     avgScore: number;
@@ -284,6 +385,7 @@ export function advanceRecitationAlignment(
   } | null => {
     if (tokens.length === 0) return null;
     let best: {
+      verseIndex: number;
       startIdx: number;
       endIdx: number;
       avgScore: number;
@@ -291,68 +393,72 @@ export function advanceRecitationAlignment(
       consumedTokens: number;
     } | null = null;
 
-    for (let i = 0; i < pageWords.length; i++) {
-      if (targetAyahKey && pageWords[i].ayahKey !== targetAyahKey) continue;
+    const candidateVerses = allowedVerseIndices
+      ? allowedVerseIndices
+          .map((idx) => verseSpans[idx])
+          .filter((s): s is MushafPageVerseSpan => Boolean(s))
+      : verseSpans;
 
-      let wIdx = i;
-      let tIdx = 0;
-      let totalScore = 0;
-      let matchedCount = 0;
+    for (const span of candidateVerses) {
+      for (let i = span.startWordIdx; i <= span.endWordIdx; i++) {
+        let wIdx = i;
+        let tIdx = 0;
+        let totalScore = 0;
+        let matchedCount = 0;
 
-      while (wIdx < pageWords.length && tIdx < tokens.length) {
-        const s1 = scoreSpokenTokenAgainstMushafWord(
-          tokens[tIdx],
-          pageWords[wIdx]
-        );
+        // Allow phrase to continue into the immediate next verse if it finishes the current verse
+        const maxWordBound =
+          span.verseIndex + 1 < verseSpans.length
+            ? verseSpans[span.verseIndex + 1].endWordIdx
+            : span.endWordIdx;
 
-        // Check if 2 spoken tokens merge into 1 Mushaf word (e.g. "يا" + "ايها" -> "يأيها")
-        let sMerged = 0;
-        if (tIdx + 1 < tokens.length) {
-          sMerged = scoreSpokenTokenAgainstMushafWord(
-            `${tokens[tIdx]}${tokens[tIdx + 1]}`,
+        while (wIdx <= maxWordBound && tIdx < tokens.length) {
+          const s1 = scoreSpokenTokenAgainstMushafWord(
+            tokens[tIdx],
             pageWords[wIdx]
           );
+
+          let sMerged = 0;
+          if (tIdx + 1 < tokens.length) {
+            sMerged = scoreSpokenTokenAgainstMushafWord(
+              `${tokens[tIdx]}${tokens[tIdx + 1]}`,
+              pageWords[wIdx]
+            );
+          }
+
+          if (sMerged >= 2.8 && sMerged > s1) {
+            totalScore += sMerged * 1.5;
+            matchedCount += 2;
+            wIdx++;
+            tIdx += 2;
+          } else if (s1 >= 1.95) {
+            totalScore += s1;
+            matchedCount++;
+            wIdx++;
+            tIdx++;
+          } else {
+            break;
+          }
         }
 
-        if (sMerged >= 2.8 && sMerged > s1) {
-          totalScore += sMerged * 1.5;
-          matchedCount += 2;
-          wIdx++;
-          tIdx += 2;
-        } else if (s1 >= 1.8) {
-          totalScore += s1;
-          matchedCount++;
-          wIdx++;
-          tIdx++;
-        } else {
-          break;
-        }
-      }
-
-      if (
-        matchedCount >= Math.min(tokens.length, 2) ||
-        (tokens.length === 1 && matchedCount === 1)
-      ) {
-        const isAyahStart = pageWords[i].wordPosition === 1;
-        const proximityBonus =
-          preferredStartIdx >= 0 &&
-          i >= preferredStartIdx &&
-          i <= preferredStartIdx + 12
-            ? 0.65
-            : isAyahStart
-              ? 0.45
-              : i === 0
-                ? 0.35
-                : 0;
-        const adjScore = totalScore + proximityBonus;
-        if (!best || adjScore > best.totalScore) {
-          best = {
-            startIdx: i,
-            endIdx: wIdx - 1,
-            avgScore: totalScore / matchedCount,
-            totalScore: adjScore,
-            consumedTokens: tIdx,
-          };
+        if (
+          matchedCount >= Math.min(tokens.length, 2) ||
+          (tokens.length === 1 && matchedCount === 1)
+        ) {
+          const isVerseStart = i === span.startWordIdx;
+          const isPageStart = i === 0;
+          const bonus = (isVerseStart ? 0.55 : 0) + (isPageStart ? 0.35 : 0);
+          const adjScore = totalScore + bonus;
+          if (!best || adjScore > best.totalScore) {
+            best = {
+              verseIndex: findVerseIndexForWordIndex(wIdx - 1),
+              startIdx: i,
+              endIdx: wIdx - 1,
+              avgScore: totalScore / matchedCount,
+              totalScore: adjScore,
+              consumedTokens: tIdx,
+            };
+          }
         }
       }
     }
@@ -362,101 +468,140 @@ export function advanceRecitationAlignment(
 
   let tIdx = 0;
 
-  // If cursor is not locked yet (-1), try locking onto the page
+  // STEP 1: Initial verse detection from the first word(s) spoken (`cursor < 0`)
   if (cursor < 0) {
     if (preferredAyahKey) {
-      const phrase = findPhraseOnPage(newSpokenTokens, -1, preferredAyahKey);
-      if (phrase && phrase.avgScore >= 1.9) {
+      const targetVIdx = verseSpans.findIndex(
+        (v) => v.ayahKey === preferredAyahKey
+      );
+      const allowed = targetVIdx >= 0 ? [targetVIdx] : undefined;
+      const phrase = findPhraseInVerses(newSpokenTokens, allowed);
+      if (phrase && phrase.avgScore >= 1.95) {
         for (let idx = phrase.startIdx; idx <= phrase.endIdx; idx++) {
-          markWordIndexRecited(idx);
+          markWordIndexRecited(idx, phrase.avgScore);
         }
         tIdx = phrase.consumedTokens;
-      } else {
-        const firstAyahWordIdx = pageWords.findIndex(
-          (w) => w.ayahKey === preferredAyahKey
+      } else if (targetVIdx >= 0) {
+        markWordIndexRecited(verseSpans[targetVIdx].startWordIdx, 3.0);
+        tIdx = 1;
+      }
+    } else if (newSpokenTokens.length >= 2) {
+      // As 2+ words are spoken in the opening segment, identify the exact verse with high precision
+      const phrase = findPhraseInVerses(newSpokenTokens.slice(0, 5));
+      if (phrase && phrase.avgScore >= 2.25) {
+        for (let idx = phrase.startIdx; idx <= phrase.endIdx; idx++) {
+          markWordIndexRecited(idx, phrase.avgScore);
+        }
+        tIdx = phrase.consumedTokens;
+      }
+    }
+
+    // If still unlocked (e.g., user just uttered the very first word), match against verse openings or first words
+    if (cursor < 0 && newSpokenTokens.length >= 1) {
+      let bestInitialWordIdx = -1;
+      let bestInitialScore = 0;
+
+      for (let i = 0; i < pageWords.length; i++) {
+        const s = scoreSpokenTokenAgainstMushafWord(
+          newSpokenTokens[0],
+          pageWords[i]
         );
-        if (firstAyahWordIdx >= 0) {
-          markWordIndexRecited(firstAyahWordIdx);
-          tIdx = 1;
+        if (s < 2.3) continue;
+        const isVerseStart = pageWords[i].wordPosition === 1;
+        const weighted = s + (i === 0 ? 0.65 : isVerseStart ? 0.45 : 0);
+        if (weighted > bestInitialScore) {
+          bestInitialScore = weighted;
+          bestInitialWordIdx = i;
         }
       }
-    } else {
-      const firstWordScore = scoreSpokenTokenAgainstMushafWord(
-        newSpokenTokens[0],
-        pageWords[0]
-      );
-      if (firstWordScore >= 2.2) {
-        markWordIndexRecited(0);
+
+      if (bestInitialWordIdx >= 0 && bestInitialScore >= 2.75) {
+        markWordIndexRecited(bestInitialWordIdx, bestInitialScore);
         tIdx = 1;
-      } else if (newSpokenTokens.length >= 2) {
-        const phrase = findPhraseOnPage(newSpokenTokens.slice(0, 4), 0);
-        if (phrase && phrase.avgScore >= 2.2) {
-          for (let idx = phrase.startIdx; idx <= phrase.endIdx; idx++) {
-            markWordIndexRecited(idx);
-          }
-          tIdx = phrase.consumedTokens;
+      }
+    }
+  } else if (recited.size <= 2 && newSpokenTokens.length >= 2) {
+    // Early verse refinement: if the 1st word locked onto a verse that started identically (mutasyabihat),
+    // and the 2nd/3rd words clarify it's actually another verse on the page, refine seamlessly
+    const currentSpan =
+      activeVerseIdx >= 0 ? verseSpans[activeVerseIdx] : undefined;
+    const currentNextScore =
+      cursor + 1 < pageWords.length
+        ? scoreSpokenTokenAgainstMushafWord(
+            newSpokenTokens[newSpokenTokens.length - 1],
+            pageWords[cursor + 1]
+          )
+        : 0;
+    if (currentNextScore < 1.8) {
+      const refinedPhrase = findPhraseInVerses(newSpokenTokens.slice(0, 4));
+      if (
+        refinedPhrase &&
+        refinedPhrase.avgScore >= 3.0 &&
+        (!currentSpan || refinedPhrase.verseIndex !== currentSpan.verseIndex)
+      ) {
+        recited.clear();
+        revealedAyahs.clear();
+        cursor = -1;
+        for (
+          let idx = refinedPhrase.startIdx;
+          idx <= refinedPhrase.endIdx;
+          idx++
+        ) {
+          markWordIndexRecited(idx, refinedPhrase.avgScore);
         }
-      } else {
-        // Single spoken token when cursor is -1: look for a strong match near the top of the page or start of an ayah
-        for (let i = 0; i < pageWords.length; i++) {
-          const s = scoreSpokenTokenAgainstMushafWord(
-            newSpokenTokens[0],
-            pageWords[i]
-          );
-          const isAyahStart = pageWords[i].wordPosition === 1;
-          if (s >= 3.0 && (i <= 10 || isAyahStart)) {
-            markWordIndexRecited(i);
-            tIdx = 1;
-            break;
-          }
-        }
+        tIdx = refinedPhrase.consumedTokens;
       }
     }
   }
 
-  // Step through remaining spoken tokens using forward lookahead from `cursor`
+  // STEP 2: Strict Active-Verse-Scoped Word-by-Word Tracking
   while (tIdx < newSpokenTokens.length) {
     const token = newSpokenTokens[tIdx];
     const nextToken =
       tIdx + 1 < newSpokenTokens.length ? newSpokenTokens[tIdx + 1] : null;
 
-    if (cursor < 0) {
+    if (cursor < 0 || activeVerseIdx < 0 || activeVerseIdx >= verseSpans.length) {
       tIdx++;
       continue;
     }
 
-    // 0. Check if `token` is a repetition of the word at `cursor` (e.g. ASR re-emitted the current word)
+    // Determine the upper word boundary of the currently active verse
+    // (if `cursor` already finished the previous verse, `activeVerseIdx` already points to the next verse!)
+    const activeSpan = verseSpans[activeVerseIdx];
+    const verseMaxWordIdx = activeSpan.endWordIdx;
+
+    // 0. Check if `token` is a repetition of the word at `cursor`
     const repeatScore = scoreSpokenTokenAgainstMushafWord(
       token,
       pageWords[cursor]
     );
     const nextWordScore =
-      cursor + 1 < pageWords.length
+      cursor + 1 <= verseMaxWordIdx
         ? scoreSpokenTokenAgainstMushafWord(token, pageWords[cursor + 1])
         : 0;
 
-    // 1. Check if 2 consecutive spoken tokens merge into `cursor + 1` (e.g. "يا" + "ايها" -> "يأيها")
-    if (nextToken && cursor + 1 < pageWords.length) {
+    // 1. Check if 2 consecutive spoken tokens merge into `cursor + 1` within the active verse
+    if (nextToken && cursor + 1 <= verseMaxWordIdx) {
       const mergedScore = scoreSpokenTokenAgainstMushafWord(
         `${token}${nextToken}`,
         pageWords[cursor + 1]
       );
       if (mergedScore >= 2.8 && mergedScore >= nextWordScore) {
-        markWordIndexRecited(cursor + 1);
+        markWordIndexRecited(cursor + 1, mergedScore);
         tIdx += 2;
         continue;
       }
     }
 
-    // 2. Direct match on immediate next word (`cursor + 1`)
-    if (nextWordScore >= 1.8) {
-      markWordIndexRecited(cursor + 1);
+    // 2. Direct match on immediate next word (`cursor + 1`) inside the active verse
+    if (nextWordScore >= 1.9) {
+      markWordIndexRecited(cursor + 1, nextWordScore);
       tIdx++;
       continue;
     }
 
-    // 3. Check if 1 spoken token spans two short Mushaf words (`cursor + 1` and `cursor + 2`, e.g. "ماله" -> "ما له")
-    if (cursor + 2 < pageWords.length) {
+    // 3. Check if 1 spoken token spans two short Mushaf words (`cursor + 1` and `cursor + 2`) inside the active verse
+    if (cursor + 2 <= verseMaxWordIdx) {
       const combinedMushafWord: MushafPageWordItem = {
         ...pageWords[cursor + 2],
         norm: `${pageWords[cursor + 1].norm}${pageWords[cursor + 2].norm}`,
@@ -467,30 +612,30 @@ export function advanceRecitationAlignment(
         token,
         combinedMushafWord
       );
-      if (spanTwoScore >= 2.8) {
-        markWordIndexRecited(cursor + 1);
-        markWordIndexRecited(cursor + 2);
+      if (spanTwoScore >= 2.85) {
+        markWordIndexRecited(cursor + 1, spanTwoScore);
+        markWordIndexRecited(cursor + 2, spanTwoScore);
         tIdx++;
         continue;
       }
     }
 
-    // 4. Lookahead up to +4 words in case ASR skipped a short particle/preposition in fast recitation
+    // 4. Local lookahead window strictly bounded within the active verse (up to +3 words, never jumping out of the active verse)
     let matchedLookahead = false;
-    const maxLookahead = Math.min(pageWords.length - 1, cursor + 4);
+    const maxLookahead = Math.min(verseMaxWordIdx, cursor + 3);
     for (let lookIdx = cursor + 2; lookIdx <= maxLookahead; lookIdx++) {
       const lookScore = scoreSpokenTokenAgainstMushafWord(
         token,
         pageWords[lookIdx]
       );
       const confirmNext =
-        nextToken && lookIdx + 1 < pageWords.length
+        nextToken && lookIdx + 1 <= verseMaxWordIdx
           ? scoreSpokenTokenAgainstMushafWord(nextToken, pageWords[lookIdx + 1])
           : 0;
 
-      if (lookScore >= 2.8 || (lookScore >= 2.0 && confirmNext >= 2.0)) {
+      if (lookScore >= 3.1 || (lookScore >= 2.2 && confirmNext >= 2.2)) {
         for (let fillIdx = cursor + 1; fillIdx <= lookIdx; fillIdx++) {
-          markWordIndexRecited(fillIdx);
+          markWordIndexRecited(fillIdx, lookScore);
         }
         matchedLookahead = true;
         tIdx++;
@@ -499,42 +644,60 @@ export function advanceRecitationAlignment(
     }
     if (matchedLookahead) continue;
 
-    // 5. If it's just a repeat of the current word at `cursor`, consume and continue
-    if (repeatScore >= 2.2) {
-      tIdx++;
-      continue;
-    }
-
-    // 6. If the user jumped to another verse on the page and spoke >= 2 consecutive words there
-    if (nextToken) {
-      const remainingSlice = newSpokenTokens.slice(tIdx, tIdx + 4);
-      const jumpedPhrase = findPhraseOnPage(remainingSlice, cursor);
+    // 5. If user is near the very end of the active verse (only 1 short word left in the verse) and spoke the first word of the NEXT verse
+    if (
+      cursor === activeSpan.endWordIdx - 1 &&
+      activeVerseIdx + 1 < verseSpans.length
+    ) {
+      const nextVerseFirstIdx = verseSpans[activeVerseIdx + 1].startWordIdx;
+      const nextVerseFirstScore = scoreSpokenTokenAgainstMushafWord(
+        token,
+        pageWords[nextVerseFirstIdx]
+      );
+      const confirmSecond =
+        nextToken && nextVerseFirstIdx + 1 <= verseSpans[activeVerseIdx + 1].endWordIdx
+          ? scoreSpokenTokenAgainstMushafWord(
+              nextToken,
+              pageWords[nextVerseFirstIdx + 1]
+            )
+          : 0;
       if (
-        jumpedPhrase &&
-        jumpedPhrase.endIdx > jumpedPhrase.startIdx &&
-        jumpedPhrase.avgScore >= 2.7
+        nextVerseFirstScore >= 3.4 ||
+        (nextVerseFirstScore >= 2.4 && confirmSecond >= 2.4)
       ) {
-        for (
-          let idx = jumpedPhrase.startIdx;
-          idx <= jumpedPhrase.endIdx;
-          idx++
-        ) {
-          markWordIndexRecited(idx);
-        }
-        tIdx += jumpedPhrase.consumedTokens;
+        // Complete the final word of the current verse and advance into the first word of the next verse
+        markWordIndexRecited(activeSpan.endWordIdx, 2.8);
+        markWordIndexRecited(nextVerseFirstIdx, nextVerseFirstScore);
+        tIdx++;
         continue;
       }
+    }
+
+    // 6. Ignore repeated emission of the current word
+    if (repeatScore >= 2.1) {
+      tIdx++;
+      continue;
     }
 
     tIdx++;
   }
 
+  const finalActiveAyahKey =
+    activeVerseIdx >= 0 && activeVerseIdx < verseSpans.length
+      ? verseSpans[activeVerseIdx].ayahKey
+      : currentKey
+        ? currentKey.split(':').slice(0, 2).join(':')
+        : null;
+
   return {
     cursorIndex: cursor,
+    activeVerseIndex: activeVerseIdx,
+    activeAyahKey: finalActiveAyahKey,
     recitedWordKeys: recited,
     currentWordKey: currentKey,
     lastRevealedAyahKeys: revealedAyahs,
     completedPageNumber: completedPage,
+    lastMatchConfidence: latestConfidence,
   };
 }
 
@@ -575,7 +738,9 @@ const RECITATION_AYAH_INDEX: IndexedRecitationAyah[] = (() => {
       if (seen.has(ayahKey)) continue;
       seen.add(ayahKey);
 
-      const rawFull = (ay.q ?? '').trim() || cleanUthmanicText(ay.t.replace(/\s*\.\.\.\s*$/, '').trim());
+      const rawFull =
+        (ay.q ?? '').trim() ||
+        cleanUthmanicText(ay.t.replace(/\s*\.\.\.\s*$/, '').trim());
       const norm = normalizeArabicSearch(cleanUthmanicText(rawFull));
       if (!norm) continue;
 
@@ -583,7 +748,9 @@ const RECITATION_AYAH_INDEX: IndexedRecitationAyah[] = (() => {
       if (normTokens.length === 0) continue;
 
       const skeletonTokens = normTokens.map((t) => toArabicSkeleton(t));
-      const phoneticTokens = normTokens.map((t) => toArabicRecitationPhonetic(t));
+      const phoneticTokens = normTokens.map((t) =>
+        toArabicRecitationPhonetic(t)
+      );
 
       list.push({
         pageNumber: page.p,
@@ -612,7 +779,6 @@ export function findCrossPageRecitationMatch(
     return null;
   }
 
-  // Evaluate using the latest 2 to 6 spoken words so recent speech drives the match
   const windowTokens = cleanTokens.slice(-6);
   const preparedSpoken = windowTokens
     .map((raw) => {
@@ -646,7 +812,6 @@ export function findCrossPageRecitationMatch(
     const isVisible = currentVisiblePageNumbers.includes(entry.pageNumber);
     const wordCount = entry.normTokens.length;
 
-    // Try matching starting from the beginning of `preparedSpoken` or from its trailing 3 tokens
     const tokenStartOffsets =
       preparedSpoken.length > 3 ? [0, preparedSpoken.length - 3] : [0];
 
@@ -655,7 +820,6 @@ export function findCrossPageRecitationMatch(
       if (activeSpoken.length < 2) continue;
 
       for (let wStart = 0; wStart < wordCount; wStart++) {
-        // Quick first-word filter for speed across 6,236 ayahs
         const firstScore = scoreNormalizedTokenAgainstTarget(
           activeSpoken[0].norm,
           activeSpoken[0].skel,
@@ -728,7 +892,6 @@ export function findCrossPageRecitationMatch(
 
   if (!bestOtherPage) return null;
 
-  // Require strong confidence and ensure the other-page match clearly beats any accidental match on the current page
   const requiredAvg =
     bestOtherPage.matchedWords >= 3
       ? 2.55
