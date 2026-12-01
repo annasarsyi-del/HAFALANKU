@@ -359,6 +359,8 @@ export const enLocale: Translations = {
     scrubberPrecision: '1/5× Precision',
     scrubberAria: 'Quick Mushaf page scrubber 1 to 604',
     scrubberValueText: (page: number, juz: number) => `Page ${page}, Juz ${juz}`,
+    recitationListening: 'Listening to recitation (Follow ayah word-by-word)...',
+    recitationStop: 'Stop',
   },
   longPressMenu: {
     dialogAria: 'Mushaf Ayah Menu',

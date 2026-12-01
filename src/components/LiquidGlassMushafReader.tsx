@@ -1329,6 +1329,8 @@ interface MushafPageColumnProps {
     anchorY: number
   ) => void;
   onLongPressWord: (target: MushafWordLongPressTarget) => void;
+  isRecitationListening?: boolean;
+  onToggleVoiceRecitation?: () => void;
 }
 
 const MushafPageColumn: React.FC<MushafPageColumnProps> = React.memo(
@@ -1355,6 +1357,8 @@ const MushafPageColumn: React.FC<MushafPageColumnProps> = React.memo(
     onTapAyahMarker,
     onLongPressAyahMarker,
     onLongPressWord,
+    isRecitationListening,
+    onToggleVoiceRecitation,
   }) => {
     const { t } = useLanguage();
     const sheetFontFamily = getQcfFontFamily(pageNum);
@@ -1484,6 +1488,39 @@ const MushafPageColumn: React.FC<MushafPageColumnProps> = React.memo(
               >
                 {leftCornerText}
               </span>
+
+              {/* Active Mic Indicator Capsule (Positioned on Right Page / Single Page in the Center between Surah name and Juz name) */}
+              {isRecitationListening &&
+                (position === 'right' || position === 'single') && (
+                  <div className="flex items-center gap-1.5 sm:gap-2 rounded-full bg-[#1E1B4B]/92 backdrop-blur-xl border border-purple-500/40 px-3 py-0.5 shadow-[0_4px_16px_rgba(109,40,217,0.35)] text-purple-100 text-[11px] sm:text-xs font-medium z-10">
+                    <span className="flex h-2 w-2 relative shrink-0">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-300" />
+                    </span>
+                    <span className="truncate max-w-[150px] sm:max-w-[200px]">
+                      {t.mushafReader.recitationListening ??
+                        'Mendengarkan bacaan (Ikuti ayat per kata)...'}
+                    </span>
+                    <div className="flex items-center gap-0.5 ml-0.5 h-3 shrink-0">
+                      <span className="w-0.5 h-full bg-amber-300 animate-pulse rounded-full" />
+                      <span className="w-0.5 h-2/3 bg-purple-300 animate-bounce rounded-full" />
+                      <span className="w-0.5 h-full bg-amber-300 animate-pulse rounded-full" />
+                    </div>
+                    {onToggleVoiceRecitation && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleVoiceRecitation();
+                        }}
+                        className="ml-1 text-[9px] sm:text-[10px] font-bold bg-white/20 hover:bg-white/30 px-1.5 py-0.2 rounded-full text-white cursor-pointer shrink-0"
+                      >
+                        {t.mushafReader.recitationStop ?? 'Berhenti'}
+                      </button>
+                    )}
+                  </div>
+                )}
+
               <span
                 dir="rtl"
                 lang="ar"
@@ -1741,6 +1778,8 @@ interface DynamicFlipPageColumnProps {
     anchorY: number
   ) => void;
   onLongPressWord: (target: MushafWordLongPressTarget) => void;
+  isRecitationListening?: boolean;
+  onToggleVoiceRecitation?: () => void;
 }
 
 const DynamicFlipPageColumn: React.FC<DynamicFlipPageColumnProps> = React.memo(
@@ -1766,6 +1805,8 @@ const DynamicFlipPageColumn: React.FC<DynamicFlipPageColumnProps> = React.memo(
     onTapAyahMarker,
     onLongPressAyahMarker,
     onLongPressWord,
+    isRecitationListening,
+    onToggleVoiceRecitation,
   }) => {
     const loaded = useMushafPageLoader(pageNum, reloadNonce, isOnline);
     const memorizedAyahSet = useMemo(
@@ -1801,6 +1842,8 @@ const DynamicFlipPageColumn: React.FC<DynamicFlipPageColumnProps> = React.memo(
         onTapAyahMarker={onTapAyahMarker}
         onLongPressAyahMarker={onLongPressAyahMarker}
         onLongPressWord={onLongPressWord}
+        isRecitationListening={isRecitationListening}
+        onToggleVoiceRecitation={onToggleVoiceRecitation}
       />
     );
   }
@@ -4306,6 +4349,8 @@ async function checkOrRequestMicrophonePermission(): Promise<boolean> {
             onTapAyahMarker={handleTapAyahMarker}
             onLongPressAyahMarker={handleLongPressAyahMarker}
             onLongPressWord={handleLongPressWord}
+            isRecitationListening={isRecitationListening}
+            onToggleVoiceRecitation={handleToggleVoiceRecitation}
           />
         );
       }
@@ -4339,6 +4384,8 @@ async function checkOrRequestMicrophonePermission(): Promise<boolean> {
             onTapAyahMarker={handleTapAyahMarker}
             onLongPressAyahMarker={handleLongPressAyahMarker}
             onLongPressWord={handleLongPressWord}
+            isRecitationListening={isRecitationListening}
+            onToggleVoiceRecitation={handleToggleVoiceRecitation}
           />
         );
       }
@@ -4370,6 +4417,8 @@ async function checkOrRequestMicrophonePermission(): Promise<boolean> {
           onTapAyahMarker={handleTapAyahMarker}
           onLongPressAyahMarker={handleLongPressAyahMarker}
           onLongPressWord={handleLongPressWord}
+          isRecitationListening={isRecitationListening}
+          onToggleVoiceRecitation={handleToggleVoiceRecitation}
         />
       );
     },
@@ -4903,31 +4952,7 @@ async function checkOrRequestMicrophonePermission(): Promise<boolean> {
         </div>
       </header>
 
-      {/* Live Audio Recitation Waveform Status Banner */}
-      {isRecitationListening && (
-        <div className="fixed top-[calc(3.5rem+env(safe-area-inset-top,0px))] inset-x-0 z-[48] flex justify-center px-4 pointer-events-none">
-          <div className="pointer-events-auto flex items-center gap-2.5 rounded-full bg-[#1E1B4B]/92 backdrop-blur-xl border border-purple-500/40 px-4 py-1.5 shadow-[0_8px_24px_rgba(109,40,217,0.35)] text-purple-100 text-xs font-medium">
-            <span className="flex h-2 w-2 relative">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-300" />
-            </span>
-            <span>Mendengarkan bacaan (Ikuti ayat per kata)...</span>
-            <div className="flex items-center gap-0.5 ml-1 h-3.5">
-              <span className="w-0.5 h-full bg-amber-300 animate-pulse rounded-full" />
-              <span className="w-0.5 h-2/3 bg-purple-300 animate-bounce rounded-full" />
-              <span className="w-0.5 h-full bg-amber-300 animate-pulse rounded-full" />
-              <span className="w-0.5 h-1/2 bg-purple-300 animate-bounce rounded-full" />
-            </div>
-            <button
-              type="button"
-              onClick={handleToggleVoiceRecitation}
-              className="ml-2 text-[10px] font-bold bg-white/20 hover:bg-white/30 px-2 py-0.5 rounded-full text-white cursor-pointer"
-            >
-              Berhenti
-            </button>
-          </div>
-        </div>
-      )}
+
 
       {/* ====================================================================
        * 3. OVERLAY SIDE NAVIGATION ARROWS (< Next RTL | Prev RTL >)
