@@ -13,8 +13,8 @@ import {
   Cloud,
   Compass,
   Download,
+  Film,
   HardDrive,
-  Info,
   Loader2,
   Lock,
   LogIn,
@@ -850,7 +850,7 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
                 onClick={onOpenShowcase}
                 className="btn-liquid-glass flex w-full min-h-[44px] items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-[#4A0E17] disabled:opacity-50 cursor-pointer"
               >
-                <Info className="h-4 w-4 shrink-0 text-[#8C6D33]" />
+                <Film className="h-4 w-4 shrink-0 text-[#8C6D33]" />
                 <span className="truncate">{t.misc.aboutAppBtn}</span>
               </button>
 

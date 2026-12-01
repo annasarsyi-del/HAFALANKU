@@ -552,8 +552,8 @@ export const idLocale: Translations = {
   showcase: {
     backBtn: 'Kembali',
     backAria: 'Kembali ke aplikasi',
-    headerTitle: 'Tentang & Fitur',
-    closeAria: 'Tutup tentang aplikasi',
+    headerTitle: 'Video Fitur Aplikasi',
+    closeAria: 'Tutup video fitur aplikasi',
     heroBadge: 'Mushaf Hafalan Modern · 30 Juz',
     heroHeadline: 'Menghafal Al-Qur’an Lebih Terarah, Tenang, dan Konsisten.',
     heroSubline:
@@ -639,13 +639,13 @@ export const idLocale: Translations = {
       count > 0
         ? `${count} paket surat murottal sudah tersimpan.`
         : 'Tidak wajib diunduh sekarang — Anda bisa melanjutkannya kapan saja.',
-    step6Title: 'Pelajari Cara Penggunaan (Tentang & Fitur)',
+    step6Title: 'Video Fitur Aplikasi',
     step6Desc:
-      'Lihat ringkasan 8 fitur utama beserta cuplikan asli aplikasi, lalu ketuk Selesai untuk mulai menggunakan aplikasi.',
+      'Tonton video fitur aplikasi beserta ringkasan 8 fitur utama dan cuplikan asli aplikasi, lalu ketuk Selesai untuk mulai menggunakan aplikasi.',
     step6FinishBtn: 'Selesai & Mulai Gunakan Aplikasi',
   },
   misc: {
-    aboutAppBtn: 'Tentang & Fitur',
+    aboutAppBtn: 'Video Fitur Aplikasi',
     backToTopAria: 'Kembali ke atas',
     closeAlertAria: 'Tutup peringatan',
     quotaSyncError:

@@ -127,15 +127,15 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
     closingCta: 'Mulai Hafalanmu Hari Ini',
     closingBadge: 'Buka di Browser & Pasang sebagai Aplikasi (PWA)',
     ui: {
-      splashBtn: 'Putar Video Promosi',
-      sectionKicker: 'Video Promosi Resmi',
+      splashBtn: 'Video Fitur Aplikasi',
+      sectionKicker: 'Video Fitur Aplikasi',
       metaLine: '9:16 HD MP4 · 21 Detik',
-      sectionTitle: 'Bagikan Video Promosi HAFALANKU',
+      sectionTitle: 'Bagikan Video Fitur Aplikasi HAFALANKU',
       sectionDesc:
         'Video vertikal beresolusi tinggi yang menampilkan cuplikan asli Mushaf 15 Baris, Uji Hafalan, Murottal Rentang, Tafsir 4 Kitab, dan Progres 30 Juz—diiringi lantunan tilawah QS. Al-Hijr: 9 oleh Syekh Mahmoud Khalil Al-Husari.',
       socialPlatformsLine:
         'Siap diunggah ke Instagram Reels · TikTok · YouTube Shorts · Status WhatsApp',
-      modalTitle: 'Video Promosi HAFALANKU',
+      modalTitle: 'Video Fitur Aplikasi',
       modalSubtitle: '9:16 Vertikal HD · 21 Detik · Tilawah Syekh Al-Husari',
       modalDesc:
         'Putar langsung di dalam aplikasi atau unduh file MP4 via Google Chrome untuk dibagikan ke Instagram Reels, TikTok, YouTube Shorts, dan Status WhatsApp.',
@@ -229,15 +229,15 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
     closingCta: 'Start Your Hifz Today',
     closingBadge: 'Open in Browser & Install as an App (PWA)',
     ui: {
-      splashBtn: 'Watch Promo Video',
-      sectionKicker: 'Official Promo Video',
+      splashBtn: 'App Features Video',
+      sectionKicker: 'App Features Video',
       metaLine: '9:16 HD MP4 · 21 Seconds',
-      sectionTitle: 'Share the HAFALANKU Promo Video',
+      sectionTitle: 'Share the HAFALANKU App Features Video',
       sectionDesc:
         'A vertical HD showcase featuring real app previews of the 15-Line Mushaf, Memory Test, Range Recitation, 4 Classical Tafsirs, and 30-Juz Progress—accompanied by Surah Al-Hijr: 9 recited by Shaykh Mahmoud Khalil Al-Husary.',
       socialPlatformsLine:
         'Ready for Instagram Reels · TikTok · YouTube Shorts · WhatsApp Status',
-      modalTitle: 'HAFALANKU Promo Video',
+      modalTitle: 'App Features Video',
       modalSubtitle: '9:16 Vertical HD · 21s · Recitation by Shaykh Al-Husary',
       modalDesc:
         'Watch right inside the app or download the MP4 via Google Chrome to share on Instagram Reels, TikTok, YouTube Shorts, and WhatsApp Status.',
@@ -331,8 +331,8 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
     closingCta: 'ابدأ رحلة حفظك اليوم',
     closingBadge: 'افتحه في المتصفح وثبّته كتطبيق (PWA)',
     ui: {
-      splashBtn: 'مشاهدة الفيديو التعريفي',
-      sectionKicker: 'الفيديو التعريفي الرسمي',
+      splashBtn: 'فيديو ميزات التطبيق',
+      sectionKicker: 'فيديو ميزات التطبيق',
       metaLine: 'فيديو عمودي 9:16 · ٢١ ثانية',
       sectionTitle: 'شارك الفيديو التعريفي لتطبيق حفظي',
       sectionDesc:
@@ -433,8 +433,8 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
     closingCta: 'Mulakan Hafazan Hari Ini',
     closingBadge: 'Buka di Pelayar & Pasang sebagai Aplikasi (PWA)',
     ui: {
-      splashBtn: 'Tonton Video Promosi',
-      sectionKicker: 'Video Promosi Rasmi',
+      splashBtn: 'Video Ciri Aplikasi',
+      sectionKicker: 'Video Ciri Aplikasi',
       metaLine: '9:16 HD MP4 · 21 Saat',
       sectionTitle: 'Kongsi Video Promosi HAFALANKU',
       sectionDesc:
@@ -535,8 +535,8 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
     closingCta: 'Commencez Votre Hifz Aujourd’hui',
     closingBadge: 'Ouvrez dans le Navigateur & Installez l’App (PWA)',
     ui: {
-      splashBtn: 'Voir la Vidéo Promo',
-      sectionKicker: 'Vidéo Promotionnelle Officielle',
+      splashBtn: 'Vidéo des Fonctionnalités',
+      sectionKicker: 'Vidéo des Fonctionnalités',
       metaLine: '9:16 HD MP4 · 21 Secondes',
       sectionTitle: 'Partagez la Vidéo Promo HAFALANKU',
       sectionDesc:
@@ -637,8 +637,8 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
     closingCta: 'Fuɗɗo Durnagol Maa Hannde',
     closingBadge: 'Uddit e Wanngorde & Aawto no App (PWA)',
     ui: {
-      splashBtn: 'Yiy Wideyoo Yeeynugol',
-      sectionKicker: 'Wideyoo Yeeynugol Laawɗuɗo',
+      splashBtn: 'Wideyoo Gonal Jaaɓnirgal',
+      sectionKicker: 'Wideyoo Gonal Jaaɓnirgal',
       metaLine: '9:16 HD MP4 · Leƴƴanɗe 21',
       sectionTitle: 'Lollir Wideyoo Yeeynugol HAFALANKU',
       sectionDesc:
@@ -739,8 +739,8 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
     closingCta: 'เริ่มท่องจำของคุณวันนี้',
     closingBadge: 'เปิดในเบราว์เซอร์และติดตั้งเป็นแอป (PWA)',
     ui: {
-      splashBtn: 'ดูวิดีโอแนะนำแอป',
-      sectionKicker: 'วิดีโอโปรโมตอย่างเป็นทางการ',
+      splashBtn: 'วิดีโอฟีเจอร์แอป',
+      sectionKicker: 'วิดีโอฟีเจอร์แอป',
       metaLine: 'แนวตั้ง 9:16 HD MP4 · 21 วินาที',
       sectionTitle: 'แชร์วิดีโอแนะนำ HAFALANKU',
       sectionDesc:
@@ -841,8 +841,8 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
     closingCta: 'Simulan ang Pagsasaulo Ngayon',
     closingBadge: 'Buksan sa Browser at I-install bilang App (PWA)',
     ui: {
-      splashBtn: 'Panoorin ang Promo Video',
-      sectionKicker: 'Opisyal na Promo Video',
+      splashBtn: 'Video ng mga Tampok ng App',
+      sectionKicker: 'Video ng mga Tampok ng App',
       metaLine: '9:16 HD MP4 · 21 Segundo',
       sectionTitle: 'Ibahagi ang Promo Video ng HAFALANKU',
       sectionDesc:
@@ -943,8 +943,8 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
     closingCta: '今日から暗記を始めよう',
     closingBadge: 'ブラウザで開いてアプリとして追加（PWA）',
     ui: {
-      splashBtn: '紹介動画を再生',
-      sectionKicker: '公式プロモーション動画',
+      splashBtn: 'アプリ機能紹介動画',
+      sectionKicker: 'アプリ機能紹介動画',
       metaLine: '縦型 9:16 HD MP4 · 21秒',
       sectionTitle: 'HAFALANKU 紹介動画をシェア',
       sectionDesc:
@@ -1040,8 +1040,8 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
     closingCta: '今天就开启您的背诵之旅',
     closingBadge: '在浏览器打开并安装为桌面应用（PWA）',
     ui: {
-      splashBtn: '观看宣传视频',
-      sectionKicker: '官方宣传视频',
+      splashBtn: '应用功能视频',
+      sectionKicker: '应用功能视频',
       metaLine: '竖屏 9:16 高清 MP4 · 21秒',
       sectionTitle: '分享 HAFALANKU 宣传视频',
       sectionDesc:

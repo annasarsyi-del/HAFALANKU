@@ -549,7 +549,7 @@ export const msLocale: Translations = {
   showcase: {
     backBtn: 'Kembali',
     backAria: 'Kembali ke aplikasi',
-    headerTitle: 'Tentang & Ciri',
+    headerTitle: 'Video Ciri Aplikasi',
     closeAria: 'Tutup tentang aplikasi',
     heroBadge: 'Mushaf Hafalan Moden · 30 Juzuk',
     heroHeadline: 'Menghafal Al-Qur’an Lebih Terarah, Tenang dan Konsisten.',
@@ -635,13 +635,13 @@ export const msLocale: Translations = {
       count > 0
         ? `${count} pakej surah murottal telah disimpan.`
         : 'Tidak wajib sekarang — anda boleh memuat turun audio bila-bila masa.',
-    step6Title: 'Lihat Cara Penggunaan (Tentang & Ciri)',
+    step6Title: 'Video Ciri Aplikasi',
     step6Desc:
       'Kenali 8 ciri utama bersama paparan GIF sebenar aplikasi, kemudian ketik Selesai untuk mula menggunakan aplikasi.',
     step6FinishBtn: 'Selesai & Mula Guna Aplikasi',
   },
   misc: {
-    aboutAppBtn: 'Tentang & Ciri',
+    aboutAppBtn: 'Video Ciri Aplikasi',
     backToTopAria: 'Kembali ke atas',
     closeAlertAria: 'Tutup amaran',
     quotaSyncError:

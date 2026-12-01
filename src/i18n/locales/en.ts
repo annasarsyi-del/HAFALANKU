@@ -549,7 +549,7 @@ export const enLocale: Translations = {
   showcase: {
     backBtn: 'Back',
     backAria: 'Back to application',
-    headerTitle: 'About & Features',
+    headerTitle: 'App Features Video',
     closeAria: 'Close about screen',
     heroBadge: 'Modern Memorization Mushaf · 30 Juz',
     heroHeadline: 'Memorize the Qur’an with Focus, Calm, and Consistency.',
@@ -635,13 +635,13 @@ export const enLocale: Translations = {
       count > 0
         ? `${count} murottal surah package(s) saved.`
         : 'Not required now — you can always download audio later.',
-    step6Title: 'Learn How to Use the App (About & Features)',
+    step6Title: 'App Features Video',
     step6Desc:
       'Explore all 8 core features with live app previews, then tap Finish to start using the app.',
     step6FinishBtn: 'Finish & Start Using App',
   },
   misc: {
-    aboutAppBtn: 'About & Features',
+    aboutAppBtn: 'App Features Video',
     backToTopAria: 'Back to top',
     closeAlertAria: 'Dismiss alert',
     quotaSyncError:

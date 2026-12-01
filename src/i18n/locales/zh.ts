@@ -525,7 +525,7 @@ export const zhLocale: Translations = {
   showcase: {
     backBtn: '返回',
     backAria: '返回应用',
-    headerTitle: '关于与功能介绍',
+    headerTitle: '应用功能视频',
     closeAria: '关闭',
     heroBadge: '现代背诵穆斯哈夫 · 全30卷',
     heroHeadline: '更专注、宁静且持之以恒地背诵《古兰经》。',
@@ -600,13 +600,13 @@ export const zhLocale: Translations = {
       count > 0
         ? `已离线保存 ${count} 个章节音频。`
         : '目前为可选项，您随时可以稍后再下载。',
-    step6Title: '了解使用方式（关于与功能）',
+    step6Title: '应用功能视频',
     step6Desc:
       '通过真实界面 GIF 预览了解全部 8 项核心功能，然后点击“完成”开始使用应用。',
     step6FinishBtn: '完成并开始使用应用',
   },
   misc: {
-    aboutAppBtn: '关于与功能',
+    aboutAppBtn: '应用功能视频',
     backToTopAria: '回到顶部',
     closeAlertAria: '关闭提示',
     quotaSyncError: 'Firestore 每日配额已达上限。更改已暂存本地，将于明日同步。',

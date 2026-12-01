@@ -538,7 +538,7 @@ export const frLocale: Translations = {
   showcase: {
     backBtn: 'Retour',
     backAria: 'Retour à l’application',
-    headerTitle: 'À propos & Fonctions',
+    headerTitle: 'Vidéo des Fonctionnalités',
     closeAria: 'Fermer',
     heroBadge: 'Moushaf de mémorisation · 30 Juz',
     heroHeadline: 'Mémorisez le Coran avec sérénité et constance.',
@@ -625,13 +625,13 @@ export const frLocale: Translations = {
       count > 0
         ? `${count} sourate(s) audio enregistrée(s).`
         : 'Non obligatoire — vous pourrez télécharger l’audio plus tard.',
-    step6Title: 'Découvrir l’utilisation (À propos & Fonctions)',
+    step6Title: 'Vidéo des Fonctionnalités',
     step6Desc:
       'Parcourez les 8 fonctions clés avec leurs aperçus GIF réels puis appuyez sur Terminer pour ouvrir l’application.',
     step6FinishBtn: 'Terminer & Ouvrir l’application',
   },
   misc: {
-    aboutAppBtn: 'À propos & Fonctions',
+    aboutAppBtn: 'Vidéo des Fonctionnalités',
     backToTopAria: 'Haut de page',
     closeAlertAria: 'Fermer l’alerte',
     quotaSyncError:

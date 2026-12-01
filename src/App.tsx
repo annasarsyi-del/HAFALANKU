@@ -545,15 +545,17 @@ export default function App() {
   const handleMushafQuickJumpOpenChange = useCallback(
     (open: boolean) => {
       if (open) {
-        pushNav({ isMushafQuickJumpOpen: true });
-      } else {
+        if (!isMushafQuickJumpOpen) {
+          pushNav({ isMushafQuickJumpOpen: true });
+        }
+      } else if (isMushafQuickJumpOpen) {
         closeOverlay(
           (s) => !s.isMushafQuickJumpOpen,
           { isMushafQuickJumpOpen: false }
         );
       }
     },
-    [closeOverlay, pushNav]
+    [closeOverlay, isMushafQuickJumpOpen, pushNav]
   );
 
   const handleMushafQuickJumpSelectPage = useCallback(

@@ -534,7 +534,7 @@ export const ffLocale: Translations = {
   showcase: {
     backBtn: 'Rutto',
     backAria: 'Rutto to app',
-    headerTitle: 'Baɗte & Gonal App',
+    headerTitle: 'Wideyoo Gonal Jaaɓnirgal',
     closeAria: 'Uddu',
     heroBadge: 'Mushaf Durngol · Juz 30',
     heroHeadline: 'Durno Al-Qur’aana e deeƴre e tiiɗnaare.',
@@ -610,13 +610,13 @@ export const ffLocale: Translations = {
       count > 0
         ? `Suraaji odiyo ${count} danndaama.`
         : 'Wonaa waajibi jooni — aɗa waawi aawtaade ɗum yeeso.',
-    step6Title: 'Ƴeew No Huutortee (Baɗte & Gonal)',
+    step6Title: 'Wideyoo Gonal Jaaɓnirgal',
     step6Desc:
       'Ƴeew gonal 8 mawɗi e nate GIF app oo, rewi heen meeɗ Timmin ngam fuɗɗaade huutoraade app.',
     step6FinishBtn: 'Timmin & Fuɗɗo App',
   },
   misc: {
-    aboutAppBtn: 'Baɗte & Gonal',
+    aboutAppBtn: 'Wideyoo Gonal Jaaɓnirgal',
     backToTopAria: 'Rutto dow',
     closeAlertAria: 'Uddu tintinooru',
     quotaSyncError:

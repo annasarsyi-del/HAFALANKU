@@ -529,7 +529,7 @@ export const jaLocale: Translations = {
   showcase: {
     backBtn: '戻る',
     backAria: 'アプリに戻る',
-    headerTitle: 'アプリについて・機能',
+    headerTitle: 'アプリ機能紹介動画',
     closeAria: '閉じる',
     heroBadge: 'モダン暗記ムスハフ · 30ジュズウ',
     heroHeadline: 'より明確に、穏やかに、継続的にクルアーンを暗記する。',
@@ -605,13 +605,13 @@ export const jaLocale: Translations = {
       count > 0
         ? `${count}件の朗誦音声パッケージを保存済みです。`
         : '今は必須ではありません。あとからいつでも保存できます。',
-    step6Title: '使い方を確認（アプリについて・機能）',
+    step6Title: 'アプリ機能紹介動画',
     step6Desc:
       '実際の画面GIF付きで8つの主要機能をご確認のうえ、「完了」をタップしてアプリを使い始めましょう。',
     step6FinishBtn: '完了してアプリを使い始める',
   },
   misc: {
-    aboutAppBtn: 'アプリについて・機能',
+    aboutAppBtn: 'アプリ機能紹介動画',
     backToTopAria: 'トップへ戻る',
     closeAlertAria: '警告を閉じる',
     quotaSyncError:

@@ -536,7 +536,7 @@ export const tlLocale: Translations = {
   showcase: {
     backBtn: 'Bumalik',
     backAria: 'Bumalik sa app',
-    headerTitle: 'Tungkol & Mga Tampok',
+    headerTitle: 'Video ng mga Tampok ng App',
     closeAria: 'Isara',
     heroBadge: 'Modernong Mushaf sa Pagsasaulo · 30 Juz',
     heroHeadline: 'Isaulo ang Qur’an nang may Pokus, Kapayapaan, at Pagpapatuloy.',
@@ -614,13 +614,13 @@ export const tlLocale: Translations = {
       count > 0
         ? `${count} pakete ng surah audio ang naka-save.`
         : 'Hindi kailangan ngayon — maaari kang mag-download kahit kailan.',
-    step6Title: 'Alamin ang Paggamit (Tungkol & Mga Tampok)',
+    step6Title: 'Video ng mga Tampok ng App',
     step6Desc:
       'Suriin ang 8 pangunahing tampok na may totoong GIF ng app, pagkatapos ay pindutin ang Tapusin upang simulang gamitin ang app.',
     step6FinishBtn: 'Tapusin & Simulang Gamitin ang App',
   },
   misc: {
-    aboutAppBtn: 'Tungkol & Mga Tampok',
+    aboutAppBtn: 'Video ng mga Tampok ng App',
     backToTopAria: 'Bumalik sa itaas',
     closeAlertAria: 'Isara ang babala',
     quotaSyncError: 'Naabot ang pang-araw-araw na quota ng Firestore. Naka-save sa device ang mga pagbabago.',

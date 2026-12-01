@@ -14,6 +14,7 @@ import { getSurahDisplayName, SURAH_BY_NUM } from '../data/mushaf';
 import {
   fetchKitabTafsir,
   getCachedKitabTafsir,
+  getDefaultKitabForLanguage,
   type MushafKitabKey,
   type MushafKitabTafsirResult,
 } from '../lib/ayahTafsir';
@@ -24,7 +25,7 @@ import {
   type OfflineTafsirLanguageCode,
 } from '../lib/offlineMediaDb';
 import { useLanguage } from '../i18n/LanguageContext';
-import { APP_LANGUAGES } from '../i18n/types';
+import { APP_LANGUAGES, type AppLanguageCode } from '../i18n/types';
 
 interface MushafTafsirDrawerProps {
   isOpen: boolean;
@@ -38,20 +39,73 @@ interface MushafTafsirDrawerProps {
 
 interface KitabConfig extends OfflineTafsirEditionMeta {
   order: number;
+  isAppLangMatch?: boolean;
 }
 
-const KITAB_LIST: KitabConfig[] = OFFLINE_TAFSIR_EDITIONS.map((edition, idx) => ({
-  ...edition,
-  order: idx + 1,
-}));
+const BASE_KITAB_LIST: readonly OfflineTafsirEditionMeta[] =
+  OFFLINE_TAFSIR_EDITIONS;
+
+function buildPrioritizedKitabList(appLanguage: AppLanguageCode): KitabConfig[] {
+  const primaryDefaultKey = getDefaultKitabForLanguage(appLanguage);
+  const scored = BASE_KITAB_LIST.map((edition, idx) => {
+    const isExactDefault = edition.key === primaryDefaultKey;
+    const isLangMatch = edition.langCode === appLanguage;
+    const priorityRank = isExactDefault ? 0 : isLangMatch ? 1 : 2;
+    return {
+      edition,
+      priorityRank,
+      originalIndex: idx,
+      isLangMatch,
+    };
+  });
+
+  scored.sort((a, b) => {
+    if (a.priorityRank !== b.priorityRank) {
+      return a.priorityRank - b.priorityRank;
+    }
+    return a.originalIndex - b.originalIndex;
+  });
+
+  return scored.map((item, idx) => ({
+    ...item.edition,
+    order: idx + 1,
+    isAppLangMatch: item.isLangMatch,
+  }));
+}
 
 const LANGUAGE_COUNT_MAP: Record<OfflineTafsirLanguageCode, number> = (() => {
   const counts = {} as Record<OfflineTafsirLanguageCode, number>;
-  for (const cfg of KITAB_LIST) {
+  for (const cfg of BASE_KITAB_LIST) {
     counts[cfg.langCode] = (counts[cfg.langCode] ?? 0) + 1;
   }
   return counts;
 })();
+
+const RECOMMENDED_SECTION_LABEL: Record<AppLanguageCode, string> = {
+  id: 'Pilihan Utama (Sesuai Bahasa Aplikasi)',
+  en: 'Top Choice (Matches App Language)',
+  ar: 'الخيار الأول (المطابق للغة التطبيق)',
+  ff: 'Suɓngo Arannde (Ɗemngal Jaaɓnirgal)',
+  fr: 'Choix Principal (Langue de l’Application)',
+  th: 'ตัวเลือกอันดับแรก (ตามภาษาของแอป)',
+  ms: 'Pilihan Utama (Mengikut Bahasa Aplikasi)',
+  tl: 'Pangunahing Pagpipilian (Wika ng App)',
+  ja: '最優先タフスィール（アプリの言語）',
+  zh: '首选注释（匹配应用语言）',
+};
+
+const OTHER_EDITIONS_SECTION_LABEL: Record<AppLanguageCode, string> = {
+  id: 'Pilihan Kitab & Bahasa Lainnya',
+  en: 'Other Tafsir Editions & Languages',
+  ar: 'تفاسير ولغات أخرى',
+  ff: 'Tafsiiruuji e Ɗemɗe Goɗɗe',
+  fr: 'Autres Éditions et Langues',
+  th: 'ตัฟซีรและภาษาอื่นๆ',
+  ms: 'Pilihan Kitab & Bahasa Lain',
+  tl: 'Iba Pang Edisyon ng Tafsir at Wika',
+  ja: 'その他のタフスィールと言語',
+  zh: '其他注释版本与语言',
+};
 
 interface KitabFetchState {
   loading: boolean;
@@ -60,17 +114,19 @@ interface KitabFetchState {
 }
 
 function createInitialOpenAccordions(
+  appLanguage: AppLanguageCode,
   activeLang: 'all' | OfflineTafsirLanguageCode = 'all',
   activeEdition: 'all' | MushafKitabKey = 'all'
 ): Record<MushafKitabKey, boolean> {
+  const defaultKey = getDefaultKitabForLanguage(appLanguage);
   const map = {} as Record<MushafKitabKey, boolean>;
-  for (const cfg of KITAB_LIST) {
+  for (const cfg of BASE_KITAB_LIST) {
     if (activeEdition !== 'all') {
       map[cfg.key] = cfg.key === activeEdition;
     } else if (activeLang !== 'all') {
       map[cfg.key] = cfg.langCode === activeLang;
     } else {
-      map[cfg.key] = cfg.key === 'mukhtasar';
+      map[cfg.key] = cfg.key === defaultKey || cfg.langCode === appLanguage;
     }
   }
   return map;
@@ -81,7 +137,7 @@ function createInitialKitabStates(
   ayahNumber?: number
 ): Record<MushafKitabKey, KitabFetchState> {
   const map = {} as Record<MushafKitabKey, KitabFetchState>;
-  for (const cfg of KITAB_LIST) {
+  for (const cfg of BASE_KITAB_LIST) {
     map[cfg.key] = {
       loading: false,
       error: null,
@@ -103,7 +159,20 @@ export const MushafTafsirDrawer: React.FC<MushafTafsirDrawerProps> = ({
   ayahArabicText,
   onClose,
 }) => {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
+  const kitabList = useMemo(
+    () => buildPrioritizedKitabList(language),
+    [language]
+  );
+
+  const sortedAppLanguages = useMemo(() => {
+    return [...APP_LANGUAGES].sort((a, b) => {
+      if (a.code === language) return -1;
+      if (b.code === language) return 1;
+      return 0;
+    });
+  }, [language]);
+
   const [selectedLangFilter, setSelectedLangFilter] = useState<
     'all' | OfflineTafsirLanguageCode
   >('all');
@@ -111,10 +180,10 @@ export const MushafTafsirDrawer: React.FC<MushafTafsirDrawerProps> = ({
     'all' | MushafKitabKey
   >('all');
 
-  // Kitab #1 (Al-Mukhtashar) open by default; others collapsed by default
+  // Top kitab matching the active app language is open by default
   const [openAccordions, setOpenAccordions] = useState<
     Record<MushafKitabKey, boolean>
-  >(() => createInitialOpenAccordions());
+  >(() => createInitialOpenAccordions(language));
 
   const [kitabStates, setKitabStates] = useState<
     Record<MushafKitabKey, KitabFetchState>
@@ -122,16 +191,16 @@ export const MushafTafsirDrawer: React.FC<MushafTafsirDrawerProps> = ({
 
   const activeTargetRef = useRef(`${surahId}:${ayahNumber}`);
 
-  // Refresh cached states when opening a new ayah while preserving language/edition selection
+  // Refresh cached states when opening a new ayah or switching app language
   useEffect(() => {
     activeTargetRef.current = `${surahId}:${ayahNumber}`;
     if (!isOpen) return;
     void tafsirOfflineManager.refreshStats();
     setOpenAccordions(
-      createInitialOpenAccordions(selectedLangFilter, selectedEdition)
+      createInitialOpenAccordions(language, selectedLangFilter, selectedEdition)
     );
     setKitabStates(createInitialKitabStates(surahId, ayahNumber));
-  }, [isOpen, surahId, ayahNumber]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isOpen, surahId, ayahNumber, language]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadKitab = useCallback(
     async (kitab: MushafKitabKey, forceRefresh = false) => {
@@ -181,7 +250,7 @@ export const MushafTafsirDrawer: React.FC<MushafTafsirDrawerProps> = ({
   // Auto-load any currently expanded kitab when drawer opens or toggles
   useEffect(() => {
     if (!isOpen) return;
-    for (const cfg of KITAB_LIST) {
+    for (const cfg of kitabList) {
       if (openAccordions[cfg.key]) {
         const state = kitabStates[cfg.key];
         if (!state.data && !state.loading && !state.error) {
@@ -189,7 +258,7 @@ export const MushafTafsirDrawer: React.FC<MushafTafsirDrawerProps> = ({
         }
       }
     }
-  }, [isOpen, openAccordions, kitabStates, loadKitab]);
+  }, [isOpen, openAccordions, kitabStates, loadKitab, kitabList]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -204,9 +273,9 @@ export const MushafTafsirDrawer: React.FC<MushafTafsirDrawerProps> = ({
   }, [isOpen, onClose]);
 
   const editionsForLanguage = useMemo(() => {
-    if (selectedLangFilter === 'all') return KITAB_LIST;
-    return KITAB_LIST.filter((k) => k.langCode === selectedLangFilter);
-  }, [selectedLangFilter]);
+    if (selectedLangFilter === 'all') return kitabList;
+    return kitabList.filter((k) => k.langCode === selectedLangFilter);
+  }, [kitabList, selectedLangFilter]);
 
   const visibleKitabs = useMemo(() => {
     if (selectedEdition !== 'all') {
@@ -216,14 +285,14 @@ export const MushafTafsirDrawer: React.FC<MushafTafsirDrawerProps> = ({
     return editionsForLanguage;
   }, [editionsForLanguage, selectedEdition]);
 
-  const primaryKitabs = useMemo(
-    () => visibleKitabs.filter((k) => k.group === 'primary'),
-    [visibleKitabs]
+  const topAppLangKitabs = useMemo(
+    () => visibleKitabs.filter((k) => k.langCode === language),
+    [visibleKitabs, language]
   );
 
-  const core10Kitabs = useMemo(
-    () => visibleKitabs.filter((k) => k.group === 'core10'),
-    [visibleKitabs]
+  const otherVisibleKitabs = useMemo(
+    () => visibleKitabs.filter((k) => k.langCode !== language),
+    [visibleKitabs, language]
   );
 
   if (!isOpen || typeof document === 'undefined') return null;
@@ -248,18 +317,17 @@ export const MushafTafsirDrawer: React.FC<MushafTafsirDrawerProps> = ({
     setSelectedLangFilter(code);
     if (code === 'all') {
       setSelectedEdition('all');
-      setOpenAccordions(createInitialOpenAccordions('all', 'all'));
+      setOpenAccordions(createInitialOpenAccordions(language, 'all', 'all'));
       return;
     }
 
-    const matching = KITAB_LIST.filter((k) => k.langCode === code);
-    // If the language has a single edition, select it directly; if multiple (ID/AR), show all for comparison or let user pick
+    const matching = kitabList.filter((k) => k.langCode === code);
     const nextEdition: 'all' | MushafKitabKey =
       matching.length === 1 ? matching[0].key : 'all';
     setSelectedEdition(nextEdition);
     setOpenAccordions((prev) => {
       const next = { ...prev };
-      for (const cfg of KITAB_LIST) {
+      for (const cfg of kitabList) {
         if (cfg.langCode === code) {
           next[cfg.key] = true;
         }
@@ -272,7 +340,7 @@ export const MushafTafsirDrawer: React.FC<MushafTafsirDrawerProps> = ({
     setSelectedEdition(value);
     if (value === 'all') {
       setOpenAccordions(
-        createInitialOpenAccordions(selectedLangFilter, 'all')
+        createInitialOpenAccordions(language, selectedLangFilter, 'all')
       );
       return;
     }
@@ -443,7 +511,7 @@ export const MushafTafsirDrawer: React.FC<MushafTafsirDrawerProps> = ({
                 {t.tafsirDrawer.subtitleMeta(
                   pageNumber,
                   juzNumber,
-                  KITAB_LIST.length
+                  kitabList.length
                 )}
               </p>
             </div>
@@ -459,10 +527,10 @@ export const MushafTafsirDrawer: React.FC<MushafTafsirDrawerProps> = ({
           </button>
         </div>
 
-        {/* Language & Edition Selector Dropdowns */}
-        <div className="shrink-0 border-b border-[#D8CBB8]/60 bg-[#F7F1E4] px-4 sm:px-5 py-2.5">
+        {/* Language & Edition Selector Dropdowns + Top-Prioritized Quick Choice Bar */}
+        <div className="shrink-0 border-b border-[#D8CBB8]/60 bg-[#F7F1E4] px-4 sm:px-5 py-2.5 space-y-2">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {/* Language Dropdown */}
+            {/* Language Dropdown (Active app language listed first) */}
             <div className="relative">
               <label
                 htmlFor="tafsir-language-select"
@@ -483,9 +551,9 @@ export const MushafTafsirDrawer: React.FC<MushafTafsirDrawerProps> = ({
                 className="w-full min-h-[38px] appearance-none rounded-xl border border-[#D8CBB8] bg-white/90 ps-8 pe-8 py-1.5 text-xs font-semibold text-[#4A1D24] shadow-2xs transition-colors hover:bg-[#FFFDFA] focus:border-[#4A1D24] focus:outline-none cursor-pointer"
               >
                 <option value="all">
-                  {t.tafsirDrawer.allLanguagesOption(KITAB_LIST.length)}
+                  {t.tafsirDrawer.allLanguagesOption(kitabList.length)}
                 </option>
-                {APP_LANGUAGES.map((lang) => (
+                {sortedAppLanguages.map((lang) => (
                   <option key={lang.code} value={lang.code}>
                     {t.tafsirDrawer.languageCountOption(
                       lang.nativeName,
@@ -497,7 +565,7 @@ export const MushafTafsirDrawer: React.FC<MushafTafsirDrawerProps> = ({
               <ChevronDown className="pointer-events-none absolute end-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#4A1D24]" />
             </div>
 
-            {/* Edition / Translation Dropdown */}
+            {/* Edition / Translation Dropdown (Active app language's tafsir listed at the very top) */}
             <div className="relative">
               <label
                 htmlFor="tafsir-edition-select"
@@ -523,30 +591,30 @@ export const MushafTafsirDrawer: React.FC<MushafTafsirDrawerProps> = ({
                       {t.tafsirDrawer.allEditionsOption}
                     </option>
                     <optgroup
-                      label={t.tafsirDrawer.primaryGroupSelectLabel(
-                        KITAB_LIST.filter((k) => k.group === 'primary').length
-                      )}
+                      label={`${RECOMMENDED_SECTION_LABEL[language]} (${
+                        kitabList.filter((k) => k.langCode === language).length
+                      })`}
                     >
-                      {KITAB_LIST.filter((k) => k.group === 'primary').map(
-                        (k) => (
+                      {kitabList
+                        .filter((k) => k.langCode === language)
+                        .map((k) => (
                           <option key={k.key} value={k.key}>
-                            {k.order}. {k.shortTitle} — {t.tafsirDrawer.primaryTag}
+                            {k.order}. {k.shortTitle} ({k.langLabel})
                           </option>
-                        )
-                      )}
+                        ))}
                     </optgroup>
                     <optgroup
-                      label={t.tafsirDrawer.core10GroupSelectLabel(
-                        KITAB_LIST.filter((k) => k.group === 'core10').length
-                      )}
+                      label={`${OTHER_EDITIONS_SECTION_LABEL[language]} (${
+                        kitabList.filter((k) => k.langCode !== language).length
+                      })`}
                     >
-                      {KITAB_LIST.filter((k) => k.group === 'core10').map(
-                        (k) => (
+                      {kitabList
+                        .filter((k) => k.langCode !== language)
+                        .map((k) => (
                           <option key={k.key} value={k.key}>
-                            {k.order}. {k.shortTitle} — {t.tafsirDrawer.core10Tag}
+                            {k.order}. {k.shortTitle} ({k.langLabel})
                           </option>
-                        )
-                      )}
+                        ))}
                     </optgroup>
                   </>
                 ) : (
@@ -559,10 +627,7 @@ export const MushafTafsirDrawer: React.FC<MushafTafsirDrawerProps> = ({
                     )}
                     {editionsForLanguage.map((k) => (
                       <option key={k.key} value={k.key}>
-                        {k.shortTitle} ·{' '}
-                        {k.group === 'primary'
-                          ? t.tafsirDrawer.primaryTag
-                          : t.tafsirDrawer.core10Tag}
+                        {k.order}. {k.shortTitle} · {k.langLabel}
                       </option>
                     ))}
                   </>
@@ -570,6 +635,42 @@ export const MushafTafsirDrawer: React.FC<MushafTafsirDrawerProps> = ({
               </select>
               <ChevronDown className="pointer-events-none absolute end-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#4A1D24]" />
             </div>
+          </div>
+
+          {/* Quick Tafsir Choice Bar (Prioritizes App Language Tafsir at #1) */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+            <button
+              type="button"
+              onClick={() => handleSelectEdition('all')}
+              className={`shrink-0 rounded-xl border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                selectedEdition === 'all'
+                  ? 'border-[#4A1D24] bg-[#4A1D24] text-[#FAF6EB]'
+                  : 'border-[#D8CBB8] bg-white/80 text-[#4A1D24] hover:bg-[#EFE7D6]'
+              }`}
+            >
+              {t.tafsirDrawer.allEditionsOption}
+            </button>
+            {editionsForLanguage.map((k) => {
+              const isSelected = selectedEdition === k.key;
+              return (
+                <button
+                  key={k.key}
+                  type="button"
+                  onClick={() => handleSelectEdition(k.key)}
+                  className={`shrink-0 inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'border-[#4A1D24] bg-[#4A1D24] text-[#FAF6EB]'
+                      : k.isAppLangMatch
+                        ? 'border-[#9C7A3C] bg-[#EFE6D5]/90 text-[#4A1D24] hover:bg-[#E7DAC2]'
+                        : 'border-[#D8CBB8] bg-white/80 text-[#4A1D24] hover:bg-[#EFE7D6]'
+                  }`}
+                >
+                  <span>
+                    {k.order}. {k.shortTitle}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -588,27 +689,27 @@ export const MushafTafsirDrawer: React.FC<MushafTafsirDrawerProps> = ({
             </div>
           )}
 
-          {/* Kitab Accordions */}
+          {/* Kitab Accordions: Active App Language Tafsir ALWAYS at the Very Top */}
           {selectedLangFilter === 'all' && selectedEdition === 'all' ? (
             <div className="space-y-4">
-              {primaryKitabs.length > 0 && (
+              {topAppLangKitabs.length > 0 && (
                 <div className="space-y-2">
                   <p className="text-[11px] font-bold uppercase tracking-wide text-[#75581C] px-0.5">
-                    {t.tafsirDrawer.primarySectionHeading} ({primaryKitabs.length})
+                    {RECOMMENDED_SECTION_LABEL[language]} ({topAppLangKitabs.length})
                   </p>
                   <div className="space-y-2.5">
-                    {primaryKitabs.map(renderKitabAccordion)}
+                    {topAppLangKitabs.map(renderKitabAccordion)}
                   </div>
                 </div>
               )}
 
-              {core10Kitabs.length > 0 && (
+              {otherVisibleKitabs.length > 0 && (
                 <div className="space-y-2">
                   <p className="text-[11px] font-bold uppercase tracking-wide text-[#75581C] px-0.5">
-                    {t.tafsirDrawer.core10SectionHeading} ({core10Kitabs.length})
+                    {OTHER_EDITIONS_SECTION_LABEL[language]} ({otherVisibleKitabs.length})
                   </p>
                   <div className="space-y-2.5">
-                    {core10Kitabs.map(renderKitabAccordion)}
+                    {otherVisibleKitabs.map(renderKitabAccordion)}
                   </div>
                 </div>
               )}

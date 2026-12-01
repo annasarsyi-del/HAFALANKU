@@ -538,7 +538,7 @@ export const arLocale: Translations = {
   showcase: {
     backBtn: 'رجوع',
     backAria: 'العودة إلى التطبيق',
-    headerTitle: 'حول التطبيق والمزايا',
+    headerTitle: 'فيديو ميزات التطبيق',
     closeAria: 'إغلاق شاشة التعريف',
     heroBadge: 'مصحف الحفظ الحديث · ٣٠ جزءًا',
     heroHeadline: 'احفظ القرآن الكريم بتركيز وطمأنينة واستمرار.',
@@ -621,13 +621,13 @@ export const arLocale: Translations = {
       count > 0
         ? `تم حفظ ${count} من سور التلاوة الصوتية.`
         : 'غير مطلوب الآن — يمكنك التحميل لاحقًا في أي وقت.',
-    step6Title: 'تعرّف على طريقة الاستخدام (حول التطبيق والمزايا)',
+    step6Title: 'فيديو ميزات التطبيق',
     step6Desc:
       'اطّلع على جميع المزايا الثمانية مع العروض المصورة ثم اضغط على إنهاء للبدء في استخدام التطبيق.',
     step6FinishBtn: 'إنهاء وبدء استخدام التطبيق',
   },
   misc: {
-    aboutAppBtn: 'حول التطبيق والمزايا',
+    aboutAppBtn: 'فيديو ميزات التطبيق',
     backToTopAria: 'العودة إلى الأعلى',
     closeAlertAria: 'إغلاق التنبيه',
     quotaSyncError:

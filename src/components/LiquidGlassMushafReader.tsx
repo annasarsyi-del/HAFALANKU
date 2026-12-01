@@ -18,6 +18,8 @@ import {
   Eye,
   EyeOff,
   Menu,
+  Mic,
+  MicOff,
   RefreshCw,
   Volume2,
   WifiOff,
@@ -77,6 +79,28 @@ import {
 } from './MushafBookFlipStage';
 import { MushafPageScrubber } from './MushafPageScrubber';
 import { MushafTafsirDrawer } from './MushafTafsirDrawer';
+import {
+  MushafWordMeaningPopover,
+  type MushafWordLongPressTarget,
+} from './MushafWordMeaningPopover';
+import { MushafAyahSearchSection } from './MushafAyahSearchSection';
+import {
+  enrichAyahSearchIndexText,
+  resolveSearchedWordPositionsInAyah,
+  toArabicSkeleton,
+  type AyahSearchMatch,
+} from '../lib/mushafAyahSearch';
+import { cleanUthmanicText } from '../utils/cleanUthmanicText';
+import {
+  advanceRecitationAlignment,
+  getWebSpeechRecognitionConstructor,
+  toArabicRecitationPhonetic,
+  type MushafPageWordItem,
+  type RecitationAlignmentState,
+  type WebSpeechRecognitionErrorEvent,
+  type WebSpeechRecognitionEvent,
+  type WebSpeechRecognitionInstance,
+} from '../lib/mushafRecitationTracker';
 
 /* ============================================================================
  * Constants & Helpers
@@ -369,13 +393,10 @@ function useMushafPageLoader(
       setIsUsingFallbackFont(false);
       setIsLoading(false);
       setHasError(false);
-    } else if (cachedPage) {
-      setData(cachedPage);
-      setIsQcfFontLoaded(false);
-      setIsLoading(false);
-      setHasError(false);
     } else {
-      setData(null);
+      // Wait for both page data AND QCF V2 font decision together so the page never
+      // renders in fallback font first and shifts ayah positions when QCF V2 loads
+      setData(cachedPage ?? null);
       setIsQcfFontLoaded(fontAlreadyReady);
       setIsLoading(true);
       setHasError(false);
@@ -437,7 +458,9 @@ function useMushafPageLoader(
 }
 
 /* ============================================================================
- * Ayah Marker Button with Strict ~500ms Long-Press (Single Tap Bubbles to Chrome)
+ * Ayah Marker Button:
+ * - Short Click / Tap -> Opens Mushaf Tafsir Drawer directly
+ * - Long-Press (~500ms) -> Opens Hafal / Lancar / Tilawah quick menu
  * ============================================================================ */
 
 interface AyahEndMarkerProps {
@@ -447,6 +470,7 @@ interface AyahEndMarkerProps {
   isActive: boolean;
   isFluent: boolean;
   isMemorized: boolean;
+  onTap: (pageNumber: number, surahId: number, ayahNumber: number) => void;
   onLongPress: (
     pageNumber: number,
     surahId: number,
@@ -464,9 +488,151 @@ const AyahEndMarker: React.FC<AyahEndMarkerProps> = React.memo(
     isActive,
     isFluent,
     isMemorized,
+    onTap,
     onLongPress,
   }) => {
     const { t } = useLanguage();
+    const timerRef = useRef<number | null>(null);
+    const startPosRef = useRef<{ x: number; y: number } | null>(null);
+    const triggeredRef = useRef(false);
+    const movedTooFarRef = useRef(false);
+
+    const clearTimer = useCallback(() => {
+      if (timerRef.current !== null && typeof window !== 'undefined') {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    }, []);
+
+    useEffect(() => {
+      return () => clearTimer();
+    }, [clearTimer]);
+
+    const handlePointerDown = (e: React.PointerEvent<HTMLSpanElement>) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      clearTimer();
+      triggeredRef.current = false;
+      movedTooFarRef.current = false;
+      const clientX = e.clientX;
+      const clientY = e.clientY;
+      startPosRef.current = { x: clientX, y: clientY };
+
+      timerRef.current = window.setTimeout(() => {
+        timerRef.current = null;
+        triggeredRef.current = true;
+        if (
+          typeof navigator !== 'undefined' &&
+          typeof navigator.vibrate === 'function'
+        ) {
+          try {
+            navigator.vibrate(18);
+          } catch {
+            // Ignore vibration restrictions
+          }
+        }
+        onLongPress(
+          pageNumber,
+          endMarker.surahId,
+          endMarker.ayahNumber,
+          clientX,
+          clientY
+        );
+      }, LONG_PRESS_DURATION_MS);
+    };
+
+    const handlePointerMove = (e: React.PointerEvent<HTMLSpanElement>) => {
+      if (!startPosRef.current) return;
+      const dx = e.clientX - startPosRef.current.x;
+      const dy = e.clientY - startPosRef.current.y;
+      if (Math.hypot(dx, dy) > LONG_PRESS_MOVE_TOLERANCE_PX) {
+        movedTooFarRef.current = true;
+        clearTimer();
+      }
+    };
+
+    const handlePointerEnd = () => {
+      clearTimer();
+      startPosRef.current = null;
+    };
+
+    const handleClick = (e: React.MouseEvent<HTMLSpanElement>) => {
+      e.stopPropagation();
+      e.preventDefault();
+      if (triggeredRef.current) {
+        triggeredRef.current = false;
+        return;
+      }
+      if (movedTooFarRef.current) {
+        movedTooFarRef.current = false;
+        return;
+      }
+      onTap(pageNumber, endMarker.surahId, endMarker.ayahNumber);
+    };
+
+    // Pure crisp ink color on the native QCF V2 ayah medallion — zero outer circle/oval ring and zero horizontal padding
+    const endColorClass = isActive
+      ? 'text-[#4A1D24] bg-[#EADDC0]/75 rounded-sm'
+      : isFluent
+        ? 'text-[#9C7A3C]'
+        : isMemorized
+          ? 'text-[#4A1D24]'
+          : 'text-[#7C6335] hover:text-[#4A1D24]';
+
+    return (
+      <span
+        role="button"
+        tabIndex={-1}
+        data-no-flip-drag="true"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
+        onPointerLeave={handlePointerEnd}
+        onClick={handleClick}
+        onContextMenu={(e) => e.preventDefault()}
+        aria-label={t.mushafReader.ayahHoldAria(
+          endMarker.surahId,
+          endMarker.ayahNumber
+        )}
+        title={t.mushafReader.ayahHoldTitle}
+        className={`mushaf-qcf-end shrink-0 cursor-pointer ${endColorClass} ${
+          useFallbackFont ? 'text-[0.82em]' : ''
+        }`}
+      >
+        {useFallbackFont
+          ? `﴿${toArabicIndicDigits(endMarker.ayahNumber)}﴾`
+          : endMarker.codeV2}
+      </span>
+    );
+  }
+);
+
+AyahEndMarker.displayName = 'AyahEndMarker';
+
+/* ============================================================================
+ * Mushaf Word Span with Long-Press Word Meaning (~450ms)
+ * ============================================================================ */
+
+interface MushafWordTokenProps {
+  pageNumber: number;
+  word: QcfLineWord;
+  renderedGlyph: string;
+  useFallbackFont: boolean;
+  className: string;
+  onShortClick?: (e: React.MouseEvent<HTMLSpanElement>) => void;
+  onLongPressWord: (target: MushafWordLongPressTarget) => void;
+}
+
+const MushafWordToken: React.FC<MushafWordTokenProps> = React.memo(
+  ({
+    pageNumber,
+    word,
+    renderedGlyph,
+    useFallbackFont,
+    className,
+    onShortClick,
+    onLongPressWord,
+  }) => {
     const timerRef = useRef<number | null>(null);
     const startPosRef = useRef<{ x: number; y: number } | null>(null);
     const triggeredRef = useRef(false);
@@ -498,19 +664,24 @@ const AyahEndMarker: React.FC<AyahEndMarkerProps> = React.memo(
           typeof navigator.vibrate === 'function'
         ) {
           try {
-            navigator.vibrate(18);
+            navigator.vibrate(16);
           } catch {
             // Ignore vibration restrictions
           }
         }
-        onLongPress(
+        onLongPressWord({
           pageNumber,
-          endMarker.surahId,
-          endMarker.ayahNumber,
-          clientX,
-          clientY
-        );
-      }, LONG_PRESS_DURATION_MS);
+          surahId: word.surahId,
+          ayahNumber: word.ayahNumber,
+          wordPosition: word.wordPosition,
+          verseWordCount: word.verseWordCount,
+          textUthmani: word.textUthmani,
+          codeV2: word.codeV2,
+          useFallbackFont,
+          anchorX: clientX,
+          anchorY: clientY,
+        });
+      }, 450);
     };
 
     const handlePointerMove = (e: React.PointerEvent<HTMLSpanElement>) => {
@@ -532,24 +703,15 @@ const AyahEndMarker: React.FC<AyahEndMarkerProps> = React.memo(
         e.stopPropagation();
         e.preventDefault();
         triggeredRef.current = false;
+        return;
       }
-      // Short click deliberately does NOT stopPropagation so it bubbles to Mushaf surface -> toggles chrome!
+      if (onShortClick) {
+        onShortClick(e);
+      }
     };
-
-    const endSurahMeta = SURAH_BY_NUM[endMarker.surahId];
-    // Pure crisp ink color on the native QCF V2 ayah medallion — zero outer circle/oval ring
-    const endColorClass = isActive
-      ? 'text-[#4A1D24] bg-[#EADDC0]/75 rounded-sm'
-      : isFluent
-        ? 'text-[#9C7A3C]'
-        : isMemorized
-          ? 'text-[#4A1D24]'
-          : 'text-[#7C6335] hover:text-[#4A1D24]';
 
     return (
       <span
-        role="button"
-        tabIndex={-1}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}
@@ -557,24 +719,15 @@ const AyahEndMarker: React.FC<AyahEndMarkerProps> = React.memo(
         onPointerLeave={handlePointerEnd}
         onClick={handleClick}
         onContextMenu={(e) => e.preventDefault()}
-        aria-label={t.mushafReader.ayahHoldAria(
-          endMarker.surahId,
-          endMarker.ayahNumber
-        )}
-        title={t.mushafReader.ayahHoldTitle}
-        className={`mushaf-qcf-end shrink-0 cursor-pointer ${endColorClass} ${
-          useFallbackFont ? 'text-[0.82em]' : ''
-        }`}
+        className={className}
       >
-        {useFallbackFont
-          ? `﴿${toArabicIndicDigits(endMarker.ayahNumber)}﴾`
-          : endMarker.codeV2}
+        {renderedGlyph}
       </span>
     );
   }
 );
 
-AyahEndMarker.displayName = 'AyahEndMarker';
+MushafWordToken.displayName = 'MushafWordToken';
 
 /* ============================================================================
  * Single Exact Madinah Mushaf Line Row (QCF V2 Native Glyphs, Justified RTL)
@@ -588,11 +741,21 @@ interface MushafTextLineProps {
   useFallbackFont: boolean;
   fontVersion: number | null;
   activeAyahKey: string | null;
+  activeWordKey: string | null;
+  searchMatchedWordKeys?: Set<string>;
+  recitedWordKeys?: Set<string>;
+  currentRecitedWordKey?: string | null;
+  onTapWordDuringRecitation?: (wordTokenKey: string) => void;
   testMode: MemorizationTestMode;
   revealedAyahs: Set<string>;
   onToggleRevealAyah?: (ayahKey: string) => void;
   memorizedAyahSet?: Set<string>;
   fluentAyahSet?: Set<string>;
+  onTapAyahMarker: (
+    pageNumber: number,
+    surahId: number,
+    ayahNumber: number
+  ) => void;
   onLongPressAyahMarker: (
     pageNumber: number,
     surahId: number,
@@ -600,6 +763,7 @@ interface MushafTextLineProps {
     anchorX: number,
     anchorY: number
   ) => void;
+  onLongPressWord: (target: MushafWordLongPressTarget) => void;
 }
 
 interface LineTokenGroup {
@@ -616,12 +780,19 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
   useFallbackFont,
   fontVersion,
   activeAyahKey,
+  activeWordKey,
+  searchMatchedWordKeys,
+  recitedWordKeys,
+  currentRecitedWordKey,
+  onTapWordDuringRecitation,
   testMode,
   revealedAyahs,
   onToggleRevealAyah,
   memorizedAyahSet,
   fluentAyahSet,
+  onTapAyahMarker,
   onLongPressAyahMarker,
+  onLongPressWord,
 }) => {
   const rowRef = useRef<HTMLDivElement | null>(null);
   const [fontScale, setFontScale] = useState(1);
@@ -763,8 +934,24 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
           const wordKey = group.word
             ? `${group.word.surahId}:${group.word.ayahNumber}`
             : null;
+          const wordTokenKey = group.word
+            ? `${group.word.surahId}:${group.word.ayahNumber}:${group.word.wordPosition}`
+            : null;
+          const isExactWordSelected =
+            activeWordKey !== null && wordTokenKey === activeWordKey;
+          const isSearchMatchedWord =
+            wordTokenKey !== null &&
+            (searchMatchedWordKeys?.has(wordTokenKey) ?? false);
+          const isRecitedWord =
+            wordTokenKey !== null &&
+            (recitedWordKeys?.has(wordTokenKey) ?? false);
+          const isCurrentRecitedWord =
+            wordTokenKey !== null &&
+            currentRecitedWordKey !== null &&
+            wordTokenKey === currentRecitedWordKey;
           const isWordHighlighted =
-            activeAyahKey !== null && wordKey === activeAyahKey;
+            isExactWordSelected ||
+            (activeAyahKey !== null && wordKey === activeAyahKey);
           const isEndActive =
             activeAyahKey !== null && endKey === activeAyahKey;
           const isEndFluent = endKey
@@ -776,7 +963,13 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
 
           const isAyahRevealed = wordKey ? revealedAyahs.has(wordKey) : false;
           const isWordHiddenByTest = (() => {
-            if (!group.word || testMode === 'normal' || isAyahRevealed) {
+            if (
+              !group.word ||
+              testMode === 'normal' ||
+              isAyahRevealed ||
+              isRecitedWord ||
+              isCurrentRecitedWord
+            ) {
               return false;
             }
             if (testMode === 'hide_all') {
@@ -796,29 +989,42 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
               isActive={isEndActive}
               isFluent={isEndFluent}
               isMemorized={isEndMemorized}
+              onTap={onTapAyahMarker}
               onLongPress={onLongPressAyahMarker}
             />
           ) : null;
 
-          // Only intercept click on words when Uji Hafalan (hide mode) is active and word is blurred/peeked
+          // Intercept click on words when Uji Hafalan (hide mode) is active OR when Voice Recitation Mic is active (to jump starting word)
           const handleWordClick =
-            testMode !== 'normal' &&
-            (isWordHiddenByTest || isPeekRevealed) &&
-            wordKey &&
-            onToggleRevealAyah
+            onTapWordDuringRecitation && wordTokenKey
               ? (e: React.MouseEvent<HTMLSpanElement>) => {
                   e.stopPropagation();
-                  onToggleRevealAyah(wordKey);
+                  onTapWordDuringRecitation(wordTokenKey);
                 }
-              : undefined;
+              : testMode !== 'normal' &&
+                  (isWordHiddenByTest || isPeekRevealed) &&
+                  wordKey &&
+                  onToggleRevealAyah
+                ? (e: React.MouseEvent<HTMLSpanElement>) => {
+                    e.stopPropagation();
+                    onToggleRevealAyah(wordKey);
+                  }
+                : undefined;
 
+          // Zero horizontal padding (no px-0.5) so highlighting or glowing a word never shifts line width or ayah position
           const wordVisualClass = isWordHiddenByTest
             ? 'blur-[5.5px] opacity-35 hover:opacity-55 cursor-pointer select-none'
-            : isWordHighlighted
-              ? 'rounded bg-[#EADDC0]/90 px-0.5 text-[#4A1D24]'
-              : isPeekRevealed
-                ? 'rounded bg-[#E6EFE9]/85 text-[#1F4E3A] cursor-pointer'
-                : '';
+            : isExactWordSelected
+              ? 'rounded bg-[#4A1D24]/15 ring-1 ring-[#4A1D24]/40 text-[#4A1D24]'
+              : isCurrentRecitedWord
+                ? 'rounded-full bg-[radial-gradient(ellipse_at_center,rgba(250,204,21,0.82)_0%,rgba(245,158,11,0.38)_64%,transparent_100%)] shadow-[0_0_18px_6px_rgba(245,158,11,0.52)] text-[#4A1D24]'
+                : isRecitedWord || isSearchMatchedWord
+                  ? 'rounded-full bg-[radial-gradient(ellipse_at_center,rgba(246,196,69,0.68)_0%,rgba(246,196,69,0.28)_62%,transparent_100%)] shadow-[0_0_16px_5px_rgba(246,196,69,0.42)] text-[#4A1D24]'
+                  : isWordHighlighted
+                    ? 'rounded bg-[#EADDC0]/90 text-[#4A1D24]'
+                    : isPeekRevealed
+                      ? 'rounded bg-[#E6EFE9]/85 text-[#1F4E3A] cursor-pointer'
+                      : '';
 
           const renderedWordGlyph = group.word
             ? useFallbackFont
@@ -832,12 +1038,15 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
                 key={group.key}
                 className="inline-flex shrink-0 items-center gap-[0.02em] whitespace-nowrap overflow-visible"
               >
-                <span
-                  onClick={handleWordClick}
-                  className={`mushaf-qcf-word transition-all duration-200 ${wordVisualClass}`}
-                >
-                  {renderedWordGlyph}
-                </span>
+                <MushafWordToken
+                  pageNumber={pageNumber}
+                  word={group.word}
+                  renderedGlyph={renderedWordGlyph}
+                  useFallbackFont={useFallbackFont}
+                  onShortClick={handleWordClick}
+                  onLongPressWord={onLongPressWord}
+                  className={`mushaf-qcf-word transition-colors duration-150 ${wordVisualClass}`}
+                />
                 {markerEl}
               </span>
             );
@@ -845,13 +1054,16 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
 
           if (group.word) {
             return (
-              <span
+              <MushafWordToken
                 key={group.key}
-                onClick={handleWordClick}
-                className={`mushaf-qcf-word inline-block shrink-0 transition-all duration-200 ${wordVisualClass}`}
-              >
-                {renderedWordGlyph}
-              </span>
+                pageNumber={pageNumber}
+                word={group.word}
+                renderedGlyph={renderedWordGlyph}
+                useFallbackFont={useFallbackFont}
+                onShortClick={handleWordClick}
+                onLongPressWord={onLongPressWord}
+                className={`mushaf-qcf-word inline-block shrink-0 transition-colors duration-150 ${wordVisualClass}`}
+              />
             );
           }
 
@@ -1023,6 +1235,11 @@ interface MushafPageColumnProps {
   bookSpread?: boolean;
   loaded: LoadedPageState;
   activeAyahKey: string | null;
+  activeWordKey: string | null;
+  searchMatchedWordKeys?: Set<string>;
+  recitedWordKeys?: Set<string>;
+  currentRecitedWordKey?: string | null;
+  onTapWordDuringRecitation?: (wordTokenKey: string) => void;
   testMode: MemorizationTestMode;
   revealedAyahs: Set<string>;
   memorizedAyahSet: Set<string>;
@@ -1031,6 +1248,11 @@ interface MushafPageColumnProps {
   dragOffsetX: number;
   onRetry: () => void;
   onToggleRevealAyah: (ayahKey: string) => void;
+  onTapAyahMarker: (
+    pageNumber: number,
+    surahId: number,
+    ayahNumber: number
+  ) => void;
   onLongPressAyahMarker: (
     pageNumber: number,
     surahId: number,
@@ -1038,6 +1260,7 @@ interface MushafPageColumnProps {
     anchorX: number,
     anchorY: number
   ) => void;
+  onLongPressWord: (target: MushafWordLongPressTarget) => void;
 }
 
 const MushafPageColumn: React.FC<MushafPageColumnProps> = React.memo(
@@ -1048,6 +1271,11 @@ const MushafPageColumn: React.FC<MushafPageColumnProps> = React.memo(
     bookSpread = false,
     loaded,
     activeAyahKey,
+    activeWordKey,
+    searchMatchedWordKeys,
+    recitedWordKeys,
+    currentRecitedWordKey,
+    onTapWordDuringRecitation,
     testMode,
     revealedAyahs,
     memorizedAyahSet,
@@ -1056,7 +1284,9 @@ const MushafPageColumn: React.FC<MushafPageColumnProps> = React.memo(
     dragOffsetX,
     onRetry,
     onToggleRevealAyah,
+    onTapAyahMarker,
     onLongPressAyahMarker,
+    onLongPressWord,
   }) => {
     const { t } = useLanguage();
     const sheetFontFamily = getQcfFontFamily(pageNum);
@@ -1075,12 +1305,18 @@ const MushafPageColumn: React.FC<MushafPageColumnProps> = React.memo(
     );
     const frameArabicJuz = getArabicJuzName(juzNum);
 
+    const isFontSettled =
+      loadedQcfFonts.has(sheetFontFamily) ||
+      (loaded.data?.pageNumber === pageNum &&
+        !loaded.isLoading &&
+        (loaded.isQcfFontLoaded || loaded.isUsingFallbackFont));
+
     const showLoading =
-      !resolvedData && (loaded.isLoading || !loaded.errorMessage);
+      (!resolvedData || !isFontSettled) &&
+      (loaded.isLoading || !loaded.errorMessage);
     const showError = Boolean(loaded.errorMessage) && !resolvedData;
     const useFallback =
-      !loadedQcfFonts.has(sheetFontFamily) &&
-      (loaded.isUsingFallbackFont || !loaded.isQcfFontLoaded);
+      !loadedQcfFonts.has(sheetFontFamily) && loaded.isUsingFallbackFont;
     const useBasmalahFallback =
       !loadedQcfFonts.has(getQcfFontFamily(1)) && !loaded.isBasmalahFontLoaded;
 
@@ -1262,7 +1498,7 @@ const MushafPageColumn: React.FC<MushafPageColumnProps> = React.memo(
                       );
                       return (
                         <div
-                          key={`line-${slot.lineNumber}-hdr-${slot.surahId}`}
+                          key={`line-${pageNum}-${slot.lineNumber}-hdr-${slot.surahId}`}
                           className="mushaf-line-row justify-center"
                         >
                           <div
@@ -1303,7 +1539,7 @@ const MushafPageColumn: React.FC<MushafPageColumnProps> = React.memo(
                     if (slot.kind === 'basmalah') {
                       return (
                         <MushafBasmalahLine
-                          key={`line-${slot.lineNumber}-basmalah-${slot.surahId}`}
+                          key={`line-${pageNum}-${slot.lineNumber}-basmalah-${slot.surahId}`}
                           useBasmalahFallback={useBasmalahFallback}
                           fontVersion={loaded.fontReadyVersion}
                         />
@@ -1313,7 +1549,7 @@ const MushafPageColumn: React.FC<MushafPageColumnProps> = React.memo(
                     if (slot.kind === 'empty') {
                       return (
                         <div
-                          key={`line-${slot.lineNumber}-empty`}
+                          key={`line-${pageNum}-${slot.lineNumber}-empty`}
                           aria-hidden="true"
                           className="mushaf-line-row mushaf-line-row--empty select-none"
                         >
@@ -1324,7 +1560,7 @@ const MushafPageColumn: React.FC<MushafPageColumnProps> = React.memo(
 
                     return (
                       <MushafTextLine
-                        key={`line-${slot.lineNumber}`}
+                        key={`line-${pageNum}-${slot.lineNumber}`}
                         pageNumber={pageNum}
                         words={slot.words}
                         centered={slot.centered}
@@ -1332,12 +1568,19 @@ const MushafPageColumn: React.FC<MushafPageColumnProps> = React.memo(
                         useFallbackFont={useFallback}
                         fontVersion={loaded.fontReadyVersion}
                         activeAyahKey={activeAyahKey}
+                        activeWordKey={activeWordKey}
+                        searchMatchedWordKeys={searchMatchedWordKeys}
+                        recitedWordKeys={recitedWordKeys}
+                        currentRecitedWordKey={currentRecitedWordKey}
+                        onTapWordDuringRecitation={onTapWordDuringRecitation}
                         testMode={testMode}
                         revealedAyahs={revealedAyahs}
                         onToggleRevealAyah={onToggleRevealAyah}
                         memorizedAyahSet={memorizedAyahSet}
                         fluentAyahSet={fluentAyahSet}
+                        onTapAyahMarker={onTapAyahMarker}
                         onLongPressAyahMarker={onLongPressAyahMarker}
+                        onLongPressWord={onLongPressWord}
                       />
                     );
                   })}
@@ -1398,12 +1641,22 @@ interface DynamicFlipPageColumnProps {
   reloadNonce: number;
   isOnline: boolean;
   activeAyahKey: string | null;
+  activeWordKey: string | null;
+  searchMatchedWordKeys?: Set<string>;
+  recitedWordKeys?: Set<string>;
+  currentRecitedWordKey?: string | null;
+  onTapWordDuringRecitation?: (wordTokenKey: string) => void;
   testMode: MemorizationTestMode;
   revealedAyahs: Set<string>;
   getMemorizedSetForPage: (pageNum: number) => Set<string>;
   getFluentSetForPage: (pageNum: number) => Set<string>;
   onRetry: () => void;
   onToggleRevealAyah: (ayahKey: string) => void;
+  onTapAyahMarker: (
+    pageNumber: number,
+    surahId: number,
+    ayahNumber: number
+  ) => void;
   onLongPressAyahMarker: (
     pageNumber: number,
     surahId: number,
@@ -1411,6 +1664,7 @@ interface DynamicFlipPageColumnProps {
     anchorX: number,
     anchorY: number
   ) => void;
+  onLongPressWord: (target: MushafWordLongPressTarget) => void;
 }
 
 const DynamicFlipPageColumn: React.FC<DynamicFlipPageColumnProps> = React.memo(
@@ -1422,13 +1676,20 @@ const DynamicFlipPageColumn: React.FC<DynamicFlipPageColumnProps> = React.memo(
     reloadNonce,
     isOnline,
     activeAyahKey,
+    activeWordKey,
+    searchMatchedWordKeys,
+    recitedWordKeys,
+    currentRecitedWordKey,
+    onTapWordDuringRecitation,
     testMode,
     revealedAyahs,
     getMemorizedSetForPage,
     getFluentSetForPage,
     onRetry,
     onToggleRevealAyah,
+    onTapAyahMarker,
     onLongPressAyahMarker,
+    onLongPressWord,
   }) => {
     const loaded = useMushafPageLoader(pageNum, reloadNonce, isOnline);
     const memorizedAyahSet = useMemo(
@@ -1448,6 +1709,11 @@ const DynamicFlipPageColumn: React.FC<DynamicFlipPageColumnProps> = React.memo(
         bookSpread={bookSpread}
         loaded={loaded}
         activeAyahKey={activeAyahKey}
+        activeWordKey={activeWordKey}
+        searchMatchedWordKeys={searchMatchedWordKeys}
+        recitedWordKeys={recitedWordKeys}
+        currentRecitedWordKey={currentRecitedWordKey}
+        onTapWordDuringRecitation={onTapWordDuringRecitation}
         testMode={testMode}
         revealedAyahs={revealedAyahs}
         memorizedAyahSet={memorizedAyahSet}
@@ -1456,7 +1722,9 @@ const DynamicFlipPageColumn: React.FC<DynamicFlipPageColumnProps> = React.memo(
         dragOffsetX={0}
         onRetry={onRetry}
         onToggleRevealAyah={onToggleRevealAyah}
+        onTapAyahMarker={onTapAyahMarker}
         onLongPressAyahMarker={onLongPressAyahMarker}
+        onLongPressWord={onLongPressWord}
       />
     );
   }
@@ -1703,15 +1971,48 @@ export const LiquidGlassMushafReader: React.FC<
     }
   }, [isChromeVisible]);
 
-  // Long-press ayah menu & In-page 4-Kitab Tafsir drawer state
+  // Long-press ayah menu, word meaning popover, search-highlighted ayah, & In-page Tafsir drawer state
   const [longPressTarget, setLongPressTarget] =
     useState<AyahLongPressTarget | null>(null);
+  const [wordMeaningTarget, setWordMeaningTarget] =
+    useState<MushafWordLongPressTarget | null>(null);
+  const [searchHighlightedAyah, setSearchHighlightedAyah] = useState<{
+    pageNumber: number;
+    surahId: number;
+    ayahNumber: number;
+    query: string;
+  } | null>(null);
   const lastLongPressTsRef = useRef(0);
   const [tafsirTargetAyah, setTafsirTargetAyah] = useState<{
     pageNumber: number;
     surahId: number;
     ayahNumber: number;
   } | null>(null);
+
+  // Voice Recitation Word-by-Word Tracker State (Web Speech API `ar-SA`)
+  const [isRecitationListening, setIsRecitationListening] = useState(false);
+  const [recitedWordKeys, setRecitedWordKeys] = useState<Set<string>>(
+    () => new Set()
+  );
+  const [currentRecitedWordKey, setCurrentRecitedWordKey] = useState<
+    string | null
+  >(null);
+  const [recitationError, setRecitationError] = useState<string | null>(null);
+  const speechRecognitionRef = useRef<WebSpeechRecognitionInstance | null>(
+    null
+  );
+  const shouldKeepListeningRef = useRef(false);
+  const committedAlignmentRef = useRef<RecitationAlignmentState>({
+    cursorIndex: -1,
+    recitedWordKeys: new Set(),
+    currentWordKey: null,
+    lastRevealedAyahKeys: new Set(),
+    completedPageNumber: null,
+  });
+  const segmentBaseAlignmentRef = useRef<
+    Map<number, RecitationAlignmentState>
+  >(new Map());
+  const cumulativeRecitedKeysRef = useRef<Set<string>>(new Set());
 
   // Interactive physical book page-flip state & animation controller
   const [isDraggingPage, setIsDraggingPage] = useState(false);
@@ -2021,12 +2322,181 @@ export const LiquidGlassMushafReader: React.FC<
   const playingAyah = audioSnap.currentTrack;
   const audioStatus = audioSnap.status;
 
-  // Reset only page-local transient overlays on page turn — NEVER stop audio!
+  // Ordered list of all Arabic words on the currently displayed Mushaf page(s) for real-time voice tracking
+  const visiblePageWords = useMemo<MushafPageWordItem[]>(() => {
+    const pagesData =
+      isSpreadMode && leftLoaded.data
+        ? [rightLoaded.data, leftLoaded.data]
+        : [rightLoaded.data];
+    const items: MushafPageWordItem[] = [];
+    for (const pData of pagesData) {
+      if (!pData) continue;
+      for (const slot of pData.lines) {
+        if (slot.kind !== 'text') continue;
+        for (const w of slot.words) {
+          if (w.charType === 'end') continue;
+          const clean = cleanUthmanicText(w.textUthmani || '');
+          const norm = normalizeArabicSearch(clean);
+          if (!norm) continue;
+          items.push({
+            pageNumber: pData.pageNumber,
+            surahId: w.surahId,
+            ayahNumber: w.ayahNumber,
+            wordPosition: w.wordPosition,
+            tokenKey: `${w.surahId}:${w.ayahNumber}:${w.wordPosition}`,
+            ayahKey: `${w.surahId}:${w.ayahNumber}`,
+            textUthmani: w.textUthmani,
+            norm,
+            skeleton: toArabicSkeleton(norm),
+            phonetic: toArabicRecitationPhonetic(w.textUthmani || ''),
+          });
+        }
+      }
+    }
+    return items;
+  }, [isSpreadMode, leftLoaded.data, rightLoaded.data]);
+
+  const visiblePageWordsRef = useRef<MushafPageWordItem[]>(visiblePageWords);
+  useEffect(() => {
+    visiblePageWordsRef.current = visiblePageWords;
+  }, [visiblePageWords]);
+
+  const resetRecitationPageProgress = useCallback(() => {
+    const emptyState: RecitationAlignmentState = {
+      cursorIndex: -1,
+      recitedWordKeys: new Set(),
+      currentWordKey: null,
+      lastRevealedAyahKeys: new Set(),
+      completedPageNumber: null,
+    };
+    committedAlignmentRef.current = emptyState;
+    segmentBaseAlignmentRef.current.clear();
+    cumulativeRecitedKeysRef.current = new Set();
+    setRecitedWordKeys(new Set());
+    setCurrentRecitedWordKey(null);
+  }, []);
+
+  // Reset only page-local transient overlays on page turn — NEVER stop audio or active mic!
   useEffect(() => {
     setLongPressTarget(null);
+    setWordMeaningTarget(null);
     setTafsirTargetAyah(null);
     setRevealedAyahs(new Set());
-  }, [displayAnchor]);
+    resetRecitationPageProgress();
+    setSearchHighlightedAyah((prev) => {
+      if (!prev) return null;
+      if (
+        prev.pageNumber === pageNumber ||
+        prev.pageNumber === rightPageNum ||
+        prev.pageNumber === leftPageNum
+      ) {
+        return prev;
+      }
+      return null;
+    });
+  }, [
+    displayAnchor,
+    leftPageNum,
+    pageNumber,
+    resetRecitationPageProgress,
+    rightPageNum,
+  ]);
+
+  // Verify searched ayah exists on the loaded Mushaf page (or auto-adjust if a boundary verse sits on an adjacent page)
+  useEffect(() => {
+    if (!searchHighlightedAyah) return;
+    const { pageNumber: targetP, surahId, ayahNumber } = searchHighlightedAyah;
+
+    const loadedTarget =
+      rightLoaded.data?.pageNumber === targetP
+        ? rightLoaded.data
+        : leftLoaded.data?.pageNumber === targetP
+          ? leftLoaded.data
+          : null;
+
+    if (!loadedTarget) return;
+
+    const pageHasAyah = (pData: QcfMushafPageData): boolean => {
+      for (const slot of pData.lines) {
+        if (slot.kind !== 'text') continue;
+        for (const w of slot.words) {
+          if (w.surahId === surahId && w.ayahNumber === ayahNumber) {
+            return true;
+          }
+        }
+      }
+      return false;
+    };
+
+    if (pageHasAyah(loadedTarget)) return;
+
+    let cancelled = false;
+    const candidates = [targetP + 1, targetP - 1].filter(
+      (p) => p >= 1 && p <= 604
+    );
+
+    void (async () => {
+      for (const candidatePage of candidates) {
+        try {
+          const adjData = await fetchMushafPage(candidatePage);
+          if (cancelled) return;
+          if (pageHasAyah(adjData)) {
+            setSearchHighlightedAyah((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    pageNumber: candidatePage,
+                  }
+                : null
+            );
+            setQuickPageInput(String(candidatePage));
+            onSelectPage(candidatePage);
+            return;
+          }
+        } catch {
+          // Ignore network errors on neighbor check
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    searchHighlightedAyah,
+    rightLoaded.data,
+    leftLoaded.data,
+    onSelectPage,
+  ]);
+
+  // Enrich local ayah search index with full verse texts whenever a Mushaf page loads
+  useEffect(() => {
+    const pagesData = [rightLoaded.data, leftLoaded.data];
+    for (const pData of pagesData) {
+      if (!pData) continue;
+      const byVerse = new Map<string, { s: number; a: number; words: string[] }>();
+      for (const slot of pData.lines) {
+        if (slot.kind !== 'text') continue;
+        for (const w of slot.words) {
+          if (w.charType === 'end' || !w.textUthmani) continue;
+          const k = `${w.surahId}:${w.ayahNumber}`;
+          const existing = byVerse.get(k);
+          if (existing) {
+            existing.words.push(w.textUthmani);
+          } else {
+            byVerse.set(k, {
+              s: w.surahId,
+              a: w.ayahNumber,
+              words: [w.textUthmani],
+            });
+          }
+        }
+      }
+      for (const item of byVerse.values()) {
+        enrichAyahSearchIndexText(item.s, item.a, item.words.join(' '));
+      }
+    }
+  }, [rightLoaded.data, leftLoaded.data]);
 
   const handleTogglePlayPauseAudio = useCallback(() => {
     murottalAudioEngine.togglePlayPause(visibleAyahPlaylist[0]);
@@ -2069,6 +2539,216 @@ export const LiquidGlassMushafReader: React.FC<
     []
   );
 
+  const stopVoiceRecitation = useCallback(() => {
+    shouldKeepListeningRef.current = false;
+    setIsRecitationListening(false);
+    const rec = speechRecognitionRef.current;
+    speechRecognitionRef.current = null;
+    if (rec) {
+      rec.onresult = null;
+      rec.onerror = null;
+      rec.onend = null;
+      try {
+        rec.stop();
+      } catch {
+        // Ignore stop errors
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      stopVoiceRecitation();
+    };
+  }, [stopVoiceRecitation]);
+
+  const startVoiceRecitation = useCallback(() => {
+    setRecitationError(null);
+    const SpeechRecognitionCtor = getWebSpeechRecognitionConstructor();
+    if (!SpeechRecognitionCtor) {
+      setRecitationError(
+        'Browser ini belum mendukung pengenalan suara (gunakan Chrome, Edge, atau Safari).'
+      );
+      return;
+    }
+
+    // Pause murottal audio if playing so microphone only listens to the user's voice
+    if (murottalAudioEngine.getSnapshot().status === 'playing') {
+      murottalAudioEngine.togglePlayPause();
+    }
+
+    stopVoiceRecitation();
+    segmentBaseAlignmentRef.current.clear();
+
+    try {
+      const recognition = new SpeechRecognitionCtor();
+      recognition.lang = 'ar-SA';
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 3;
+
+      recognition.onstart = () => {
+        setIsRecitationListening(true);
+        setRecitationError(null);
+      };
+
+      recognition.onresult = (event: WebSpeechRecognitionEvent) => {
+        const pageWords = visiblePageWordsRef.current;
+        if (pageWords.length === 0) return;
+
+        let workingState = committedAlignmentRef.current;
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const result = event.results[i];
+          if (!result || result.length === 0) continue;
+
+          // Retrieve or snapshot the alignment state at the start of segment `i`
+          let baseForSegment = segmentBaseAlignmentRef.current.get(i);
+          if (!baseForSegment) {
+            baseForSegment = {
+              cursorIndex: workingState.cursorIndex,
+              recitedWordKeys: new Set(workingState.recitedWordKeys),
+              currentWordKey: workingState.currentWordKey,
+              lastRevealedAyahKeys: new Set(workingState.lastRevealedAyahKeys),
+              completedPageNumber: null,
+            };
+            segmentBaseAlignmentRef.current.set(i, baseForSegment);
+          }
+
+          // Pick the best alternative transcript that advances the alignment furthest
+          let bestNextState: RecitationAlignmentState | null = null;
+          const altCount = Math.min(result.length, 3);
+          for (let a = 0; a < altCount; a++) {
+            const transcript = result[a]?.transcript ?? '';
+            const tokens = transcript.trim().split(/\s+/).filter(Boolean);
+            if (tokens.length === 0) continue;
+            const candidate = advanceRecitationAlignment(
+              pageWords,
+              baseForSegment,
+              tokens
+            );
+            if (
+              !bestNextState ||
+              candidate.recitedWordKeys.size >
+                bestNextState.recitedWordKeys.size ||
+              candidate.cursorIndex > bestNextState.cursorIndex
+            ) {
+              bestNextState = candidate;
+            }
+          }
+
+          if (!bestNextState) continue;
+
+          // Accumulate all recited word keys so already-lit words stay permanently glowing
+          for (const k of bestNextState.recitedWordKeys) {
+            cumulativeRecitedKeysRef.current.add(k);
+          }
+
+          workingState = {
+            cursorIndex: Math.max(
+              baseForSegment.cursorIndex,
+              bestNextState.cursorIndex
+            ),
+            recitedWordKeys: new Set(cumulativeRecitedKeysRef.current),
+            currentWordKey:
+              bestNextState.currentWordKey ?? workingState.currentWordKey,
+            lastRevealedAyahKeys: bestNextState.lastRevealedAyahKeys,
+            completedPageNumber: bestNextState.completedPageNumber,
+          };
+
+          if (result.isFinal) {
+            committedAlignmentRef.current = workingState;
+            segmentBaseAlignmentRef.current.set(i + 1, workingState);
+          }
+        }
+
+        // Also keep committedAlignmentRef synced on forward movement so long single-breath recitations lock in
+        if (
+          workingState.cursorIndex > committedAlignmentRef.current.cursorIndex
+        ) {
+          committedAlignmentRef.current = workingState;
+        }
+
+        setRecitedWordKeys(new Set(cumulativeRecitedKeysRef.current));
+        setCurrentRecitedWordKey(workingState.currentWordKey);
+      };
+
+      recognition.onerror = (event: WebSpeechRecognitionErrorEvent) => {
+        if (event.error === 'no-speech' || event.error === 'aborted') {
+          return;
+        }
+        if (
+          event.error === 'not-allowed' ||
+          event.error === 'service-not-allowed'
+        ) {
+          shouldKeepListeningRef.current = false;
+          setIsRecitationListening(false);
+          setRecitationError(
+            'Izin mikrofon ditolak. Izinkan akses mikrofon di browser untuk menggunakan fitur bacaan.'
+          );
+          return;
+        }
+      };
+
+      recognition.onend = () => {
+        if (shouldKeepListeningRef.current) {
+          // Commit latest progress before restarting continuous session
+          segmentBaseAlignmentRef.current.clear();
+          try {
+            recognition.start();
+            return;
+          } catch {
+            // Fall through if restart fails
+          }
+        }
+        setIsRecitationListening(false);
+      };
+
+      speechRecognitionRef.current = recognition;
+      shouldKeepListeningRef.current = true;
+      setIsRecitationListening(true);
+      recognition.start();
+    } catch {
+      shouldKeepListeningRef.current = false;
+      setIsRecitationListening(false);
+      setRecitationError('Gagal mengaktifkan mikrofon.');
+    }
+  }, [stopVoiceRecitation]);
+
+  const handleToggleVoiceRecitation = useCallback(() => {
+    setIsPageJumpPopoverOpen(false);
+    setIsTestModePopoverOpen(false);
+    if (isRecitationListening) {
+      stopVoiceRecitation();
+    } else {
+      startVoiceRecitation();
+    }
+  }, [isRecitationListening, startVoiceRecitation, stopVoiceRecitation]);
+
+  // Allow user to tap any word on the Mushaf while Mic is active to set the recitation starting point
+  const handleTapWordDuringRecitation = useCallback(
+    (wordTokenKey: string) => {
+      if (!isRecitationListening) return;
+      const pageWords = visiblePageWordsRef.current;
+      const idx = pageWords.findIndex((w) => w.tokenKey === wordTokenKey);
+      if (idx < 0) return;
+
+      cumulativeRecitedKeysRef.current.add(wordTokenKey);
+      const nextState: RecitationAlignmentState = {
+        cursorIndex: idx,
+        recitedWordKeys: new Set(cumulativeRecitedKeysRef.current),
+        currentWordKey: wordTokenKey,
+        lastRevealedAyahKeys: new Set([pageWords[idx].ayahKey]),
+        completedPageNumber: null,
+      };
+      committedAlignmentRef.current = nextState;
+      segmentBaseAlignmentRef.current.clear();
+      setRecitedWordKeys(new Set(cumulativeRecitedKeysRef.current));
+      setCurrentRecitedWordKey(wordTokenKey);
+    },
+    [isRecitationListening]
+  );
+
   const handleOpenOrToggleTilawahBar = useCallback(() => {
     setIsPageJumpPopoverOpen(false);
     setIsTestModePopoverOpen(false);
@@ -2083,6 +2763,23 @@ export const LiquidGlassMushafReader: React.FC<
     }
   }, [visibleAyahPlaylist, rightPageNum]);
 
+  const handleTapAyahMarker = useCallback(
+    (targetPageNum: number, surahId: number, ayahNumber: number) => {
+      if (Date.now() - lastSwipeTsRef.current < 320) return;
+      if (Date.now() - lastLongPressTsRef.current < 450) return;
+      setIsPageJumpPopoverOpen(false);
+      setIsTestModePopoverOpen(false);
+      setLongPressTarget(null);
+      setWordMeaningTarget(null);
+      setTafsirTargetAyah({
+        pageNumber: targetPageNum,
+        surahId,
+        ayahNumber,
+      });
+    },
+    []
+  );
+
   const handleLongPressAyahMarker = useCallback(
     (
       targetPageNum: number,
@@ -2094,6 +2791,7 @@ export const LiquidGlassMushafReader: React.FC<
       lastLongPressTsRef.current = Date.now();
       setIsPageJumpPopoverOpen(false);
       setIsTestModePopoverOpen(false);
+      setWordMeaningTarget(null);
       setLongPressTarget({
         pageNumber: targetPageNum,
         surahId,
@@ -2101,6 +2799,17 @@ export const LiquidGlassMushafReader: React.FC<
         anchorX,
         anchorY,
       });
+    },
+    []
+  );
+
+  const handleLongPressWord = useCallback(
+    (target: MushafWordLongPressTarget) => {
+      lastLongPressTsRef.current = Date.now();
+      setIsPageJumpPopoverOpen(false);
+      setIsTestModePopoverOpen(false);
+      setLongPressTarget(null);
+      setWordMeaningTarget(target);
     },
     []
   );
@@ -2166,6 +2875,10 @@ export const LiquidGlassMushafReader: React.FC<
         return;
       }
       if (e.key === 'Escape') {
+        if (wordMeaningTarget) {
+          setWordMeaningTarget(null);
+          return;
+        }
         if (longPressTarget) {
           setLongPressTarget(null);
           return;
@@ -2191,7 +2904,8 @@ export const LiquidGlassMushafReader: React.FC<
         isQuickJumpOpen ||
         isPageJumpPopoverOpen ||
         isTestModePopoverOpen ||
-        longPressTarget
+        longPressTarget ||
+        wordMeaningTarget
       ) {
         return;
       }
@@ -2211,6 +2925,7 @@ export const LiquidGlassMushafReader: React.FC<
     isTestModePopoverOpen,
     isChromeVisible,
     longPressTarget,
+    wordMeaningTarget,
     goNextPage,
     goPrevPage,
     setIsQuickJumpOpen,
@@ -2546,20 +3261,27 @@ export const LiquidGlassMushafReader: React.FC<
     };
   }, [cancelHorizontalGesture, finishHorizontalGesture]);
 
-  // Single tap/click anywhere on the Mushaf page (including text & ayah numbers) toggles ALL chrome
+  // Single tap/click on non-interactive Mushaf surface toggles ALL chrome
   const handleMushafSurfaceClick = useCallback(
     (e: React.MouseEvent<HTMLElement>) => {
       if (Date.now() - lastSwipeTsRef.current < 320) return;
       if (Date.now() - lastLongPressTsRef.current < 450) return;
-      if (longPressTarget) return;
+      if (longPressTarget || wordMeaningTarget) return;
 
       const targetEl = e.target as HTMLElement | null;
-      // Ignore real interactive buttons (e.g. Retry error button), but allow ayah end markers (role="button") to toggle chrome!
-      if (targetEl?.closest('button, a, input')) return;
+      if (targetEl?.closest('button, a, input, [role="button"]')) return;
 
+      if (searchHighlightedAyah) {
+        setSearchHighlightedAyah(null);
+      }
       setIsChromeVisible((prev) => !prev);
     },
-    [longPressTarget, setIsChromeVisible]
+    [
+      longPressTarget,
+      wordMeaningTarget,
+      searchHighlightedAyah,
+      setIsChromeVisible,
+    ]
   );
 
   const commitSliderPage = useCallback(
@@ -2571,6 +3293,50 @@ export const LiquidGlassMushafReader: React.FC<
       }
     },
     [goToPage, pageNumber]
+  );
+
+  const handlePreloadSearchPages = useCallback(
+    (pageNumbers: number[]) => {
+      for (const p of pageNumbers) {
+        const clamped = Math.max(1, Math.min(604, p));
+        preloadSpreadAnchor(clamped);
+      }
+    },
+    [preloadSpreadAnchor]
+  );
+
+  const handleSelectAyahSearchMatch = useCallback(
+    (match: AyahSearchMatch) => {
+      const targetPage = Math.max(1, Math.min(604, match.pageNumber));
+      preloadSpreadAnchor(targetPage);
+      setSearchHighlightedAyah({
+        pageNumber: targetPage,
+        surahId: match.surahId,
+        ayahNumber: match.ayahNumber,
+        query: match.searchQuery ?? '',
+      });
+      setQuickPageInput(String(targetPage));
+      setIsPageJumpPopoverOpen(false);
+      setIsTestModePopoverOpen(false);
+      setIsChromeVisible(false);
+
+      if (isQuickJumpOpen) {
+        selectPageFromQuickJump(targetPage);
+      } else {
+        cancelFlipAnimation();
+        updateFlipState(null);
+        onSelectPage(targetPage);
+      }
+    },
+    [
+      cancelFlipAnimation,
+      isQuickJumpOpen,
+      onSelectPage,
+      preloadSpreadAnchor,
+      selectPageFromQuickJump,
+      setIsChromeVisible,
+      updateFlipState,
+    ]
   );
 
   /* ==========================================================================
@@ -2640,7 +3406,62 @@ export const LiquidGlassMushafReader: React.FC<
       ? `${playingAyah.surahId}:${playingAyah.ayahNumber}`
       : longPressTarget
         ? `${longPressTarget.surahId}:${longPressTarget.ayahNumber}`
-        : null;
+        : tafsirTargetAyah
+          ? `${tafsirTargetAyah.surahId}:${tafsirTargetAyah.ayahNumber}`
+          : null;
+
+  const activeWordKey = wordMeaningTarget
+    ? `${wordMeaningTarget.surahId}:${wordMeaningTarget.ayahNumber}:${wordMeaningTarget.wordPosition}`
+    : null;
+
+  // Compute ONLY the searched word(s) within the selected ayah to receive the background glow
+  const searchMatchedWordKeys = useMemo<Set<string>>(() => {
+    const keys = new Set<string>();
+    if (!searchHighlightedAyah) return keys;
+    const {
+      pageNumber: targetP,
+      surahId,
+      ayahNumber,
+      query,
+    } = searchHighlightedAyah;
+
+    const pageData =
+      (rightLoaded.data?.pageNumber === targetP ? rightLoaded.data : null) ??
+      (leftLoaded.data?.pageNumber === targetP ? leftLoaded.data : null) ??
+      pageCache.get(targetP) ??
+      null;
+
+    if (!pageData) return keys;
+
+    const ayahWords: { wordPosition: number; textUthmani: string }[] = [];
+    for (const slot of pageData.lines) {
+      if (slot.kind !== 'text') continue;
+      for (const w of slot.words) {
+        if (
+          w.charType !== 'end' &&
+          w.surahId === surahId &&
+          w.ayahNumber === ayahNumber
+        ) {
+          ayahWords.push({
+            wordPosition: w.wordPosition,
+            textUthmani: w.textUthmani,
+          });
+        }
+      }
+    }
+
+    if (ayahWords.length === 0) return keys;
+    ayahWords.sort((a, b) => a.wordPosition - b.wordPosition);
+
+    const matchedPositions = resolveSearchedWordPositionsInAyah(
+      ayahWords,
+      query
+    );
+    for (const pos of matchedPositions) {
+      keys.add(`${surahId}:${ayahNumber}:${pos}`);
+    }
+    return keys;
+  }, [searchHighlightedAyah, rightLoaded.data, leftLoaded.data]);
 
   const filteredSurahs = useMemo(() => {
     const q = normalizeSearchText(quickSurahFilter);
@@ -2690,6 +3511,13 @@ export const LiquidGlassMushafReader: React.FC<
             bookSpread={isTabletLandscape}
             loaded={rightLoaded}
             activeAyahKey={activeAyahKey}
+            activeWordKey={activeWordKey}
+            searchMatchedWordKeys={searchMatchedWordKeys}
+            recitedWordKeys={recitedWordKeys}
+            currentRecitedWordKey={currentRecitedWordKey}
+            onTapWordDuringRecitation={
+              isRecitationListening ? handleTapWordDuringRecitation : undefined
+            }
             testMode={testMode}
             revealedAyahs={revealedAyahs}
             memorizedAyahSet={rightMemorizedSet}
@@ -2698,7 +3526,9 @@ export const LiquidGlassMushafReader: React.FC<
             dragOffsetX={0}
             onRetry={handleRetryPageLoad}
             onToggleRevealAyah={handleToggleRevealAyah}
+            onTapAyahMarker={handleTapAyahMarker}
             onLongPressAyahMarker={handleLongPressAyahMarker}
+            onLongPressWord={handleLongPressWord}
           />
         );
       }
@@ -2712,6 +3542,13 @@ export const LiquidGlassMushafReader: React.FC<
             bookSpread={isTabletLandscape}
             loaded={leftLoaded}
             activeAyahKey={activeAyahKey}
+            activeWordKey={activeWordKey}
+            searchMatchedWordKeys={searchMatchedWordKeys}
+            recitedWordKeys={recitedWordKeys}
+            currentRecitedWordKey={currentRecitedWordKey}
+            onTapWordDuringRecitation={
+              isRecitationListening ? handleTapWordDuringRecitation : undefined
+            }
             testMode={testMode}
             revealedAyahs={revealedAyahs}
             memorizedAyahSet={leftMemorizedSet}
@@ -2720,7 +3557,9 @@ export const LiquidGlassMushafReader: React.FC<
             dragOffsetX={0}
             onRetry={handleRetryPageLoad}
             onToggleRevealAyah={handleToggleRevealAyah}
+            onTapAyahMarker={handleTapAyahMarker}
             onLongPressAyahMarker={handleLongPressAyahMarker}
+            onLongPressWord={handleLongPressWord}
           />
         );
       }
@@ -2734,36 +3573,53 @@ export const LiquidGlassMushafReader: React.FC<
           reloadNonce={reloadNonce}
           isOnline={isOnline}
           activeAyahKey={activeAyahKey}
+          activeWordKey={activeWordKey}
+          searchMatchedWordKeys={searchMatchedWordKeys}
+          recitedWordKeys={recitedWordKeys}
+          currentRecitedWordKey={currentRecitedWordKey}
+          onTapWordDuringRecitation={
+            isRecitationListening ? handleTapWordDuringRecitation : undefined
+          }
           testMode={testMode}
           revealedAyahs={revealedAyahs}
           getMemorizedSetForPage={getMemorizedSetForPage}
           getFluentSetForPage={getFluentSetForPage}
           onRetry={handleRetryPageLoad}
           onToggleRevealAyah={handleToggleRevealAyah}
+          onTapAyahMarker={handleTapAyahMarker}
           onLongPressAyahMarker={handleLongPressAyahMarker}
+          onLongPressWord={handleLongPressWord}
         />
       );
     },
     [
       activeAyahKey,
+      activeWordKey,
+      currentRecitedWordKey,
       getFluentSetForPage,
       getMemorizedSetForPage,
       handleLongPressAyahMarker,
+      handleLongPressWord,
       handleRetryPageLoad,
+      handleTapAyahMarker,
+      handleTapWordDuringRecitation,
       handleToggleRevealAyah,
       isOnline,
       isPhoneLandscape,
+      isRecitationListening,
       isTabletLandscape,
       leftFluentSet,
       leftLoaded,
       leftMemorizedSet,
       leftPageNum,
+      recitedWordKeys,
       reloadNonce,
       revealedAyahs,
       rightFluentSet,
       rightLoaded,
       rightMemorizedSet,
       rightPageNum,
+      searchMatchedWordKeys,
       testMode,
     ]
   );
@@ -2920,6 +3776,46 @@ export const LiquidGlassMushafReader: React.FC<
                 }`}
               >
                 <Volume2 className="h-4 w-4" />
+              </button>
+
+              {/* Voice Recitation Word-by-Word Mic Trigger (Next to Eye Icon) */}
+              <button
+                type="button"
+                tabIndex={isChromeVisible ? 0 : -1}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleToggleVoiceRecitation();
+                }}
+                aria-pressed={isRecitationListening}
+                aria-label={
+                  isRecitationListening
+                    ? 'Hentikan ikuti bacaan suara'
+                    : 'Mulai ikuti bacaan suara per kata'
+                }
+                title={
+                  isRecitationListening
+                    ? 'Mikrofon aktif mengikuti bacaan (klik untuk berhenti)'
+                    : 'Ikuti bacaan ayat per kata dengan suara'
+                }
+                className={`relative flex h-8 w-8 items-center justify-center rounded-xl border transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E6F2C] ${
+                  isRecitationListening
+                    ? 'bg-[#B45309] border-[#F59E0B] text-[#FAF6EB] shadow-[0_0_12px_rgba(245,158,11,0.55)]'
+                    : recitedWordKeys.size > 0
+                      ? 'bg-[#FEF3C7] border-[#D97706]/50 text-[#92400E]'
+                      : 'bg-white/60 border-white/85 text-[#4A1D24] hover:bg-white/85'
+                }`}
+              >
+                {isRecitationListening ? (
+                  <>
+                    <Mic className="h-4 w-4 animate-pulse" />
+                    <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-300 border border-[#4A1D24]" />
+                    </span>
+                  </>
+                ) : (
+                  <Mic className="h-4 w-4" />
+                )}
               </button>
 
               {/* Mode Uji Hafalan Eye Trigger */}
@@ -3203,6 +4099,12 @@ export const LiquidGlassMushafReader: React.FC<
                     {t.mushafReader.pageJumpSubmit}
                   </button>
                 </form>
+
+                {/* Cari Ayat (Teks Arab / Surat:Ayat) dengan Daftar Kemungkinan Ayat yang Mirip */}
+                <MushafAyahSearchSection
+                  onSelectMatch={handleSelectAyahSearchMatch}
+                  onPreloadPages={handlePreloadSearchPages}
+                />
               </div>
             </>
           )}
@@ -3463,6 +4365,21 @@ export const LiquidGlassMushafReader: React.FC<
       />
 
       {/* ====================================================================
+       * 6B. LONG-PRESS WORD MEANING POPOVER (Anchored near pressed word)
+       * ==================================================================== */}
+      <MushafWordMeaningPopover
+        target={wordMeaningTarget}
+        onOpenTafsir={(pNum, sId, aNum) =>
+          setTafsirTargetAyah({
+            pageNumber: pNum,
+            surahId: sId,
+            ayahNumber: aNum,
+          })
+        }
+        onClose={() => setWordMeaningTarget(null)}
+      />
+
+      {/* ====================================================================
        * 7. QUICK JUMP MODAL (Surat / Juz 1–30 / Halaman 1–604)
        * ==================================================================== */}
       {isQuickJumpOpen &&
@@ -3610,46 +4527,53 @@ export const LiquidGlassMushafReader: React.FC<
                 )}
 
                 {quickJumpTab === 'page' && (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const parsed = Number(quickPageInput.trim());
-                      if (
-                        Number.isInteger(parsed) &&
-                        parsed >= 1 &&
-                        parsed <= 604
-                      ) {
-                        selectPageFromQuickJump(parsed);
-                      }
-                    }}
-                    className="space-y-4 pt-2"
-                  >
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="quick-page-number"
-                        className="block text-xs font-bold text-[#4A1D24]"
-                      >
-                        {t.mushafReader.quickJumpEnterPage}
-                      </label>
-                      <input
-                        id="quick-page-number"
-                        type="number"
-                        min={1}
-                        max={604}
-                        inputMode="numeric"
-                        value={quickPageInput}
-                        onChange={(e) => setQuickPageInput(e.target.value)}
-                        placeholder={t.mushafReader.quickJumpExamplePlaceholder}
-                        className="w-full min-h-[46px] rounded-2xl border border-[#8E6F2C]/35 bg-white/85 px-4 text-base font-bold text-[#2D1418] tabular-nums focus:border-[#4A1D24] focus:outline-none"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className="w-full min-h-[46px] rounded-2xl bg-[#4A1D24] text-sm font-bold text-[#F7F2E7] shadow-sm transition-transform active:scale-[0.98] cursor-pointer"
+                  <div className="space-y-4 pt-2">
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const parsed = Number(quickPageInput.trim());
+                        if (
+                          Number.isInteger(parsed) &&
+                          parsed >= 1 &&
+                          parsed <= 604
+                        ) {
+                          selectPageFromQuickJump(parsed);
+                        }
+                      }}
+                      className="space-y-3"
                     >
-                      {t.mushafReader.quickJumpOpenPage}
-                    </button>
-                  </form>
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor="quick-page-number"
+                          className="block text-xs font-bold text-[#4A1D24]"
+                        >
+                          {t.mushafReader.quickJumpEnterPage}
+                        </label>
+                        <input
+                          id="quick-page-number"
+                          type="number"
+                          min={1}
+                          max={604}
+                          inputMode="numeric"
+                          value={quickPageInput}
+                          onChange={(e) => setQuickPageInput(e.target.value)}
+                          placeholder={t.mushafReader.quickJumpExamplePlaceholder}
+                          className="w-full min-h-[46px] rounded-2xl border border-[#8E6F2C]/35 bg-white/85 px-4 text-base font-bold text-[#2D1418] tabular-nums focus:border-[#4A1D24] focus:outline-none"
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        className="w-full min-h-[46px] rounded-2xl bg-[#4A1D24] text-sm font-bold text-[#F7F2E7] shadow-sm transition-transform active:scale-[0.98] cursor-pointer"
+                      >
+                        {t.mushafReader.quickJumpOpenPage}
+                      </button>
+                    </form>
+
+                    <MushafAyahSearchSection
+                      onSelectMatch={handleSelectAyahSearchMatch}
+                      onPreloadPages={handlePreloadSearchPages}
+                    />
+                  </div>
                 )}
               </div>
             </div>
