@@ -1,7 +1,14 @@
+import type { AppLanguageCode } from '../i18n/types';
+import {
+  getOrFetchOfficialMushafPage,
+  readRawApiPageFromIDB,
+} from './mushafOfflineDb';
 import {
   getOfflineTafsirForAyah,
   OFFLINE_TAFSIR_EDITION_MAP,
+  OFFLINE_TAFSIR_EDITIONS,
   type OfflineTafsirEditionKey,
+  type OfflineTafsirEditionMeta,
   sanitizeRawTafsirToParagraphs,
 } from './offlineMediaDb';
 
@@ -25,6 +32,203 @@ export interface MushafKitabTafsirResult {
   dir: 'ltr' | 'rtl';
   sourceLabel: string;
   isOffline?: boolean;
+}
+
+const DEFAULT_KITAB_BY_LANGUAGE: Record<AppLanguageCode, MushafKitabKey> = {
+  id: 'mukhtasar',
+  en: 'en_mukhtasar',
+  ar: 'ar_mukhtasar',
+  ms: 'ms_basmeih',
+  fr: 'fr_mukhtasar',
+  ff: 'ff_rwwad',
+  th: 'th_mukhtasar',
+  tl: 'tl_mukhtasar',
+  ja: 'ja_mukhtasar',
+  zh: 'zh_mukhtasar',
+};
+
+export function getDefaultKitabForLanguage(
+  language: AppLanguageCode
+): MushafKitabKey {
+  return DEFAULT_KITAB_BY_LANGUAGE[language] ?? 'mukhtasar';
+}
+
+export function getKitabEditionsForLanguage(
+  language: AppLanguageCode
+): OfflineTafsirEditionMeta[] {
+  const defaultKey = getDefaultKitabForLanguage(language);
+  const matching = OFFLINE_TAFSIR_EDITIONS.filter(
+    (edition) => edition.langCode === language
+  );
+  // Put the default edition (e.g. ar_mukhtasar for Arabic, mukhtasar for Indonesian) first
+  return [...matching].sort((a, b) => {
+    if (a.key === defaultKey) return -1;
+    if (b.key === defaultKey) return 1;
+    return 0;
+  });
+}
+
+const arabicTextMemoryCache = new Map<string, string>();
+
+export function getCachedFullAyahArabicText(
+  surah: number,
+  ayah: number
+): string | null {
+  return arabicTextMemoryCache.get(`${surah}:${ayah}`) ?? null;
+}
+
+/**
+ * Resolves the complete, untruncated Uthmani Arabic text of an ayah (offline-first):
+ * 1. In-memory cache
+ * 2. Official Madinah Mushaf page store in IndexedDB (checks pageNumber, pageNumber + 1, pageNumber - 1)
+ * 3. Official Mushaf page fetch / Quran.com API v4 / QuranEnc fallback when online
+ */
+export async function resolveFullAyahArabicText(
+  surah: number,
+  ayah: number,
+  pageNumber?: number,
+  signal?: AbortSignal
+): Promise<string> {
+  const verseKey = `${surah}:${ayah}`;
+  const mem = arabicTextMemoryCache.get(verseKey);
+  if (mem) return mem;
+
+  // 1. Check raw API page records in IndexedDB (each verse object contains all words of the verse)
+  if (pageNumber && pageNumber >= 1 && pageNumber <= 604) {
+    const candidatePages = [
+      pageNumber,
+      ...(pageNumber < 604 ? [pageNumber + 1] : []),
+      ...(pageNumber > 1 ? [pageNumber - 1] : []),
+    ];
+
+    for (const p of candidatePages) {
+      try {
+        const rawPage = await readRawApiPageFromIDB(p);
+        const matchingVerse = rawPage?.response?.verses?.find(
+          (v) =>
+            v.verse_key === verseKey ||
+            (v.verse_number === ayah &&
+              v.verse_key?.startsWith(`${surah}:`))
+        );
+        if (matchingVerse?.words && matchingVerse.words.length > 0) {
+          const sortedWords = [...matchingVerse.words]
+            .filter((w) => w.char_type_name !== 'end' && Boolean(w.text_uthmani))
+            .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+            .map((w) => (w.text_uthmani ?? '').trim())
+            .filter(Boolean);
+          if (sortedWords.length > 0) {
+            const fullText = sortedWords.join(' ');
+            arabicTextMemoryCache.set(verseKey, fullText);
+            return fullText;
+          }
+        }
+      } catch {
+        // Continue to next candidate
+      }
+    }
+
+    // 2. Try building/fetching official Mushaf page (works offline if cached in Cache Storage / IDB)
+    try {
+      const pageData = await getOrFetchOfficialMushafPage(pageNumber, signal);
+      const wordMap = new Map<number, string>();
+      let hasEndToken = false;
+
+      for (const slot of pageData.lines) {
+        if (slot.kind !== 'text') continue;
+        for (const w of slot.words) {
+          if (w.surahId === surah && w.ayahNumber === ayah) {
+            if (w.charType === 'end') {
+              hasEndToken = true;
+            } else if (w.textUthmani) {
+              wordMap.set(w.wordPosition, w.textUthmani.trim());
+            }
+          }
+        }
+      }
+
+      // If the verse spans onto the next page, also collect words from pageNumber + 1
+      if (!hasEndToken && pageNumber < 604) {
+        try {
+          const nextPageData = await getOrFetchOfficialMushafPage(
+            pageNumber + 1,
+            signal
+          );
+          for (const slot of nextPageData.lines) {
+            if (slot.kind !== 'text') continue;
+            for (const w of slot.words) {
+              if (
+                w.surahId === surah &&
+                w.ayahNumber === ayah &&
+                w.charType !== 'end' &&
+                w.textUthmani
+              ) {
+                wordMap.set(w.wordPosition, w.textUthmani.trim());
+              }
+            }
+          }
+        } catch {
+          // Ignore next page error
+        }
+      }
+
+      if (wordMap.size > 0) {
+        const fullText = Array.from(wordMap.entries())
+          .sort((a, b) => a[0] - b[0])
+          .map((entry) => entry[1])
+          .filter(Boolean)
+          .join(' ');
+        if (fullText) {
+          arabicTextMemoryCache.set(verseKey, fullText);
+          return fullText;
+        }
+      }
+    } catch (err) {
+      if ((err as { name?: string })?.name === 'AbortError') throw err;
+    }
+  }
+
+  // 3. Online fallback via Quran.com API v4 or QuranEnc
+  if (typeof navigator === 'undefined' || navigator.onLine) {
+    try {
+      const res = await fetch(
+        `https://api.quran.com/api/v4/quran/verses/uthmani?verse_key=${encodeURIComponent(verseKey)}`,
+        { signal }
+      );
+      if (res.ok) {
+        const json = (await res.json()) as {
+          verses?: Array<{ text_uthmani?: string }>;
+        };
+        const text = json?.verses?.[0]?.text_uthmani?.trim();
+        if (text) {
+          arabicTextMemoryCache.set(verseKey, text);
+          return text;
+        }
+      }
+    } catch (err) {
+      if ((err as { name?: string })?.name === 'AbortError') throw err;
+    }
+
+    try {
+      const res = await fetch(
+        `https://quranenc.com/api/v1/translation/aya/indonesian_mokhtasar/${surah}/${ayah}`,
+        { signal }
+      );
+      if (res.ok) {
+        const json = (await res.json()) as {
+          result?: { arabic_text?: string };
+        };
+        const text = json?.result?.arabic_text?.trim();
+        if (text) {
+          arabicTextMemoryCache.set(verseKey, text);
+          return text;
+        }
+      }
+    } catch (err) {
+      if ((err as { name?: string })?.name === 'AbortError') throw err;
+    }
+  }
+
+  return '';
 }
 
 const INDONESIAN_TAFSIR_EDITION = 'indonesian_mokhtasar';

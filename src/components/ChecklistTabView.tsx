@@ -700,15 +700,20 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
                       return (
                         <li
                           key={`${ayah.s}-${ayah.n}`}
-                          className="flex min-h-[52px] items-center justify-between gap-2.5 py-2 px-3 transition-colors hover:bg-[#FAF6EE]"
+                          onClick={() => onSelectAyahIndex(flatIndex, false)}
+                          className="flex min-h-[52px] items-center justify-between gap-2.5 py-2 px-3 transition-colors hover:bg-[#FAF6EE] cursor-pointer"
                         >
                           {/* Compact Square Checkboxes: Hafal (Maroon) & Lancar (Gold) */}
-                          <div className="flex items-center gap-2 shrink-0">
+                          <div
+                            className="flex items-center gap-2 shrink-0"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             <button
                               type="button"
-                              onClick={() =>
-                                handleToggleAyahMemorized(ayah.s, ayah.n)
-                              }
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleToggleAyahMemorized(ayah.s, ayah.n);
+                              }}
                               aria-pressed={ayahMemorized}
                               aria-label={`${t.detail.ayahLabel(ayah.n)} - ${t.card.memorizedBtn}`}
                               title={t.card.memorizedBtn}
@@ -725,9 +730,10 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
 
                             <button
                               type="button"
-                              onClick={() =>
-                                handleToggleAyahFluent(ayah.s, ayah.n)
-                              }
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleToggleAyahFluent(ayah.s, ayah.n);
+                              }}
                               aria-pressed={ayahFluent}
                               aria-label={`${t.detail.ayahLabel(ayah.n)} - ${t.card.fluentBtn}`}
                               title={t.card.fluentBtn}
@@ -743,19 +749,23 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
                             </button>
                           </div>
 
-                          {/* Verse Number Badge + Single-Line Right-Aligned Arabic Snippet */}
+                          {/* Verse Number Badge + Single-Line Right-Aligned Arabic Snippet (opens full Ayah + Tafsir) */}
                           <button
                             type="button"
-                            onClick={() => onSelectAyahIndex(flatIndex, false)}
-                            className="flex flex-1 min-w-0 items-center justify-between gap-2 text-start cursor-pointer"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onSelectAyahIndex(flatIndex, false);
+                            }}
+                            aria-label={`${t.detail.ayahLabel(ayah.n)} — ${t.ayahDetail.tafsirTitle}`}
+                            className="group flex flex-1 min-w-0 min-h-[44px] items-center justify-between gap-2 rounded-xl px-2 py-1 text-start transition-colors hover:bg-[#F5EBE1]/70 active:scale-[0.99] cursor-pointer"
                           >
-                            <span className="shrink-0 rounded-md bg-[#F5EBE1] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[#8E6F2C] whitespace-nowrap">
+                            <span className="shrink-0 rounded-md bg-[#F5EBE1] group-hover:bg-[#EAE0D0] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[#8E6F2C] whitespace-nowrap transition-colors">
                               {t.detail.ayahLabel(ayah.n)}
                             </span>
 
                             <p
                               dir="rtl"
-                              className="font-arabic flex-1 min-w-0 whitespace-nowrap overflow-hidden text-ellipsis text-right text-[clamp(14px,3.8vw,17px)] leading-[2.1] tracking-normal text-[#2D1A1F]"
+                              className="font-arabic flex-1 min-w-0 whitespace-nowrap overflow-hidden text-ellipsis text-right text-[clamp(14px,3.8vw,17px)] leading-[2.1] tracking-normal text-[#2D1A1F] group-hover:text-[#4A0E17] transition-colors"
                             >
                               {formatTwoWordAyahPreview(ayah.t)}
                             </p>
