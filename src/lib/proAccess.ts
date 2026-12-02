@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 
-/**
- * Konfigurasi Akses Pro & Pembayaran Eksternal (Mudah diatur URL & Kode Aktivasinya)
- *
- * Catatan: Sesuai pengaturan saat ini ("jadikan fitur ini gratis terlebih dahulu"),
- * `FREE_ACCESS_FOR_ALL_DEFAULT` disetel ke `true` sehingga seluruh pengguna dapat
- * mengakses Checklist 30 Juz dan Mode Uji Hafalan secara gratis.
- * Ubah `FREE_ACCESS_FOR_ALL_DEFAULT` menjadi `false` kapan saja untuk mengaktifkan
- * pembatasan Freemium (Checklist Ayat gratis khusus Juz 30, Juz 1–29 & Mode Fokus khusus Pro).
- */
-export const FREE_ACCESS_FOR_ALL_DEFAULT = true;
+export const EXCEPTION_EMAILS = [
+  'annas.arsyi@gmail.com',
+  'ilmaanas1234@gmail.com',
+];
+
+export const TRIAL_DURATION_DAYS = 30;
+const INSTALL_TIME_KEY = 'hafalanku_install_time_v1';
+const PRO_STORAGE_KEY = 'hafalanku_is_pro_v1';
 
 export const PRO_PAYMENT_LINKS = {
   trakteerUrl: 'https://trakteer.id/hafalanku/tip',
@@ -21,9 +19,34 @@ export const VALID_PRO_ACTIVATION_CODES = new Set([
   'PRO2026',
   'MUSHAF-PRO',
   'BERKAH-PRO',
+  'HAFALANKU2026',
 ]);
 
-const PRO_STORAGE_KEY = 'hafalanku_is_pro_v1';
+export function getInstallTime(): number {
+  if (typeof window === 'undefined') return Date.now();
+  try {
+    let t = window.localStorage.getItem(INSTALL_TIME_KEY);
+    if (!t) {
+      t = String(Date.now());
+      window.localStorage.setItem(INSTALL_TIME_KEY, t);
+    }
+    return Number(t);
+  } catch {
+    return Date.now();
+  }
+}
+
+export function getTrialDaysRemaining(): number {
+  const install = getInstallTime();
+  const elapsedDays = Math.floor((Date.now() - install) / (1000 * 60 * 60 * 24));
+  return Math.max(0, TRIAL_DURATION_DAYS - elapsedDays);
+}
+
+export function isExceptionEmail(email?: string | null): boolean {
+  if (!email) return false;
+  const normalized = email.trim().toLowerCase();
+  return EXCEPTION_EMAILS.includes(normalized);
+}
 
 function readStoredProStatus(): boolean {
   if (typeof window === 'undefined') return false;
@@ -58,23 +81,21 @@ export function verifyAndActivateProCode(rawCode: string): boolean {
   return false;
 }
 
-/**
- * Hook status akses Pro.
- * - `isPro`: `true` jika fitur dibuka gratis (`FREE_ACCESS_FOR_ALL_DEFAULT`) atau kode Pro telah diaktifkan.
- * - `hasActivatedCode`: `true` jika pengguna sudah memasukkan kode aktivasi Pro di perangkat ini.
- */
-export function useProAccess() {
+export function useProAccess(userEmail?: string | null) {
   const [hasActivatedCode, setHasActivatedCode] = useState<boolean>(() =>
     readStoredProStatus()
   );
+  const [, setTick] = useState(0);
 
   useEffect(() => {
     const sync = () => setHasActivatedCode(readStoredProStatus());
     window.addEventListener('hafalanku-pro-changed', sync);
     window.addEventListener('storage', sync);
+    const interval = window.setInterval(() => setTick((n) => n + 1), 60 * 1000); // Check trial daily/hourly
     return () => {
       window.removeEventListener('hafalanku-pro-changed', sync);
       window.removeEventListener('storage', sync);
+      window.clearInterval(interval);
     };
   }, []);
 
@@ -91,13 +112,40 @@ export function useProAccess() {
     setHasActivatedCode(next);
   }, []);
 
-  const isPro = FREE_ACCESS_FOR_ALL_DEFAULT || hasActivatedCode;
+  const isException = isExceptionEmail(userEmail);
+  const daysRemaining = getTrialDaysRemaining();
+  const isTrialActive = daysRemaining > 0;
+
+  const isPro = isException || hasActivatedCode || isTrialActive;
+
+  const canAccessFeature = useCallback(
+    (feature: 'hide_verses' | 'mutasyabihat' | 'checklist' | 'reminders' | 'qari', context?: { juz?: number; qariId?: string }): boolean => {
+      if (isPro) return true;
+
+      // Juz 30 is always free for reading and checklist
+      if (feature === 'checklist' && context?.juz === 30) return true;
+
+      // Mishary Alafasy is always free
+      if (
+        feature === 'qari' &&
+        (!context?.qariId || context.qariId === 'mishary' || context.qariId === 'ar.alafasy')
+      ) {
+        return true;
+      }
+
+      return false;
+    },
+    [isPro]
+  );
 
   return {
     isPro,
+    isException,
     hasActivatedCode,
-    isFreeForAllMode: FREE_ACCESS_FOR_ALL_DEFAULT,
+    daysRemaining,
+    isTrialActive,
     activateWithCode,
     setProStatusForTesting,
+    canAccessFeature,
   };
 }

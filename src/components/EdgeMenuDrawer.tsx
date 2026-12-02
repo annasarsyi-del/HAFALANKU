@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Cloud,
   Compass,
+  Crown,
   Download,
   Film,
   HardDrive,
@@ -42,6 +43,8 @@ import {
 } from '../lib/mushafOfflineDb';
 import { LanguageSelector } from './LanguageSelector';
 import { OfflineMediaDownloadsSection } from './OfflineMediaDownloadsSection';
+import { useProAccess } from '../lib/proAccess';
+import { ProUpgradeModal } from './ProUpgradeModal';
 
 interface EdgeMenuDrawerProps {
   isOpen: boolean;
@@ -101,6 +104,9 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
   const [isClearingOffline, setIsClearingOffline] = useState(false);
   const [showFailureDetails, setShowFailureDetails] = useState(false);
   const [lockedNoticeVisible, setLockedNoticeVisible] = useState(false);
+
+  const { isPro, isException, hasActivatedCode, daysRemaining, isTrialActive } = useProAccess(user?.email);
+  const [showProModal, setShowProModal] = useState(false);
 
   const accountSectionRef = useRef<HTMLElement | null>(null);
   const mushafSectionRef = useRef<HTMLDivElement | null>(null);
@@ -467,6 +473,45 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
           <div className={showOnboardingCard ? 'opacity-75 transition-opacity' : ''}>
             <LanguageSelector variant="panel" />
           </div>
+
+          {/* Pro Status & Upgrade Card */}
+          <div className="rounded-2xl border border-[#D8CBB8] bg-[#F3ECE0] p-4 shadow-xs space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Crown className="h-4 w-4 text-[#E5C158] shrink-0" />
+                <span className="text-xs font-bold text-[#4A1D24]">
+                  Hafalanku Pro
+                </span>
+              </div>
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                isPro ? 'bg-[#1E5E33] text-white' : 'bg-[#4A1D24] text-[#FAF6EB]'
+              }`}>
+                {isException ? 'PRO' : hasActivatedCode ? 'PRO' : isTrialActive ? `Trial (${daysRemaining}d)` : 'Expired'}
+              </span>
+            </div>
+            <p className="text-[11px] text-[#6B5A4D]">
+              {isException
+                ? 'Akun Pro Permanen (Akses Penuh)'
+                : hasActivatedCode
+                ? 'Kode Pro Aktif'
+                : isTrialActive
+                ? `Masa Uji Coba Tersisa ${daysRemaining} Hari`
+                : 'Masa Trial Berakhir · Juz 30 Tetap Gratis'}
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowProModal(true)}
+              className="w-full min-h-[36px] rounded-xl bg-[#4A1D24] px-3 text-xs font-bold text-[#FAF6EB] hover:bg-[#3A161C] transition-colors cursor-pointer"
+            >
+              {t.proModal.infoAndCodeBtn}
+            </button>
+          </div>
+
+          <ProUpgradeModal
+            isOpen={showProModal}
+            onClose={() => setShowProModal(false)}
+            userEmail={user?.email}
+          />
 
           {/* 1. Account Data & Sign In / Log Out */}
           <section
