@@ -191,31 +191,20 @@ export const ProUpgradeModal: React.FC<ProUpgradeModalProps> = ({
           </div>
         </div>
 
-        {/* External Payment Links: Trakteer & PayPal.Me */}
+        {/* Lynk ID Link */}
         <div className="space-y-2">
           <p className="text-xs font-bold text-[#4A1D24]">
             {t.proModal.supportTitle}
           </p>
-          <div className="grid grid-cols-2 gap-2.5">
-            <a
-              href={PRO_PAYMENT_LINKS.trakteerUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#BE1E2D] px-3 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#A31926] transition-colors whitespace-nowrap"
-            >
-              <span>Trakteer</span>
-              <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-            </a>
-            <a
-              href={PRO_PAYMENT_LINKS.paypalMeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#0070BA] px-3 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#005EA6] transition-colors whitespace-nowrap"
-            >
-              <span>PayPal.Me</span>
-              <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-            </a>
-          </div>
+          <a
+            href="https://lynk.id/annasarsyi/ej4653n3v4vj"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#4A1D24] px-4 py-2.5 text-xs font-bold text-[#FAF6EB] shadow-xs hover:bg-[#3A161C] transition-colors whitespace-nowrap cursor-pointer"
+          >
+            <span>Lynk ID (Dapatkan Kode Pro)</span>
+            <ExternalLink className="h-4 w-4 shrink-0 text-[#E5C158]" />
+          </a>
         </div>
 
         {/* Activation Code Input Form */}
