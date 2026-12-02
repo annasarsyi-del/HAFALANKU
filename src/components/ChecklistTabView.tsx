@@ -104,6 +104,7 @@ function formatTwoWordAyahPreview(rawText: string): string {
 }
 
 interface ChecklistTabViewProps {
+  userEmail?: string | null;
   selectedJuz: number | null;
   activePageNumber: number;
   selectedAyahIndex: number | null;
@@ -130,6 +131,7 @@ interface ChecklistTabViewProps {
 }
 
 export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
+  userEmail,
   selectedJuz,
   activePageNumber,
   selectedAyahIndex,
@@ -152,7 +154,7 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
   onSaveProgress,
 }) => {
   const { t } = useLanguage();
-  const { isPro } = useProAccess();
+  const { canAccessFeature } = useProAccess(userEmail);
   const [proModalContext, setProModalContext] = useState<{
     isOpen: boolean;
     title?: string;
@@ -314,7 +316,8 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
 
   // Coupled page-level & ayah-level toggle handlers (Free for Juz 30, Pro-gated for Juz 1-29 when !isPro)
   const isCurrentJuzLocked =
-    !isPro && currentPage !== null && currentPage.j !== 30;
+    currentPage !== null &&
+    !canAccessFeature('checklist', { juz: currentPage.j });
 
   const openProModalForJuz = (juzNum: number) => {
     setProModalContext({
@@ -484,7 +487,7 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
                       <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full bg-[#4A1D24] text-[#FDFBF7] font-bold text-xs shadow-2xs tabular-nums">
                         {juz.juzNumber}
                       </div>
-                      {!isPro && juz.juzNumber !== 30 && (
+                      {!canAccessFeature('checklist', { juz: juz.juzNumber }) && (
                         <span className="inline-flex items-center gap-0.5 rounded-full bg-[#8E6F2C]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#8E6F2C]">
                           <Lock className="h-2.5 w-2.5" />
                           {t.checklist.proBadge}
@@ -1154,6 +1157,7 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
       <ProUpgradeModal
         isOpen={proModalContext.isOpen}
         contextMessage={proModalContext.title}
+        userEmail={userEmail}
         onClose={() => setProModalContext({ isOpen: false })}
       />
     </div>

@@ -14,8 +14,10 @@ import {
   Compass,
   Crown,
   Download,
+  ExternalLink,
   Film,
   HardDrive,
+  KeyRound,
   Loader2,
   Lock,
   LogIn,
@@ -24,8 +26,6 @@ import {
   PlusSquare,
   Trash2,
   User as UserIcon,
-  Wifi,
-  WifiOff,
   X,
 } from 'lucide-react';
 import type { DailyReminderConfig } from '../hooks/useDailyReminder';
@@ -43,7 +43,7 @@ import {
 } from '../lib/mushafOfflineDb';
 import { LanguageSelector } from './LanguageSelector';
 import { OfflineMediaDownloadsSection } from './OfflineMediaDownloadsSection';
-import { useProAccess } from '../lib/proAccess';
+import { getProPaymentUrl, useProAccess } from '../lib/proAccess';
 import { ProUpgradeModal } from './ProUpgradeModal';
 
 interface EdgeMenuDrawerProps {
@@ -105,8 +105,56 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
   const [showFailureDetails, setShowFailureDetails] = useState(false);
   const [lockedNoticeVisible, setLockedNoticeVisible] = useState(false);
 
-  const { isPro, isException, hasActivatedCode, daysRemaining, isTrialActive } = useProAccess(user?.email);
+  const {
+    isPro,
+    isException,
+    hasActivatedCode,
+    isActivating,
+    daysRemaining,
+    countdown,
+    isTrialActive,
+    activateWithCode,
+    canAccessFeature,
+  } = useProAccess(user?.email);
   const [showProModal, setShowProModal] = useState(false);
+  const [proModalContextMessage, setProModalContextMessage] = useState<
+    string | undefined
+  >(undefined);
+  const [drawerCodeInput, setDrawerCodeInput] = useState('');
+  const [drawerCodeFeedback, setDrawerCodeFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  const openProModal = (contextMessage?: string) => {
+    setProModalContextMessage(contextMessage);
+    setShowProModal(true);
+  };
+
+  const handleDrawerActivateCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isActivating) return;
+    setDrawerCodeFeedback(null);
+    const result = await activateWithCode(drawerCodeInput);
+    if (result.ok) {
+      setDrawerCodeFeedback({
+        type: 'success',
+        text: t.proModal.successMsg,
+      });
+      setDrawerCodeInput('');
+    } else {
+      const errorText =
+        result.reason === 'already_used'
+          ? t.proModal.alreadyUsedMsg
+          : result.reason === 'network_error'
+          ? t.proModal.networkErrorMsg
+          : t.proModal.errorMsg;
+      setDrawerCodeFeedback({
+        type: 'error',
+        text: errorText,
+      });
+    }
+  };
 
   const accountSectionRef = useRef<HTMLElement | null>(null);
   const mushafSectionRef = useRef<HTMLDivElement | null>(null);
@@ -449,67 +497,174 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
         )}
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto px-5 py-5 space-y-6">
-          {/* Connection Status Pill */}
-          <div
-            role="status"
-            className={`flex items-center gap-2 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold ${
-              isOnline
-                ? 'border-[#2D6A4F]/25 bg-[#2D6A4F]/10 text-[#1E5E33]'
-                : 'border-[#4A1D24]/30 bg-[#4A1D24] text-[#FAF6EB]'
-            } ${showOnboardingCard ? 'opacity-70' : ''}`}
-          >
-            {isOnline ? (
-              <Wifi className="h-3.5 w-3.5 shrink-0" />
-            ) : (
-              <WifiOff className="h-3.5 w-3.5 shrink-0 text-[#D8C4A9]" />
-            )}
-            <span>
-              {isOnline ? t.offline.onlineBanner : t.offline.message}
-            </span>
-          </div>
-
+        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
           {/* 0. Synchronized App Language Selector (10 Languages) */}
           <div className={showOnboardingCard ? 'opacity-75 transition-opacity' : ''}>
             <LanguageSelector variant="panel" />
           </div>
 
           {/* Pro Status & Upgrade Card */}
-          <div className="rounded-2xl border border-[#D8CBB8] bg-[#F3ECE0] p-4 shadow-xs space-y-2.5">
+          <div className="rounded-2xl border border-[#D8CBB8] bg-[#F3ECE0] p-3.5 shadow-xs space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Crown className="h-4 w-4 text-[#E5C158] shrink-0" />
                 <span className="text-xs font-bold text-[#4A1D24]">
-                  Hafalanku Pro
+                  {t.proModal.title}
                 </span>
               </div>
-              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
                 isPro ? 'bg-[#1E5E33] text-white' : 'bg-[#4A1D24] text-[#FAF6EB]'
               }`}>
                 {isException ? 'PRO' : hasActivatedCode ? 'PRO' : isTrialActive ? `Trial (${daysRemaining}d)` : 'Expired'}
               </span>
             </div>
-            <p className="text-[11px] text-[#6B5A4D]">
-              {isException
-                ? 'Akun Pro Permanen (Akses Penuh)'
-                : hasActivatedCode
-                ? 'Kode Pro Aktif'
-                : isTrialActive
-                ? `Masa Uji Coba Tersisa ${daysRemaining} Hari`
-                : 'Masa Trial Berakhir · Juz 30 Tetap Gratis'}
-            </p>
-            <button
-              type="button"
-              onClick={() => setShowProModal(true)}
-              className="w-full min-h-[36px] rounded-xl bg-[#4A1D24] px-3 text-xs font-bold text-[#FAF6EB] hover:bg-[#3A161C] transition-colors cursor-pointer"
-            >
-              {t.proModal.infoAndCodeBtn}
-            </button>
+
+            <div>
+              {isException ? (
+                <p className="text-[11px] font-semibold text-[#4A1D24]">
+                  {t.proModal.proStatusPermanent}
+                </p>
+              ) : hasActivatedCode ? (
+                <p className="text-[11px] font-semibold text-[#4A1D24]">
+                  {t.proModal.proStatusActiveCode}
+                </p>
+              ) : isTrialActive ? (
+                <p className="text-[11px] font-bold text-[#1E5E33]">
+                  {t.proModal.trialFreeMonthBanner}
+                </p>
+              ) : (
+                <p className="text-[11px] font-semibold text-[#4A1D24]">
+                  {t.proModal.proStatusExpired}
+                </p>
+              )}
+            </div>
+
+            {!isException && !hasActivatedCode && (
+              <div className="space-y-1.5">
+                {/* 4-Box Live 30-Day Countdown (Days, Hours, Minutes, Seconds) */}
+                <div className="grid grid-cols-4 gap-1.5" dir="ltr">
+                  {[
+                    { value: countdown.days, label: t.proModal.countdownDays },
+                    { value: countdown.hours, label: t.proModal.countdownHours },
+                    { value: countdown.minutes, label: t.proModal.countdownMinutes },
+                    { value: countdown.seconds, label: t.proModal.countdownSeconds },
+                  ].map((unit, idx) => (
+                    <div
+                      key={idx}
+                      className="flex flex-col items-center justify-center rounded-xl border border-[#D8CBB8]/85 bg-[#FAF6EB] px-1.5 py-1.5 shadow-2xs"
+                    >
+                      <span className="font-mono text-sm font-bold text-[#4A1D24] tabular-nums leading-none">
+                        {String(unit.value).padStart(2, '0')}
+                      </span>
+                      <span className="mt-1 text-[9px] font-semibold text-[#6B5A4D] truncate max-w-full">
+                        {unit.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* 30-Day Trial Progress Bar */}
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E3D8C6]">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      isTrialActive ? 'bg-[#1E5E33]' : 'bg-[#8B2635]'
+                    }`}
+                    style={{ width: `${countdown.progressPercent}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {!isException && !hasActivatedCode && (
+              <div className="space-y-2 pt-0.5">
+                {/* 1-Row 2-Column Proportional Action Buttons: Beli Kode Pro & Info Pro */}
+                <div className="grid grid-cols-2 gap-1.5">
+                  <a
+                    href={getProPaymentUrl(language)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex w-full min-h-[36px] items-center justify-center gap-1 rounded-xl bg-[#4A1D24] px-2.5 text-xs font-bold text-[#FAF6EB] hover:bg-[#3A161C] transition-colors cursor-pointer"
+                  >
+                    <span className="truncate">{t.proModal.buyProShortBtn}</span>
+                    <ExternalLink className="h-3 w-3 shrink-0 text-[#E5C158]" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => openProModal(undefined)}
+                    className="inline-flex w-full min-h-[36px] items-center justify-center rounded-xl border border-[#4A1D24]/30 bg-[#FAF6EB] px-2.5 text-xs font-bold text-[#4A1D24] hover:bg-[#EFE7D6] transition-colors cursor-pointer"
+                  >
+                    <span className="truncate">{t.proModal.infoProShortBtn}</span>
+                  </button>
+                </div>
+
+                {/* Compact Inline Activation Code Input + Aktifkan Button */}
+                <form
+                  onSubmit={handleDrawerActivateCode}
+                  className="space-y-1"
+                >
+                  <div className="flex items-center gap-1.5">
+                    <div className="relative flex-1 min-w-0">
+                      <KeyRound className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#8E6F2C]" />
+                      <input
+                        type="text"
+                        value={drawerCodeInput}
+                        disabled={isActivating}
+                        onChange={(e) => {
+                          setDrawerCodeInput(e.target.value);
+                          if (drawerCodeFeedback) setDrawerCodeFeedback(null);
+                        }}
+                        placeholder={t.proModal.codePlaceholder}
+                        className="w-full min-h-[36px] rounded-xl border border-[#D8CBB8] bg-white ps-8 pe-2.5 text-xs font-semibold text-[#241C15] placeholder:text-[#8C7B6E] focus:border-[#4A1D24] focus:outline-none disabled:opacity-60"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={isActivating || !drawerCodeInput.trim()}
+                      className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl bg-[#4A1D24] px-3 text-xs font-bold text-[#FAF6EB] hover:bg-[#3A161C] transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60 disabled:cursor-not-allowed"
+                    >
+                      {isActivating && (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0 text-[#E5C158]" />
+                      )}
+                      <span>
+                        {isActivating
+                          ? t.proModal.activatingBtn
+                          : t.proModal.activateBtn}
+                      </span>
+                    </button>
+                  </div>
+                  {drawerCodeFeedback && (
+                    <p
+                      className={`text-[11px] font-semibold flex items-center gap-1 pt-0.5 ${
+                        drawerCodeFeedback.type === 'success'
+                          ? 'text-[#1E5E33]'
+                          : 'text-[#8B2635]'
+                      }`}
+                    >
+                      {drawerCodeFeedback.type === 'success' && (
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                      )}
+                      <span>{drawerCodeFeedback.text}</span>
+                    </p>
+                  )}
+                </form>
+              </div>
+            )}
+
+            {drawerCodeFeedback && (isException || hasActivatedCode) && (
+              <p className="text-[11px] font-semibold text-[#1E5E33] flex items-center gap-1 pt-0.5">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                <span>{drawerCodeFeedback.text}</span>
+              </p>
+            )}
           </div>
 
           <ProUpgradeModal
             isOpen={showProModal}
-            onClose={() => setShowProModal(false)}
+            contextMessage={proModalContextMessage}
+            onClose={() => {
+              setShowProModal(false);
+              setProModalContextMessage(undefined);
+            }}
             userEmail={user?.email}
           />
 
@@ -583,6 +738,14 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
                     <p className="mt-0.5 text-xs leading-relaxed text-[#5A4A4F]">
                       {t.edgeMenu.guestDesc}
                     </p>
+                    <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#1E5E33]">
+                      <Cloud className="h-3 w-3 shrink-0" />
+                      <span>
+                        {isOnline
+                          ? t.edgeMenu.cloudSynced
+                          : t.offline.localAutoSync}
+                      </span>
+                    </p>
                   </div>
                 </div>
 
@@ -592,7 +755,7 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
                   onClick={async () => {
                     await onSignIn();
                   }}
-                  className="btn-liquid-maroon flex w-full min-h-[44px] items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-bold text-[#FDFBF7] disabled:opacity-50 cursor-pointer"
+                  className="btn-liquid-maroon flex w-full min-h-[40px] items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-bold text-[#FDFBF7] disabled:opacity-50 cursor-pointer"
                 >
                   <LogIn className="h-4 w-4 shrink-0" />
                   <span>
@@ -831,6 +994,8 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
               isOnline={isOnline}
               isDrawerOpen={isOpen}
               forcedTab={forcedMediaTab}
+              userEmail={user?.email}
+              onRequirePro={(msg) => openProModal(msg)}
             />
           </div>
 
@@ -839,14 +1004,28 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
             aria-label={t.edgeMenu.reminderSection}
             className={`space-y-2.5 ${spotlightClass(false)}`}
           >
-            <h3 className="text-xs font-bold text-[#8C6D33]">
-              {t.edgeMenu.reminderSection}
-            </h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-bold text-[#8C6D33]">
+                {t.edgeMenu.reminderSection}
+              </h3>
+              {!canAccessFeature('reminders') && (
+                <span className="inline-flex items-center gap-0.5 rounded-full bg-[#8E6F2C]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#8E6F2C]">
+                  <Lock className="h-2.5 w-2.5" />
+                  {t.checklist.proBadge}
+                </span>
+              )}
+            </div>
 
             <button
               type="button"
               disabled={onboardingLocked}
-              onClick={onOpenReminder}
+              onClick={() => {
+                if (!canAccessFeature('reminders')) {
+                  openProModal(t.proModal.benefit4Title);
+                  return;
+                }
+                onOpenReminder();
+              }}
               className="flex w-full min-h-[56px] items-center justify-between gap-3 rounded-2xl border border-[#CDB89E]/70 bg-white/85 px-4 py-3 text-start shadow-xs transition-colors hover:bg-[#FAF6EE] disabled:pointer-events-none cursor-pointer"
             >
               <div className="flex items-center gap-3 min-w-0">
@@ -865,38 +1044,47 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
                       ? t.edgeMenu.reminderActive(reminderConfig.time)
                       : t.edgeMenu.reminderOff}
                   </p>
-                  <p className="truncate text-xs text-[#6A5A5F]">
-                    {nextScheduleLabel}
-                  </p>
+                  {reminderConfig.enabled && (
+                    <p className="truncate text-xs text-[#6A5A5F]">
+                      {nextScheduleLabel}
+                    </p>
+                  )}
                 </div>
               </div>
 
               <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#4A0E17] shrink-0">
-                <span>{t.edgeMenu.reminderConfigure}</span>
+                <span>
+                  {!canAccessFeature('reminders')
+                    ? t.proModal.unlockBtn
+                    : t.edgeMenu.reminderConfigure}
+                </span>
                 <ChevronRight className="h-4 w-4 rtl:rotate-180" />
               </span>
             </button>
           </section>
 
-          {/* 4. Quick Info & Support */}
+          {/* 4. Quick Info & Support (Compact Grouped Menu Card) */}
           <section
             ref={supportSectionRef}
             aria-label={t.edgeMenu.otherSection}
-            className={`space-y-2.5 ${spotlightClass(false)}`}
+            className={`space-y-2 ${spotlightClass(false)}`}
           >
             <h3 className="text-xs font-bold text-[#8C6D33]">
               {t.edgeMenu.otherSection}
             </h3>
 
-            <div className="space-y-2">
+            <div className="rounded-2xl border border-[#CDB89E]/70 bg-white/85 divide-y divide-[#EAE0D0] shadow-xs overflow-hidden">
               <button
                 type="button"
                 disabled={onboardingLocked && onboardingStep !== 6}
                 onClick={onOpenShowcase}
-                className="btn-liquid-glass flex w-full min-h-[44px] items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-[#4A0E17] disabled:opacity-50 cursor-pointer"
+                className="flex w-full min-h-[42px] items-center justify-between gap-2.5 px-3.5 py-2.5 text-start text-xs font-semibold text-[#4A0E17] hover:bg-[#FAF6EE] transition-colors disabled:opacity-50 cursor-pointer"
               >
-                <Film className="h-4 w-4 shrink-0 text-[#8C6D33]" />
-                <span className="truncate">{t.misc.aboutAppBtn}</span>
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Film className="h-4 w-4 shrink-0 text-[#8C6D33]" />
+                  <span className="truncate">{t.misc.aboutAppBtn}</span>
+                </span>
+                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#8C6D33] rtl:rotate-180" />
               </button>
 
               {onOpenInstallTutorial && (
@@ -904,24 +1092,30 @@ export const EdgeMenuDrawer: React.FC<EdgeMenuDrawerProps> = ({
                   type="button"
                   disabled={onboardingLocked && onboardingStep !== 1}
                   onClick={onOpenInstallTutorial}
-                  className="btn-liquid-glass flex w-full min-h-[44px] items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-[#4A0E17] disabled:opacity-50 cursor-pointer"
+                  className="flex w-full min-h-[42px] items-center justify-between gap-2.5 px-3.5 py-2.5 text-start text-xs font-semibold text-[#4A0E17] hover:bg-[#FAF6EE] transition-colors disabled:opacity-50 cursor-pointer"
                 >
-                  <PlusSquare className="h-4 w-4 shrink-0 text-[#8C6D33]" />
-                  <span className="truncate">{tutorialContent.edgeMenuBtn}</span>
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <PlusSquare className="h-4 w-4 shrink-0 text-[#8C6D33]" />
+                    <span className="truncate">{tutorialContent.edgeMenuBtn}</span>
+                  </span>
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#8C6D33] rtl:rotate-180" />
+                </button>
+              )}
+
+              {!onboardingActive && onStartOnboardingReplay && (
+                <button
+                  type="button"
+                  onClick={onStartOnboardingReplay}
+                  className="flex w-full min-h-[42px] items-center justify-between gap-2.5 px-3.5 py-2.5 text-start text-xs font-semibold text-[#4A0E17] hover:bg-[#FAF6EE] transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Compass className="h-4 w-4 shrink-0 text-[#8C6D33]" />
+                    <span className="truncate">{t.onboarding.replayBtn}</span>
+                  </span>
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#8C6D33] rtl:rotate-180" />
                 </button>
               )}
             </div>
-
-            {!onboardingActive && onStartOnboardingReplay && (
-              <button
-                type="button"
-                onClick={onStartOnboardingReplay}
-                className="btn-liquid-glass flex w-full min-h-[44px] items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-[#4A0E17] cursor-pointer"
-              >
-                <Compass className="h-4 w-4 shrink-0 text-[#8C6D33]" />
-                <span>{t.onboarding.replayBtn}</span>
-              </button>
-            )}
           </section>
         </div>
       </aside>

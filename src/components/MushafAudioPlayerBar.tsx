@@ -5,6 +5,7 @@ import {
   HardDrive,
   Infinity as InfinityIcon,
   Loader2,
+  Lock,
   Pause,
   Play,
   Repeat,
@@ -92,6 +93,8 @@ export interface MushafAudioPlayerBarProps {
   onSelectRangeRepeat: (target: TilawahRangeRepeatTarget) => void;
   onSelectAyahRepeat: (target: TilawahAyahRepeatTarget) => void;
   onClose: () => void;
+  canAccessQari?: (qariId: string) => boolean;
+  onRequirePro?: (contextMessage?: string) => void;
 }
 
 export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
@@ -121,6 +124,8 @@ export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
   onSelectRangeRepeat,
   onSelectAyahRepeat,
   onClose,
+  canAccessQari,
+  onRequirePro,
 }) => {
   const { t } = useLanguage();
   const [isQariOpen, setIsQariOpen] = useState(false);
@@ -227,6 +232,7 @@ export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
           offlineSnap.bytesBySurahKey[`${qari.id}:${activeSurahId}`]
         );
         const isSurahSupported = isSurahAvailableForQari(qari, activeSurahId);
+        const isLocked = canAccessQari ? !canAccessQari(qari.id) : false;
 
         return (
           <button
@@ -236,13 +242,20 @@ export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
             aria-selected={active}
             onClick={(e) => {
               e.stopPropagation();
+              if (isLocked) {
+                setIsQariOpen(false);
+                onRequirePro?.(t.proModal.benefit5Title);
+                return;
+              }
               onSelectQari(qari.id);
               setIsQariOpen(false);
             }}
             className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-start transition-colors cursor-pointer ${
               active
                 ? 'bg-[#4A1D24] text-[#FAF6EB]'
-                : 'text-[#4A1D24] hover:bg-[#EFE7D6]'
+                : isLocked
+                  ? 'text-[#4A1D24]/70 hover:bg-[#EFE7D6]'
+                  : 'text-[#4A1D24] hover:bg-[#EFE7D6]'
             }`}
           >
             <div className="min-w-0 flex-1">
@@ -259,7 +272,13 @@ export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
               </p>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-              {isCurrentSurahOffline && (
+              {isLocked && (
+                <span className="inline-flex items-center gap-0.5 rounded-full bg-[#8E6F2C]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#8E6F2C]">
+                  <Lock className="h-2.5 w-2.5" />
+                  <span>{t.checklist.proBadge}</span>
+                </span>
+              )}
+              {isCurrentSurahOffline && !isLocked && (
                 <span
                   title={t.audioPlayer.offlineSavedTitle}
                   className={`inline-flex items-center gap-0.5 text-[10px] font-semibold ${

@@ -37,11 +37,14 @@ import {
   type OfflineTafsirEditionKey,
   type TafsirOfflineSnapshot,
 } from '../lib/offlineMediaDb';
+import { useProAccess } from '../lib/proAccess';
 
 interface OfflineMediaDownloadsSectionProps {
   isOnline: boolean;
   isDrawerOpen: boolean;
   forcedTab?: 'murottal' | 'tafsir' | null;
+  userEmail?: string | null;
+  onRequirePro?: (contextMessage?: string) => void;
 }
 
 const JUZ_30_SURAHS = Array.from({ length: 37 }, (_, i) => 78 + i);
@@ -49,8 +52,9 @@ const POPULAR_SURAHS = [1, 18, 36, 55, 56, 67];
 
 export const OfflineMediaDownloadsSection: React.FC<
   OfflineMediaDownloadsSectionProps
-> = ({ isOnline, isDrawerOpen, forcedTab = null }) => {
+> = ({ isOnline, isDrawerOpen, forcedTab = null, userEmail, onRequirePro }) => {
   const { t } = useLanguage();
+  const { canAccessFeature } = useProAccess(userEmail);
   const [activeTab, setActiveTab] = useState<'murottal' | 'tafsir'>(
     forcedTab ?? 'murottal'
   );
@@ -66,6 +70,12 @@ export const OfflineMediaDownloadsSection: React.FC<
     () => murottalOfflineManager.getSnapshot()
   );
   const [selectedQariId, setSelectedQariId] = useState<string>(DEFAULT_QARI_ID);
+
+  useEffect(() => {
+    if (!canAccessFeature('qari', { qariId: selectedQariId })) {
+      setSelectedQariId(DEFAULT_QARI_ID);
+    }
+  }, [canAccessFeature, selectedQariId]);
   const [murottalSearch, setMurottalSearch] = useState('');
   const [selectedMurottalSurahs, setSelectedMurottalSurahs] = useState<
     Set<number>
@@ -112,7 +122,6 @@ export const OfflineMediaDownloadsSection: React.FC<
     () => new Set(murottalState.downloadedByQari[activeQari.id] ?? []),
     [murottalState.downloadedByQari, activeQari.id]
   );
-  const qariDownloadedBytes = murottalState.bytesByQari[activeQari.id] ?? 0;
 
   const filteredMurottalSurahs = useMemo(() => {
     const q = normalizeSearchText(murottalSearch);
@@ -278,30 +287,31 @@ export const OfflineMediaDownloadsSection: React.FC<
 
             {/* Grouped Reciter Select */}
             <div className="space-y-1">
-              <label
-                htmlFor="offline-murottal-qari-select"
-                className="block text-[11px] font-bold text-[#4A0E17]"
-              >
-                {t.offlineMedia.selectQariLabel}
-              </label>
               <select
                 id="offline-murottal-qari-select"
                 value={selectedQariId}
                 aria-label={t.offlineMedia.qariSelectAria}
                 onChange={(e) => {
-                  setSelectedQariId(e.target.value);
+                  const nextId = e.target.value;
+                  if (!canAccessFeature('qari', { qariId: nextId })) {
+                    onRequirePro?.(t.proModal.benefit5Title);
+                    return;
+                  }
+                  setSelectedQariId(nextId);
                   setSelectedMurottalSurahs(new Set());
                 }}
-                className="w-full min-h-[38px] rounded-xl border border-[#CDB89E] bg-[#FAF6EE] px-2.5 py-1.5 text-xs font-semibold text-[#2D1A1F] focus:border-[#4A0E17] focus:outline-none"
+                className="w-full min-h-[38px] rounded-xl border border-[#CDB89E] bg-[#FAF6EE] px-2.5 py-1.5 text-xs font-semibold text-[#2D1A1F] focus:border-[#4A0E17] focus:outline-none cursor-pointer"
               >
                 <optgroup label={t.audioPlayer.legendaryGroup}>
                   {LEGENDARY_QARIS.map((q) => {
                     const savedCount =
                       murottalState.downloadedByQari[q.id]?.length ?? 0;
                     const maxCount = getAvailableSurahsForQari(q).length;
+                    const isLocked = !canAccessFeature('qari', { qariId: q.id });
                     return (
                       <option key={q.id} value={q.id}>
                         {q.name} ({savedCount}/{maxCount})
+                        {isLocked ? ` · ${t.checklist.proBadge}` : ''}
                       </option>
                     );
                   })}
@@ -311,23 +321,18 @@ export const OfflineMediaDownloadsSection: React.FC<
                     const savedCount =
                       murottalState.downloadedByQari[q.id]?.length ?? 0;
                     const maxCount = getAvailableSurahsForQari(q).length;
+                    const isLocked = !canAccessFeature('qari', { qariId: q.id });
                     return (
                       <option key={q.id} value={q.id}>
                         {q.name} ({savedCount}/{maxCount})
+                        {isLocked ? ` · ${t.checklist.proBadge}` : ''}
                       </option>
                     );
                   })}
                 </optgroup>
               </select>
-              <div className="flex items-center justify-between text-[11px] text-[#6A5A5F] tabular-nums pt-0.5">
-                <span>
-                  {t.offlineMedia.savedCountOfTotal(
-                    downloadedQariSurahs.size,
-                    availableQariSurahs.length
-                  )}{' '}
-                  ({formatStorageSize(qariDownloadedBytes)})
-                </span>
-                {downloadedQariSurahs.size > 0 && !isMurottalDownloading && (
+              {downloadedQariSurahs.size > 0 && !isMurottalDownloading && (
+                <div className="flex justify-end text-[11px] pt-0.5">
                   <button
                     type="button"
                     onClick={() =>
@@ -337,8 +342,8 @@ export const OfflineMediaDownloadsSection: React.FC<
                   >
                     {t.offlineMedia.clearQariBtn}
                   </button>
-                )}
-              </div>
+                </div>
+              )}
             </div>
 
             {/* Active Murottal Download Progress */}
@@ -395,73 +400,51 @@ export const OfflineMediaDownloadsSection: React.FC<
               </div>
             )}
 
-            {/* Quick Batch Download Actions */}
-            <div className="grid grid-cols-2 gap-1.5">
-              <button
-                type="button"
-                disabled={!isOnline || isMurottalDownloading}
-                onClick={() =>
-                  void murottalOfflineManager.downloadSurahs(
-                    activeQari.id,
-                    POPULAR_SURAHS
-                  )
-                }
-                className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-xl border border-[#CDB89E] bg-[#FAF6EE] px-2.5 py-1.5 text-[11px] font-bold text-[#4A0E17] hover:bg-[#EFE7D6] disabled:opacity-50 cursor-pointer whitespace-nowrap"
-              >
-                <Download className="h-3 w-3 shrink-0" />
-                <span>{t.offlineMedia.selectedSurahsTag}</span>
-              </button>
+            {/* Compact Uniform Download Actions */}
+            <div className="space-y-1.5">
+              {/* Row 1: 2-Column Grid for Juz 30 & Surat Pilihan */}
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  disabled={!isOnline || isMurottalDownloading}
+                  onClick={() =>
+                    void murottalOfflineManager.downloadSurahs(
+                      activeQari.id,
+                      JUZ_30_SURAHS
+                    )
+                  }
+                  className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-xl border border-[#CDB89E] bg-[#FAF6EE] px-2.5 py-1.5 text-[11px] font-bold text-[#4A0E17] hover:bg-[#EFE7D6] disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                >
+                  <Download className="h-3 w-3 shrink-0" />
+                  <span className="truncate">{t.offlineMedia.juz30Tag}</span>
+                </button>
 
-              <button
-                type="button"
-                disabled={!isOnline || isMurottalDownloading}
-                onClick={() =>
-                  void murottalOfflineManager.downloadSurahs(
-                    activeQari.id,
-                    JUZ_30_SURAHS
-                  )
-                }
-                className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-xl border border-[#CDB89E] bg-[#FAF6EE] px-2.5 py-1.5 text-[11px] font-bold text-[#4A0E17] hover:bg-[#EFE7D6] disabled:opacity-50 cursor-pointer whitespace-nowrap"
-              >
-                <Download className="h-3 w-3 shrink-0" />
-                <span>{t.offlineMedia.juz30Tag}</span>
-              </button>
-            </div>
+                <button
+                  type="button"
+                  disabled={!isOnline || isMurottalDownloading}
+                  onClick={() =>
+                    void murottalOfflineManager.downloadSurahs(
+                      activeQari.id,
+                      POPULAR_SURAHS
+                    )
+                  }
+                  className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-xl border border-[#CDB89E] bg-[#FAF6EE] px-2.5 py-1.5 text-[11px] font-bold text-[#4A0E17] hover:bg-[#EFE7D6] disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                >
+                  <Download className="h-3 w-3 shrink-0" />
+                  <span className="truncate">{t.offlineMedia.selectedSurahsTag}</span>
+                </button>
+              </div>
 
-            <button
-              type="button"
-              disabled={
-                !isOnline ||
-                isMurottalDownloading ||
-                downloadedQariSurahs.size >= availableQariSurahs.length
-              }
-              onClick={() =>
-                void murottalOfflineManager.downloadAllForQari(activeQari.id)
-              }
-              className="btn-liquid-maroon flex w-full min-h-[38px] items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold text-[#FDFBF7] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-            >
-              <Download className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">
-                {downloadedQariSurahs.size >= availableQariSurahs.length
-                  ? t.offlineMedia.allQariSurahsSaved(availableQariSurahs.length)
-                  : t.offlineMedia.downloadAllRemaining(
-                      availableQariSurahs.length - downloadedQariSurahs.size
-                    )}
-              </span>
-            </button>
-
-            {/* Expandable Per-Surah Picker & Manager */}
-            <div className="border-t border-[#EAE0D0] pt-2.5 space-y-2">
+              {/* Row 2: Pilih & Kelola Per Surat */}
               <button
                 type="button"
                 onClick={() => setIsMurottalListExpanded((prev) => !prev)}
-                className="flex w-full items-center justify-between text-[11px] font-bold text-[#4A0E17] cursor-pointer"
+                className="flex w-full min-h-[36px] items-center justify-between gap-2 rounded-xl border border-[#CDB89E] bg-[#FAF6EE] px-3 py-1.5 text-[11px] font-bold text-[#4A0E17] hover:bg-[#EFE7D6] transition-colors cursor-pointer"
               >
-                <span>
-                  {t.offlineMedia.managePerSurahBtn} (
-                  {availableQariSurahs.length})
+                <span className="truncate">
+                  {t.offlineMedia.managePerSurahBtn} ({availableQariSurahs.length})
                 </span>
-                <span className="text-[#8C6D33]">
+                <span className="shrink-0 text-[#8C6D33]">
                   {isMurottalListExpanded
                     ? t.offlineMedia.closeListLabel
                     : t.offlineMedia.openListLabel}
@@ -469,7 +452,7 @@ export const OfflineMediaDownloadsSection: React.FC<
               </button>
 
               {isMurottalListExpanded && (
-                <div className="space-y-2">
+                <div className="space-y-2 pt-0.5">
                   <div className="relative">
                     <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8C6D33]" />
                     <input
@@ -581,6 +564,29 @@ export const OfflineMediaDownloadsSection: React.FC<
                   </div>
                 </div>
               )}
+
+              {/* Row 3: Primary Unduh Semua Button */}
+              <button
+                type="button"
+                disabled={
+                  !isOnline ||
+                  isMurottalDownloading ||
+                  downloadedQariSurahs.size >= availableQariSurahs.length
+                }
+                onClick={() =>
+                  void murottalOfflineManager.downloadAllForQari(activeQari.id)
+                }
+                className="btn-liquid-maroon flex w-full min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold text-[#FDFBF7] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">
+                  {downloadedQariSurahs.size >= availableQariSurahs.length
+                    ? t.offlineMedia.allQariSurahsSaved(availableQariSurahs.length)
+                    : t.offlineMedia.downloadAllRemaining(
+                        availableQariSurahs.length - downloadedQariSurahs.size
+                      )}
+                </span>
+              </button>
             </div>
           </div>
         ) : (

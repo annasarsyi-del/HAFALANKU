@@ -772,6 +772,7 @@ export default function App() {
 
             {activeNavTab === 'checklist' ? (
               <ChecklistTabView
+                userEmail={user?.email}
                 selectedJuz={selectedChecklistJuz}
                 activePageNumber={currentActivePage}
                 selectedAyahIndex={checklistAyahIndex}
@@ -848,6 +849,7 @@ export default function App() {
             typeof document !== 'undefined' &&
             createPortal(
               <LiquidGlassMushafReader
+                userEmail={user?.email}
                 pageNumber={activeMushafPage.p}
                 isBookmarked={bookmarkedPages.has(activeMushafPage.p)}
                 bookmarkedPages={bookmarkedPages}
@@ -912,6 +914,7 @@ export default function App() {
 
           <DailyReminderModal
             isOpen={showReminderModal}
+            userEmail={user?.email}
             config={reminderConfig}
             permission={reminderPermission}
             needsIOSHomeScreen={needsIOSHomeScreen}

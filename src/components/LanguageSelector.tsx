@@ -23,50 +23,38 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         aria-label={t.language.sectionTitle}
         data-no-splash-dismiss="true"
         onClick={stopBubble}
-        className={`space-y-2.5 ${className}`}
+        className={`space-y-2 ${className}`}
       >
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs font-bold text-[#8C6D33]">
-            {t.language.sectionTitle}
-          </h3>
-          <span className="rounded-full bg-[#4A0E17]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#4A0E17]">
-            {languageMeta.shortLabel} · {languageMeta.nativeName}
-          </span>
-        </div>
+        <h3 className="text-xs font-bold text-[#8C6D33]">
+          {t.language.sectionTitle}
+        </h3>
 
-        <div className="rounded-2xl border border-[#CDB89E]/70 bg-white/85 p-3.5 shadow-xs space-y-2">
-          <label className="block">
-            <span className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#4A0E17]">
-              <Globe className="h-3.5 w-3.5 text-[#8C6D33] shrink-0" />
-              <span>{t.language.label}</span>
-            </span>
-
-            <div className="relative">
-              <select
-                value={language}
-                onChange={(e) => setLanguage(e.target.value as AppLanguageCode)}
-                onClick={stopBubble}
-                onKeyDown={stopBubble}
-                aria-label={t.language.selectAria}
-                data-no-splash-dismiss="true"
-                className="w-full appearance-none rounded-xl border border-[#CDB89E]/80 bg-[#FAF6EE] px-3.5 py-2.5 pe-9 text-xs font-bold text-[#4A0E17] focus:border-[#4A0E17] focus:outline-none cursor-pointer"
-              >
-                {languages.map((lang) => (
-                  <option key={lang.code} value={lang.code}>
-                    {lang.nativeName} ({lang.shortLabel})
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                aria-hidden="true"
-                className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#4A0E17]/75"
-              />
-            </div>
-          </label>
-
-          <p className="text-[11px] leading-relaxed text-[#5A4A4F]">
-            {t.language.hint}
-          </p>
+        <div className="rounded-2xl border border-[#CDB89E]/70 bg-white/85 p-2.5 shadow-xs">
+          <div className="relative flex items-center">
+            <Globe
+              aria-hidden="true"
+              className="pointer-events-none absolute start-3.5 h-3.5 w-3.5 text-[#8C6D33]"
+            />
+            <select
+              value={language}
+              onChange={(e) => setLanguage(e.target.value as AppLanguageCode)}
+              onClick={stopBubble}
+              onKeyDown={stopBubble}
+              aria-label={t.language.selectAria}
+              data-no-splash-dismiss="true"
+              className="w-full appearance-none rounded-xl border border-[#CDB89E]/80 bg-[#FAF6EE] py-2 ps-9 pe-8 text-xs font-bold text-[#4A0E17] focus:border-[#4A0E17] focus:outline-none cursor-pointer"
+            >
+              {languages.map((lang) => (
+                <option key={lang.code} value={lang.code}>
+                  {lang.nativeName} ({lang.shortLabel})
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              aria-hidden="true"
+              className="pointer-events-none absolute end-3 h-4 w-4 text-[#4A0E17]/75"
+            />
+          </div>
         </div>
       </section>
     );

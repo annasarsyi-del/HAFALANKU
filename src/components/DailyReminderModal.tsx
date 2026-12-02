@@ -5,6 +5,8 @@ import {
   Bell,
   BellRing,
   Check,
+  ExternalLink,
+  Lock,
   ShieldCheck,
   Volume2,
   X,
@@ -14,9 +16,12 @@ import type {
   DeviceNotificationPermission,
 } from '../hooks/useDailyReminder';
 import { useLanguage } from '../i18n/LanguageContext';
+import { getProPaymentUrl, useProAccess } from '../lib/proAccess';
+import { ProUpgradeModal } from './ProUpgradeModal';
 
 interface DailyReminderModalProps {
   isOpen: boolean;
+  userEmail?: string | null;
   config: DailyReminderConfig;
   permission: DeviceNotificationPermission;
   needsIOSHomeScreen: boolean;
@@ -38,6 +43,7 @@ interface DailyReminderModalProps {
 
 export const DailyReminderModal: React.FC<DailyReminderModalProps> = ({
   isOpen,
+  userEmail,
   config,
   permission,
   needsIOSHomeScreen,
@@ -47,7 +53,11 @@ export const DailyReminderModal: React.FC<DailyReminderModalProps> = ({
   onSave,
   onTestToast,
 }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const { canAccessFeature } = useProAccess(userEmail);
+  const canUseReminders = canAccessFeature('reminders');
+  const paymentUrl = getProPaymentUrl(language);
+  const [showProModal, setShowProModal] = useState(false);
   const [enabled, setEnabled] = useState(config.enabled);
   const [time, setTime] = useState(config.time);
   const [message, setMessage] = useState(config.message);
@@ -88,6 +98,10 @@ export const DailyReminderModal: React.FC<DailyReminderModalProps> = ({
   if (!isOpen || typeof document === 'undefined') return null;
 
   const handleRequestDevicePermission = async () => {
+    if (!canUseReminders) {
+      setShowProModal(true);
+      return;
+    }
     setRequestingPermission(true);
     try {
       await onRequestPermission();
@@ -98,6 +112,10 @@ export const DailyReminderModal: React.FC<DailyReminderModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canUseReminders) {
+      setShowProModal(true);
+      return;
+    }
     await onSave({ enabled, time, message, playTilawah });
     setSavedFeedback(true);
     window.setTimeout(() => {
@@ -143,6 +161,40 @@ export const DailyReminderModal: React.FC<DailyReminderModalProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          {!canUseReminders && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 space-y-2.5 text-xs text-amber-950">
+              <div className="flex items-start gap-2">
+                <Lock className="h-4 w-4 shrink-0 text-[#4A0E17] mt-0.5" />
+                <div className="space-y-0.5">
+                  <p className="font-bold text-[#4A0E17]">
+                    {t.proModal.featureLockedTitle}
+                  </p>
+                  <p className="text-[11px] text-[#5A4A4F] leading-relaxed">
+                    {t.proModal.featureLockedDesc}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={paymentUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex flex-1 min-h-[36px] items-center justify-center gap-1.5 rounded-lg bg-[#4A0E17] px-3 py-1.5 text-xs font-bold text-[#FAF6EE] hover:bg-[#3A0B12] transition-colors cursor-pointer"
+                >
+                  <span>{t.proModal.buyProBtn}</span>
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#E5C158]" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setShowProModal(true)}
+                  className="inline-flex min-h-[36px] items-center justify-center rounded-lg border border-[#4A0E17]/30 bg-white px-3 py-1.5 text-xs font-bold text-[#4A0E17] hover:bg-[#EFE7D6] transition-colors cursor-pointer"
+                >
+                  {t.proModal.infoAndCodeBtn}
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Enable Switch */}
           <div className="flex items-center justify-between gap-4 rounded-xl border border-[#CDB89E]/60 bg-white/80 px-4 py-3">
             <div>
@@ -336,7 +388,13 @@ export const DailyReminderModal: React.FC<DailyReminderModalProps> = ({
           <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
             <button
               type="button"
-              onClick={() => void onTestToast(time, message, playTilawah)}
+              onClick={() => {
+                if (!canUseReminders) {
+                  setShowProModal(true);
+                  return;
+                }
+                void onTestToast(time, message, playTilawah);
+              }}
               className="btn-liquid-glass inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-semibold text-[#4A0E17] whitespace-nowrap cursor-pointer"
             >
               <BellRing className="h-4 w-4 text-[#8C6D33]" />
@@ -358,6 +416,12 @@ export const DailyReminderModal: React.FC<DailyReminderModalProps> = ({
           </div>
         </form>
       </div>
+      <ProUpgradeModal
+        isOpen={showProModal}
+        contextMessage={t.proModal.benefit4Title}
+        userEmail={userEmail}
+        onClose={() => setShowProModal(false)}
+      />
     </div>,
     document.body
   );

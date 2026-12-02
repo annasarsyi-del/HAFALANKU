@@ -435,6 +435,23 @@ export interface Translations {
     featureLockedTitle: string;
     featureLockedDesc: string;
     unlockBtn: string;
+    proStatusPermanent: string;
+    proStatusActiveCode: string;
+    proStatusTrial: (days: number) => string;
+    proStatusExpired: string;
+    trialFreeMonthBanner: string;
+    lynkIdBtn: string;
+    buyProBtn: string;
+    paymentCodeGuide: string;
+    countdownDays: string;
+    countdownHours: string;
+    countdownMinutes: string;
+    countdownSeconds: string;
+    activatingBtn: string;
+    alreadyUsedMsg: string;
+    networkErrorMsg: string;
+    buyProShortBtn: string;
+    infoProShortBtn: string;
   };
   tafsirDrawer: {
     titlePrefix: string;
