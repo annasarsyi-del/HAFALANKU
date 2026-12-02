@@ -342,16 +342,10 @@ export interface Translations {
     quickJumpCloseAria: string;
     quickJumpTabSurah: string;
     quickJumpTabJuz: string;
-    quickJumpTabPage: string;
     quickJumpSearchPlaceholder: string;
-    quickJumpEnterPage: string;
-    quickJumpExamplePlaceholder: string;
-    quickJumpOpenPage: string;
     pageLoadError: string;
     reloadPageBtn: string;
     loadingPageAria: (page: number) => string;
-    ayahHoldAria: (surah: number, ayah: number) => string;
-    ayahHoldTitle: string;
     scrubberPrecision: string;
     scrubberAria: string;
     scrubberValueText: (page: number, juz: number) => string;
@@ -359,19 +353,74 @@ export interface Translations {
     spreadToggleSpreadAria: string;
     nightModeOnAria: string;
     nightModeOffAria: string;
+    mutasyabihatOnAria: string;
+    mutasyabihatOffAria: string;
+    mutasyabihatBtnTitle: string;
+    searchAyahAria: string;
+    searchAyahTitle: string;
+    bottomToolbarAria: string;
   };
-  longPressMenu: {
+  verseSearchModal: {
+    title: string;
+    closeAria: string;
+    placeholder: string;
+    inputAria: string;
+    clearAria: string;
+    searching: string;
+    hint: string;
+    noResults: string;
+    resultsCount: (count: number) => string;
+    offlineNote: string;
+  };
+  mutasyabihatModal: {
+    title: string;
+    closeAria: string;
+    selectedVerseLabel: string;
+    differenceLabel: string;
+    parallelsHeading: string;
+    openPageBtn: string;
+    sourceCaption: string;
+  };
+  surahInfoModal: {
     dialogAria: string;
     closeAria: string;
-    ayahPageMeta: (ayah: number, page: number, juz: number) => string;
-    memorizedActive: string;
-    markMemorized: string;
-    fluentActive: string;
-    markFluent: string;
-    removeTag: string;
-    pauseAyah: string;
-    playAyah: string;
-    viewTafsir: string;
+    surahOrderLabel: (order: number) => string;
+    makkiyahLabel: string;
+    madaniyahLabel: string;
+    ayahCountLabel: (count: number) => string;
+    namesSectionTitle: string;
+    namingReasonLabel: string;
+    objectiveSectionTitle: string;
+    attributedToLabel: string;
+    loadingText: string;
+  };
+  checklist: {
+    proJuzContext: (juz: number) => string;
+    proBadge: string;
+    allJuzBreadcrumb: string;
+    tabPages: string;
+    tabAyahs: string;
+    statusMemShort: string;
+    statusFluShort: string;
+    cardStats: (memorized: number, fluent: number, total: number) => string;
+    openAyahsBtn: string;
+  };
+  proModal: {
+    dialogAria: string;
+    title: string;
+    subtitle: string;
+    closeAria: string;
+    benefit1Title: string;
+    benefit1Desc: string;
+    benefit2Title: string;
+    benefit2Desc: string;
+    supportTitle: string;
+    codeLabel: string;
+    codePlaceholder: string;
+    activateBtn: string;
+    successMsg: string;
+    errorMsg: string;
+    alreadyActiveMsg: string;
   };
   tafsirDrawer: {
     titlePrefix: string;
@@ -520,6 +569,7 @@ export interface Translations {
     fullAll114Label: string;
     juzScopeLabel: (juz: number) => string;
     surahScopeLabel: (num: number, name: string) => string;
+    deleteItemAria: string;
   };
   showcase: {
     backBtn: string;

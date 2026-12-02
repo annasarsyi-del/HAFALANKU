@@ -8,6 +8,7 @@ import {
   getPromoVideoPath,
   PROMO_AUDIO_PATH,
 } from '../utils/promoVideoDownload';
+import { QcfAyahText } from './QcfAyahText';
 
 interface PromoVideoPlayerProps {
   onWillPlay?: () => void;
@@ -103,6 +104,7 @@ export const PromoVideoPlayer: React.FC<PromoVideoPlayerProps> = ({
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [fallbackTime, setFallbackTime] = useState(0);
+  const [posterFailed, setPosterFailed] = useState(false);
 
   const stopFallbackPlayback = useCallback(() => {
     if (rafRef.current !== null) {
@@ -125,6 +127,7 @@ export const PromoVideoPlayer: React.FC<PromoVideoPlayerProps> = ({
     setIsLoadingSource(true);
     setVideoSrc(null);
     setMode('blob-video');
+    setPosterFailed(false);
 
     void getPromoVideoObjectUrl(language).then((objUrl) => {
       if (cancelled) return;
@@ -272,13 +275,46 @@ export const PromoVideoPlayer: React.FC<PromoVideoPlayerProps> = ({
 
       {mode !== 'interactive-fallback' ? (
         <>
-          <img
-            src={posterPath}
-            alt={content.ui.modalTitle}
-            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${
-              hasStarted && isPlaying ? 'opacity-0 pointer-events-none' : 'opacity-100'
-            }`}
-          />
+          {!posterFailed ? (
+            <img
+              src={posterPath}
+              alt={content.ui.modalTitle}
+              onError={() => setPosterFailed(true)}
+              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${
+                hasStarted && isPlaying ? 'opacity-0 pointer-events-none' : 'opacity-100'
+              }`}
+            />
+          ) : (
+            <div
+              className={`absolute inset-0 flex h-full w-full flex-col items-center justify-start bg-[radial-gradient(circle_at_50%_28%,#5E1723_0%,#3E0D16_58%,#27070D_100%)] px-4 pt-6 text-center text-[#FAF6EB] transition-opacity duration-300 ${
+                hasStarted && isPlaying ? 'opacity-0 pointer-events-none' : 'opacity-100'
+              }`}
+            >
+              <div className="h-12 w-12 rounded-full p-0.5 bg-gradient-to-br from-[#E5C98B] to-[#9C7A3C] shadow-md">
+                <img
+                  src="/assets/aistudio/logo-hafalanku-centered.png"
+                  alt={content.brandTitle}
+                  className="h-full w-full rounded-full object-cover"
+                />
+              </div>
+              <p className="mt-2 text-xs font-extrabold tracking-wide text-[#FAF6EB]">
+                {content.brandTitle}
+              </p>
+              <div className="mt-2.5 rounded-xl border border-[#E3C992]/30 bg-[#FAF6EB]/10 px-2.5 py-2">
+                <QcfAyahText
+                  as="p"
+                  surahId={15}
+                  ayahNumber={9}
+                  pageNumber={262}
+                  fallbackText="إِنَّا نَحْنُ نَزَّلْنَا الذِّكْرَ وَإِنَّا لَهُ لَحَافِظُونَ"
+                  className="text-[16px] leading-[1.85] text-[#FFF9EC]"
+                />
+                <p className="mt-0.5 text-[8.5px] font-semibold text-[#DFC080]">
+                  {content.ayahRef}
+                </p>
+              </div>
+            </div>
+          )}
 
           {videoSrc && (
             <video
@@ -350,12 +386,14 @@ export const PromoVideoPlayer: React.FC<PromoVideoPlayerProps> = ({
               {activeFallbackScene.type === 'hero' ? (
                 <>
                   <div className="mt-3 rounded-xl border border-[#E3C992]/35 bg-[#FAF6EB]/10 px-3 py-2.5">
-                    <p
-                      dir="rtl"
-                      className="font-arabic text-sm font-bold leading-relaxed text-[#FFF9EC]"
-                    >
-                      إِنَّا نَحْنُ نَزَّلْنَا الذِّكْرَ وَإِنَّا لَهُ لَحَافِظُونَ
-                    </p>
+                    <QcfAyahText
+                      as="p"
+                      surahId={15}
+                      ayahNumber={9}
+                      pageNumber={262}
+                      fallbackText="إِنَّا نَحْنُ نَزَّلْنَا الذِّكْرَ وَإِنَّا لَهُ لَحَافِظُونَ"
+                      className="text-[18px] leading-[1.9] text-[#FFF9EC]"
+                    />
                     <p className="mt-1 text-[9.5px] leading-snug text-[#F0E4CE]">
                       {content.ayahTranslation}
                     </p>

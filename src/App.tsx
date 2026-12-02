@@ -22,6 +22,7 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { ProgressTabView } from './components/ProgressTabView';
 import { PromoVideoModal } from './components/PromoVideoModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { QcfAyahText } from './components/QcfAyahText';
 import { QuranDuasSection } from './components/QuranDuasSection';
 import { ShowcaseLanding } from './components/ShowcaseLanding';
 import { TikrarMandiriWidget } from './components/TikrarMandiriWidget';
@@ -40,13 +41,12 @@ import { getPromoVideoContent } from './i18n/promoVideoContent';
 import { purgeCorruptLegacyMushafCaches } from './lib/mushafOfflineDb';
 import type { StatusFilter } from './types/quran';
 import {
-  buildToggleAyahFluentUpdate,
-  buildToggleAyahMemorizedUpdate,
   buildTogglePageFluentUpdate,
   buildTogglePageMemorizedUpdate,
   resolveFluentAyahSet,
   resolveMemorizedAyahSet,
 } from './utils/hafalanProgress';
+import { playMushafPageFlipSound } from './utils/pageFlipSound';
 
 export default function App() {
   const { t, language, setLanguage } = useLanguage();
@@ -111,6 +111,7 @@ export default function App() {
   } = navState;
 
   const [splashVisitKey, setSplashVisitKey] = useState(0);
+  const [isSplashSlidingUp, setIsSplashSlidingUp] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [isTilawahPlaying, setIsTilawahPlaying] = useState(false);
   const [showPromoVideoModal, setShowPromoVideoModal] = useState(false);
@@ -126,6 +127,8 @@ export default function App() {
   const tilawahAudioRef = useRef<HTMLAudioElement | null>(null);
   const tilawahButtonRef = useRef<HTMLButtonElement | null>(null);
   const tilawahHandledRef = useRef(false);
+  const hasPlayedMushafFlipSoundRef = useRef(false);
+  const splashDismissTimerRef = useRef<number | null>(null);
   const wasBackgroundedRef = useRef(false);
   const showShowcaseRef = useRef(showShowcase);
   const authLoadingRef = useRef(authLoading);
@@ -369,48 +372,6 @@ export default function App() {
     [activeMushafPage, activeMushafProgress]
   );
 
-  const handleToggleMushafAyahMemorized = useCallback(
-    (targetPageNumber: number, surahId: number, ayahNumber: number) => {
-      const targetPage = PAGE_BY_NUM[targetPageNumber];
-      if (!targetPage) return;
-      const targetProgress = progressMap[targetPageNumber];
-      const currentMemSet = resolveMemorizedAyahSet(targetPage, targetProgress);
-      const currentFluentSet = resolveFluentAyahSet(targetPage, targetProgress);
-      void savePageProgress(
-        targetPage.p,
-        buildToggleAyahMemorizedUpdate(
-          targetPage,
-          surahId,
-          ayahNumber,
-          currentMemSet,
-          currentFluentSet
-        )
-      );
-    },
-    [progressMap, savePageProgress]
-  );
-
-  const handleToggleMushafAyahFluent = useCallback(
-    (targetPageNumber: number, surahId: number, ayahNumber: number) => {
-      const targetPage = PAGE_BY_NUM[targetPageNumber];
-      if (!targetPage) return;
-      const targetProgress = progressMap[targetPageNumber];
-      const currentMemSet = resolveMemorizedAyahSet(targetPage, targetProgress);
-      const currentFluentSet = resolveFluentAyahSet(targetPage, targetProgress);
-      void savePageProgress(
-        targetPage.p,
-        buildToggleAyahFluentUpdate(
-          targetPage,
-          surahId,
-          ayahNumber,
-          currentMemSet,
-          currentFluentSet
-        )
-      );
-    },
-    [progressMap, savePageProgress]
-  );
-
   const handleToggleMushafPageMemorized = useCallback(
     (pageNum: number) => {
       const targetPage = PAGE_BY_NUM[pageNum];
@@ -440,7 +401,6 @@ export default function App() {
   const handleSelectProgressTab = useCallback(() => {
     pushNav({
       activeNavTab: 'progress',
-      mushafAyahIndex: null,
       checklistAyahIndex: null,
       isChecklistNotesOpen: false,
       isMushafQuickJumpOpen: false,
@@ -451,7 +411,6 @@ export default function App() {
   const handleSelectDoaTab = useCallback(() => {
     pushNav({
       activeNavTab: 'doa',
-      mushafAyahIndex: null,
       checklistAyahIndex: null,
       isChecklistNotesOpen: false,
       isMushafQuickJumpOpen: false,
@@ -463,7 +422,6 @@ export default function App() {
     pushNav({
       activeNavTab: 'checklist',
       selectedChecklistJuz: null,
-      mushafAyahIndex: null,
       checklistAyahIndex: null,
       isChecklistNotesOpen: false,
       isMushafQuickJumpOpen: false,
@@ -472,6 +430,10 @@ export default function App() {
   }, [pushNav]);
 
   const handleSelectMushafTab = useCallback(() => {
+    if (!hasPlayedMushafFlipSoundRef.current) {
+      hasPlayedMushafFlipSoundRef.current = true;
+      playMushafPageFlipSound();
+    }
     pushNav({
       activeNavTab: 'mushaf',
       checklistAyahIndex: null,
@@ -562,7 +524,6 @@ export default function App() {
       replaceNav({
         isMushafQuickJumpOpen: false,
         currentActivePage: pageNumber,
-        mushafAyahIndex: null,
       });
     },
     [replaceNav]
@@ -580,7 +541,31 @@ export default function App() {
     closeOverlay((s) => !s.showReminderModal, { showReminderModal: false });
   }, [closeOverlay]);
 
-  const handleDismissSplash = useCallback(() => {
+  // Reset splash slide-up state whenever splash becomes active again
+  useEffect(() => {
+    if (showSplash) {
+      if (splashDismissTimerRef.current !== null) {
+        window.clearTimeout(splashDismissTimerRef.current);
+        splashDismissTimerRef.current = null;
+      }
+      setIsSplashSlidingUp(false);
+    }
+  }, [showSplash]);
+
+  useEffect(() => {
+    return () => {
+      if (splashDismissTimerRef.current !== null) {
+        window.clearTimeout(splashDismissTimerRef.current);
+        splashDismissTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const commitSplashDismiss = useCallback(() => {
+    if (splashDismissTimerRef.current !== null) {
+      window.clearTimeout(splashDismissTimerRef.current);
+      splashDismissTimerRef.current = null;
+    }
     const startedOnboarding = onboarding.startFirstRunIfNeeded();
     if (startedOnboarding) {
       pushNav({
@@ -591,7 +576,30 @@ export default function App() {
     } else {
       pushNav({ showSplash: false });
     }
+    setIsSplashSlidingUp(false);
   }, [onboarding, pushNav]);
+
+  const handleDismissSplash = useCallback(() => {
+    if (!showSplash || isSplashSlidingUp) return;
+
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (reducedMotion) {
+      commitSplashDismiss();
+      return;
+    }
+
+    setIsSplashSlidingUp(true);
+    if (splashDismissTimerRef.current !== null) {
+      window.clearTimeout(splashDismissTimerRef.current);
+    }
+    splashDismissTimerRef.current = window.setTimeout(() => {
+      commitSplashDismiss();
+    }, 560);
+  }, [commitSplashDismiss, isSplashSlidingUp, showSplash]);
 
   const handleAdvanceFromStep1ToStep2 = useCallback(() => {
     setShowInstallTutorialModal(false);
@@ -679,128 +687,14 @@ export default function App() {
           onCompleteOnboarding={handleCompleteOnboarding}
           onOnboardingBack={handleOnboardingBackFromStep6}
         />
-      ) : showSplash ? (
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={(e) => {
-            if (
-              (e.target as HTMLElement).closest(
-                'button, select, label, [data-no-splash-dismiss="true"]'
-              )
-            ) {
-              return;
-            }
-            handleDismissSplash();
-          }}
-          onKeyDown={(e) => {
-            if (
-              (e.target as HTMLElement).closest(
-                'button, select, label, [data-no-splash-dismiss="true"]'
-              )
-            ) {
-              return;
-            }
-            if (e.key === 'Enter' || e.key === ' ') {
-              handleDismissSplash();
-            }
-          }}
-          className="fixed inset-0 z-50 bg-[#EAE0D0] text-[#2D1A1F] overflow-y-auto cursor-pointer"
-        >
-          <div className="flex flex-col items-center justify-center min-h-[100dvh] w-full py-6 px-5 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] pb-[calc(2rem+env(safe-area-inset-bottom,0px))]">
-            {/* Logo lingkaran Hafalanku tepat di atas kartu ayat (jarak 18px) */}
-            <div className="flex w-full shrink-0 justify-center mb-4.5">
-              <div className="aspect-square w-36 h-36 rounded-full overflow-hidden flex items-center justify-center shadow-md">
-                <img
-                  src="/assets/aistudio/logo-hafalanku-centered.png"
-                  alt={t.brandName}
-                  className="w-full h-full object-cover object-center scale-[1.03]"
-                />
-              </div>
-            </div>
-
-            <div className="w-full max-w-lg text-center">
-              {/* Kartu Ayat QS. Al-Hijr: 9 (jarak 16px ke kartu doa) */}
-              <div
-                key={splashVisitKey}
-                className="mb-4 rounded-2xl border border-[#CDB89E]/60 ios-glass-sand p-6 shadow-xl space-y-4"
-              >
-                <h2
-                  dir="rtl"
-                  className="font-arabic text-2xl sm:text-3xl font-bold leading-relaxed text-[#4A0E17] animate-ayah-emerge"
-                >
-                  إِنَّا نَحْنُ نَزَّلْنَا الذِّكْرَ وَإِنَّا لَهُ لَحَافِظُونَ
-                </h2>
-                <div className="space-y-2 animate-meaning-emerge">
-                  <p className="text-sm sm:text-base text-[#2D1A1F] leading-relaxed font-medium">
-                    {t.splash.ayahTranslation}
-                  </p>
-                  <p className="text-xs font-semibold text-[#4A0E17]">
-                    {t.splash.surahRef}
-                  </p>
-                </div>
-
-                <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
-                  <button
-                    ref={tilawahButtonRef}
-                    type="button"
-                    onClick={handleToggleTilawah}
-                    className="btn-liquid-glass inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2 text-xs font-semibold text-[#4A0E17] cursor-pointer"
-                  >
-                    {isTilawahPlaying ? (
-                      <Pause className="h-4 w-4 text-[#4A0E17]" />
-                    ) : (
-                      <Volume2 className="h-4 w-4 text-[#4A0E17]" />
-                    )}
-                    <span>
-                      {isTilawahPlaying
-                        ? t.splash.pauseTilawah
-                        : t.splash.playTilawah}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    data-no-splash-dismiss="true"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      tilawahHandledRef.current = true;
-                      tilawahAudioRef.current?.pause();
-                      setPromoAutoDownload(false);
-                      setShowPromoVideoModal(true);
-                    }}
-                    className="btn-liquid-glass inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2 text-xs font-semibold text-[#4A0E17] cursor-pointer"
-                  >
-                    <Film className="h-4 w-4 text-[#8C6D33] shrink-0" />
-                    <span>{promoSplashLabel}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Kartu Doa Pembuat Aplikasi */}
-              <div className="mb-5 rounded-xl bg-[#FAF6EE]/80 p-4 border border-[#CDB89E]/50 text-xs sm:text-sm text-[#2D1A1F] leading-relaxed italic font-medium shadow-sm">
-                {t.splash.duaQuote}
-              </div>
-
-              {/* Pemilih Bahasa terpusat simetris */}
-              <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
-                <LanguageSelector
-                  variant="compact"
-                  className="[&>div]:h-[44px]"
-                />
-              </div>
-            </div>
-
-            {/* Teks ajakan ketuk */}
-            <div className="mt-7 text-center">
-              <p className="text-xs sm:text-sm font-bold text-[#4A0E17] italic animate-fast-blink">
-                {t.splash.tapToEnter}
-              </p>
-            </div>
-          </div>
-        </div>
       ) : (
-        <div className="min-h-dvh bg-[#F7F2EC] text-[#2D1A1F]">
+        <>
+          <div
+            aria-hidden={showSplash}
+            className={`min-h-dvh bg-[#F7F2EC] text-[#2D1A1F] ${
+              showSplash && !isSplashSlidingUp ? 'h-dvh overflow-hidden' : ''
+            }`}
+          >
           {/* Compact Sticky Top Bar with iOS Glassmorphism Warm Sand */}
           <header className="sticky top-0 z-30 ios-glass-sand text-[#2D1A1F] pt-safe border-b border-[#CDB89E]/50 shadow-xs">
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 h-14">
@@ -925,7 +819,6 @@ export default function App() {
                   pushNav({
                     activeNavTab: 'mushaf',
                     currentActivePage: pageNum,
-                    mushafAyahIndex: null,
                     isMushafQuickJumpOpen: false,
                   });
                 }}
@@ -966,25 +859,18 @@ export default function App() {
                 fluentAyahSet={mushafFluentAyahSet}
                 isChromeVisible={isMushafChromeVisible}
                 onChromeVisibleChange={setIsMushafChromeVisible}
-                stats={{
-                  memorized: stats.memorized,
-                  fluent: stats.fluent,
-                }}
                 isQuickJumpOpen={isMushafQuickJumpOpen}
                 onQuickJumpOpenChange={handleMushafQuickJumpOpenChange}
                 onQuickJumpSelectPage={handleMushafQuickJumpSelectPage}
                 onToggleBookmark={(p) => {
                   void toggleBookmark(p);
                 }}
-                onToggleAyahMemorized={handleToggleMushafAyahMemorized}
-                onToggleAyahFluent={handleToggleMushafAyahFluent}
                 onTogglePageMemorized={handleToggleMushafPageMemorized}
                 onTogglePageFluent={handleToggleMushafPageFluent}
                 onOpenEdgeMenu={() => pushNav({ showEdgeMenu: true })}
                 onSelectPage={(p) => {
                   pushNav({
                     currentActivePage: p,
-                    mushafAyahIndex: null,
                     isMushafQuickJumpOpen: false,
                   });
                 }}
@@ -1053,7 +939,6 @@ export default function App() {
                 showSplash: true,
                 activeNavTab: 'progress',
                 selectedChecklistJuz: null,
-                mushafAyahIndex: null,
                 checklistAyahIndex: null,
                 isChecklistNotesOpen: false,
                 isMushafQuickJumpOpen: false,
@@ -1081,7 +966,145 @@ export default function App() {
             onOnboardingExitReplay={onboarding.exitReplay}
             onStartOnboardingReplay={handleStartOnboardingReplay}
           />
-        </div>
+          </div>
+
+          {showSplash && (
+            <div
+              role="button"
+              tabIndex={isSplashSlidingUp ? -1 : 0}
+              aria-hidden={isSplashSlidingUp}
+              onClick={(e) => {
+                if (
+                  (e.target as HTMLElement).closest(
+                    'button, select, label, [data-no-splash-dismiss="true"]'
+                  )
+                ) {
+                  return;
+                }
+                handleDismissSplash();
+              }}
+              onKeyDown={(e) => {
+                if (
+                  (e.target as HTMLElement).closest(
+                    'button, select, label, [data-no-splash-dismiss="true"]'
+                  )
+                ) {
+                  return;
+                }
+                if (e.key === 'Enter' || e.key === ' ') {
+                  handleDismissSplash();
+                }
+              }}
+              style={{
+                transform: isSplashSlidingUp
+                  ? 'translateY(-100%)'
+                  : 'translateY(0)',
+                transition: 'transform 540ms cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
+              className={`fixed inset-0 z-[62] bg-[#EAE0D0] text-[#2D1A1F] overflow-y-auto will-change-transform ${
+                isSplashSlidingUp ? 'pointer-events-none' : 'cursor-pointer'
+              }`}
+            >
+              <div className="flex flex-col items-center justify-center min-h-[100dvh] w-full py-6 px-5 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] pb-[calc(2rem+env(safe-area-inset-bottom,0px))]">
+                {/* Logo lingkaran Hafalanku tepat di atas kartu ayat (jarak 18px) */}
+                <div className="flex w-full shrink-0 justify-center mb-4.5">
+                  <div className="aspect-square w-36 h-36 rounded-full overflow-hidden flex items-center justify-center shadow-md">
+                    <img
+                      src="/assets/aistudio/logo-hafalanku-centered.png"
+                      alt={t.brandName}
+                      className="w-full h-full object-cover object-center scale-[1.03]"
+                    />
+                  </div>
+                </div>
+
+                <div className="w-full max-w-lg text-center">
+                  {/* Kartu Ayat QS. Al-Hijr: 9 (jarak 16px ke kartu doa) */}
+                  <div
+                    key={splashVisitKey}
+                    className="mb-4 rounded-2xl border border-[#CDB89E]/60 ios-glass-sand p-6 shadow-xl space-y-4"
+                  >
+                    <QcfAyahText
+                      as="h2"
+                      surahId={15}
+                      ayahNumber={9}
+                      pageNumber={262}
+                      fallbackText="إِنَّا نَحْنُ نَزَّلْنَا الذِّكْرَ وَإِنَّا لَهُ لَحَافِظُونَ"
+                      className="text-[27px] sm:text-[33px] leading-[1.85] text-[#4A0E17] animate-ayah-emerge"
+                    />
+                    <div className="space-y-2 animate-meaning-emerge">
+                      <p className="text-sm sm:text-base text-[#2D1A1F] leading-relaxed font-medium">
+                        {t.splash.ayahTranslation}
+                      </p>
+                      <p className="text-xs font-semibold text-[#4A0E17]">
+                        {t.splash.surahRef}
+                      </p>
+                    </div>
+
+                    <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
+                      <button
+                        ref={tilawahButtonRef}
+                        type="button"
+                        data-no-splash-dismiss="true"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleToggleTilawah();
+                        }}
+                        className="btn-liquid-glass inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2 text-xs font-semibold text-[#4A0E17] cursor-pointer"
+                      >
+                        {isTilawahPlaying ? (
+                          <Pause className="h-4 w-4 text-[#4A0E17]" />
+                        ) : (
+                          <Volume2 className="h-4 w-4 text-[#4A0E17]" />
+                        )}
+                        <span>
+                          {isTilawahPlaying
+                            ? t.splash.pauseTilawah
+                            : t.splash.playTilawah}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        data-no-splash-dismiss="true"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          tilawahHandledRef.current = true;
+                          tilawahAudioRef.current?.pause();
+                          setPromoAutoDownload(false);
+                          setShowPromoVideoModal(true);
+                        }}
+                        className="btn-liquid-glass inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2 text-xs font-semibold text-[#4A0E17] cursor-pointer"
+                      >
+                        <Film className="h-4 w-4 text-[#8C6D33] shrink-0" />
+                        <span>{promoSplashLabel}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Kartu Doa Pembuat Aplikasi */}
+                  <div className="mb-5 rounded-xl bg-[#FAF6EE]/80 p-4 border border-[#CDB89E]/50 text-xs sm:text-sm text-[#2D1A1F] leading-relaxed italic font-medium shadow-sm">
+                    {t.splash.duaQuote}
+                  </div>
+
+                  {/* Pemilih Bahasa terpusat simetris */}
+                  <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+                    <LanguageSelector
+                      variant="compact"
+                      className="[&>div]:h-[44px]"
+                    />
+                  </div>
+                </div>
+
+                {/* Teks ajakan ketuk */}
+                <div className="mt-7 text-center">
+                  <p className="text-xs sm:text-sm font-bold text-[#4A0E17] italic animate-fast-blink">
+                    {t.splash.tapToEnter}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+        </>
       )}
 
       <DailyReminderToast

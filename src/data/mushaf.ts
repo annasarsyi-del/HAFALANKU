@@ -52,6 +52,30 @@ export function getSurahDisplayName(surahNumber: number): string {
   return s ? s.id : '';
 }
 
+const SURAH_AYAH_PAGE_MAP: Record<string, number> = (() => {
+  const map: Record<string, number> = {};
+  for (const page of ALL_PAGES) {
+    for (const ay of page.a) {
+      const key = `${ay.s}:${ay.n}`;
+      if (!map[key]) {
+        map[key] = page.p;
+      }
+    }
+  }
+  return map;
+})();
+
+export function getPageForSurahAyah(
+  surahNumber: number,
+  ayahNumber: number
+): number {
+  return (
+    SURAH_AYAH_PAGE_MAP[`${surahNumber}:${ayahNumber}`] ??
+    SURAH_BY_NUM[surahNumber]?.startPage ??
+    1
+  );
+}
+
 export function toArabicIndicDigits(num: number): string {
   const digits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
   return String(num)

@@ -7,7 +7,6 @@ export interface AppNavSnapshot {
   activeNavTab: BottomNavTab;
   selectedChecklistJuz: number | null;
   currentActivePage: number;
-  mushafAyahIndex: number | null;
   checklistAyahIndex: number | null;
   isChecklistNotesOpen: boolean;
   isMushafQuickJumpOpen: boolean;
@@ -40,7 +39,6 @@ function areSnapshotsEqual(a: AppNavSnapshot, b: AppNavSnapshot): boolean {
     a.activeNavTab === b.activeNavTab &&
     a.selectedChecklistJuz === b.selectedChecklistJuz &&
     a.currentActivePage === b.currentActivePage &&
-    a.mushafAyahIndex === b.mushafAyahIndex &&
     a.checklistAyahIndex === b.checklistAyahIndex &&
     a.isChecklistNotesOpen === b.isChecklistNotesOpen &&
     a.isMushafQuickJumpOpen === b.isMushafQuickJumpOpen &&
@@ -89,7 +87,6 @@ function getInitialSnapshot(): AppNavSnapshot {
     activeNavTab: 'progress',
     selectedChecklistJuz: null,
     currentActivePage: 1,
-    mushafAyahIndex: null,
     checklistAyahIndex: null,
     isChecklistNotesOpen: false,
     isMushafQuickJumpOpen: false,
@@ -105,7 +102,6 @@ function buildHomeFallbackSnapshot(current: AppNavSnapshot): AppNavSnapshot {
     showSplash: false,
     activeNavTab: 'progress',
     selectedChecklistJuz: null,
-    mushafAyahIndex: null,
     checklistAyahIndex: null,
     isChecklistNotesOpen: false,
     isMushafQuickJumpOpen: false,
@@ -121,7 +117,6 @@ function hasAnyActiveOverlayOrSubView(snapshot: AppNavSnapshot): boolean {
     snapshot.showReminderModal ||
     snapshot.isChecklistNotesOpen ||
     snapshot.isMushafQuickJumpOpen ||
-    snapshot.mushafAyahIndex !== null ||
     snapshot.checklistAyahIndex !== null ||
     snapshot.selectedChecklistJuz !== null ||
     snapshot.activeNavTab !== 'progress'

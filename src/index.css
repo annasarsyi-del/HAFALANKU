@@ -24,6 +24,22 @@
   src: url('/fonts/amiri-quran.woff2') format('woff2');
 }
 
+@font-face {
+  font-family: 'SurahNames';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('/fonts/surah-names.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QCF_P262';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('/fonts/qcf-p262.woff2') format('woff2');
+}
+
 @layer base {
   :root {
     --app-sand: #EAE0D0;
@@ -79,6 +95,19 @@
   font-family: 'Amiri Quran', 'Amiri', 'Traditional Arabic', serif;
   direction: rtl;
   font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+}
+
+.font-surah-name {
+  font-family: 'SurahNames';
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-weight: 400;
+  font-style: normal;
+  font-synthesis: none;
+  font-feature-settings: "liga" 1, "clig" 1, "calt" 1;
+  font-variant-ligatures: common-ligatures contextual;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .pt-safe {
@@ -472,6 +501,694 @@
 }
 
 /* ============================================================================
+ * iOS Liquid Glass Selected Word Highlight inside "AYAT UTUH" Detail Card
+ * ============================================================================ */
+@keyframes ayah-word-liquid-settle {
+  0% {
+    transform: scale(0.95);
+  }
+  58% {
+    transform: scale(1.025);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.ayah-word-chip {
+  position: relative;
+  display: inline-block;
+  vertical-align: baseline;
+  direction: rtl;
+  unicode-bidi: isolate;
+  white-space: nowrap;
+  letter-spacing: 0 !important;
+  word-spacing: normal;
+  border-radius: 10px;
+  padding: 0.05em 0.26em 0.09em;
+  margin-block: 0.04em;
+  border: 1px solid transparent;
+  background: transparent;
+  line-height: 1.78;
+  overflow: visible;
+  isolation: isolate;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 220ms ease,
+    transform 240ms cubic-bezier(0.22, 1.35, 0.36, 1),
+    backdrop-filter 260ms ease,
+    -webkit-backdrop-filter 260ms ease;
+}
+
+.ayah-word-chip > span {
+  position: relative;
+  z-index: 1;
+}
+
+.ayah-word-chip:active {
+  transform: scale(0.96);
+}
+
+.ayah-word-chip:focus-visible {
+  outline: 2px solid rgba(142, 111, 44, 0.65);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .ayah-word-chip--day:not(.ayah-word-liquid-active):hover {
+    background: rgba(235, 222, 196, 0.45);
+    border-color: rgba(181, 148, 82, 0.25);
+  }
+
+  .ayah-word-chip--night:not(.ayah-word-liquid-active):hover {
+    background: rgba(255, 245, 224, 0.08);
+    border-color: rgba(212, 180, 117, 0.22);
+  }
+}
+
+/* Active Selected Word: Translucent iOS Liquid Glass Capsule */
+.ayah-word-liquid-active {
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  animation: ayah-word-liquid-settle 280ms cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+
+.ayah-word-liquid-active::before {
+  content: '';
+  position: absolute;
+  inset: 1px 1px 48% 1px;
+  border-radius: 9px 9px 6px 6px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Day Mode (Warm Cream Parchment): Soft Purple-Gold iOS Liquid Glass + Soft Purple Edge Glow */
+.ayah-word-liquid-active--day {
+  background: linear-gradient(
+    148deg,
+    rgba(252, 246, 255, 0.78) 0%,
+    rgba(235, 217, 248, 0.56) 46%,
+    rgba(244, 227, 188, 0.54) 100%
+  );
+  border-color: rgba(216, 180, 254, 0.85);
+  color: #4C1D7A;
+  text-shadow:
+    0 0 6px rgba(168, 85, 247, 0.24),
+    0 0 12px rgba(192, 132, 252, 0.16);
+  box-shadow:
+    inset 0 1.25px 1px rgba(255, 255, 255, 0.94),
+    inset 1.25px 0 0.75px rgba(255, 252, 245, 0.65),
+    inset 0 -1px 1.5px rgba(168, 126, 62, 0.22),
+    0 0 12px rgba(168, 85, 247, 0.28),
+    0 0 22px rgba(192, 132, 252, 0.2),
+    0 3px 10px rgba(76, 29, 122, 0.12),
+    0 0 0 0.75px rgba(180, 138, 72, 0.34);
+}
+
+.ayah-word-liquid-active--day::before {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.76) 0%,
+    rgba(243, 232, 255, 0.12) 100%
+  );
+}
+
+/* Night Mode (Warm Charcoal): Translucent Smoked Purple-Gold iOS Liquid Glass + Soft Purple Glow */
+.ayah-word-liquid-active--night {
+  background: linear-gradient(
+    148deg,
+    rgba(192, 132, 252, 0.24) 0%,
+    rgba(168, 118, 214, 0.18) 48%,
+    rgba(212, 175, 96, 0.22) 100%
+  );
+  border-color: rgba(216, 180, 254, 0.46);
+  color: #F6ECFF;
+  text-shadow:
+    0 0 7px rgba(192, 132, 252, 0.52),
+    0 0 14px rgba(168, 85, 247, 0.3);
+  box-shadow:
+    inset 0 1.25px 1px rgba(255, 248, 238, 0.36),
+    inset 1.25px 0 0.75px rgba(243, 232, 255, 0.2),
+    inset 0 -1px 1.5px rgba(212, 175, 96, 0.22),
+    0 0 14px rgba(192, 132, 252, 0.36),
+    0 0 24px rgba(147, 51, 234, 0.22),
+    0 4px 12px rgba(0, 0, 0, 0.42),
+    0 0 0 0.5px rgba(226, 194, 128, 0.28);
+}
+
+.ayah-word-liquid-active--night::before {
+  background: linear-gradient(
+    180deg,
+    rgba(250, 242, 255, 0.24) 0%,
+    rgba(245, 224, 180, 0.04) 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ayah-word-chip,
+  .ayah-word-liquid-active {
+    animation: none;
+    transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+  .ayah-word-chip:active {
+    transform: none;
+  }
+}
+
+/* ============================================================================
+ * iOS Liquid Glass Control Bars, Sliding Nav Capsule & Interactive States
+ * Preserves warm burgundy/maroon, ivory cream, antique gold, soft olive &
+ * royal purple palette in soft translucent glass (Day & Night).
+ * ============================================================================ */
+.lg-bar-day {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 252, 246, 0.78) 0%,
+    rgba(250, 244, 232, 0.68) 100%
+  );
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  backdrop-filter: blur(18px) saturate(165%);
+  border-color: rgba(255, 255, 255, 0.84);
+  box-shadow:
+    inset 0 1.25px 1.5px rgba(255, 255, 255, 0.94),
+    inset 0 -1px 1px rgba(142, 111, 44, 0.12),
+    0 10px 30px rgba(74, 29, 36, 0.12),
+    0 1px 3px rgba(74, 29, 36, 0.06),
+    0 0 0 0.75px rgba(216, 203, 184, 0.55);
+}
+
+.lg-bar-night {
+  background: linear-gradient(
+    180deg,
+    rgba(30, 34, 43, 0.82) 0%,
+    rgba(21, 24, 31, 0.78) 100%
+  );
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  backdrop-filter: blur(18px) saturate(165%);
+  border-color: rgba(255, 248, 232, 0.12);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 248, 232, 0.12),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.35),
+    0 12px 32px rgba(0, 0, 0, 0.52),
+    0 0 0 0.75px rgba(58, 64, 78, 0.72);
+}
+
+/* Smoothly gliding iOS Liquid Glass indicator capsule (Bottom Nav & Spread Switcher) */
+.lg-sliding-pill {
+  position: absolute;
+  pointer-events: none;
+  overflow: hidden;
+  -webkit-backdrop-filter: blur(12px) saturate(155%);
+  backdrop-filter: blur(12px) saturate(155%);
+  transition:
+    transform 340ms cubic-bezier(0.22, 1.12, 0.36, 1),
+    width 320ms cubic-bezier(0.22, 1.12, 0.36, 1),
+    opacity 200ms ease,
+    background 240ms ease,
+    box-shadow 240ms ease;
+  will-change: transform, width;
+}
+
+.lg-sliding-pill::before {
+  content: '';
+  position: absolute;
+  inset: 1px 2px 48% 2px;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.lg-sliding-pill--day {
+  background: linear-gradient(
+    158deg,
+    rgba(112, 34, 48, 0.78) 0%,
+    rgba(78, 24, 34, 0.84) 55%,
+    rgba(60, 17, 25, 0.88) 100%
+  );
+  border: 1px solid rgba(255, 244, 228, 0.42);
+  box-shadow:
+    inset 0 1.25px 1px rgba(255, 248, 238, 0.48),
+    inset 1px 0 0.75px rgba(255, 244, 228, 0.2),
+    inset 0 -1.25px 1.5px rgba(28, 6, 10, 0.3),
+    0 5px 16px rgba(74, 29, 36, 0.25),
+    0 1px 3px rgba(74, 29, 36, 0.16);
+}
+
+.lg-sliding-pill--day::before {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 250, 242, 0.32) 0%,
+    rgba(255, 250, 242, 0.03) 100%
+  );
+}
+
+.lg-sliding-pill--night {
+  background: linear-gradient(
+    158deg,
+    rgba(156, 56, 74, 0.62) 0%,
+    rgba(116, 36, 52, 0.68) 54%,
+    rgba(148, 114, 52, 0.42) 100%
+  );
+  border: 1px solid rgba(245, 220, 168, 0.34);
+  box-shadow:
+    inset 0 1.25px 1px rgba(255, 246, 226, 0.36),
+    inset 1px 0 0.75px rgba(255, 242, 214, 0.16),
+    inset 0 -1px 1.5px rgba(0, 0, 0, 0.34),
+    0 6px 18px rgba(0, 0, 0, 0.42),
+    0 0 14px rgba(180, 128, 64, 0.18);
+}
+
+.lg-sliding-pill--night::before {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 248, 234, 0.24) 0%,
+    rgba(255, 248, 234, 0.02) 100%
+  );
+}
+
+/* Base Mushaf Liquid Glass Control Button */
+.lg-ctrl {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid transparent;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 200ms ease,
+    transform 220ms cubic-bezier(0.22, 1.2, 0.36, 1),
+    backdrop-filter 220ms ease,
+    -webkit-backdrop-filter 220ms ease;
+}
+
+.lg-ctrl::before {
+  content: '';
+  position: absolute;
+  inset: 1px 1px 48% 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.lg-ctrl > * {
+  position: relative;
+  z-index: 1;
+}
+
+.lg-ctrl:active:not(:disabled) {
+  transform: scale(0.955);
+}
+
+.lg-ctrl--idle-day {
+  color: #4A1D24;
+  background: transparent;
+}
+
+@media (hover: hover) {
+  .lg-ctrl--idle-day:hover:not(:disabled) {
+    background: rgba(255, 253, 248, 0.62);
+    border-color: rgba(216, 203, 184, 0.65);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.88),
+      0 3px 10px rgba(74, 29, 36, 0.07);
+  }
+}
+
+.lg-ctrl--idle-day:active:not(:disabled) {
+  background: rgba(246, 238, 224, 0.8);
+  border-color: rgba(180, 146, 86, 0.45);
+  box-shadow:
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.92),
+    0 0 0 3px rgba(142, 111, 44, 0.14);
+}
+
+.lg-ctrl--idle-night {
+  color: #F0ECE1;
+  background: transparent;
+}
+
+@media (hover: hover) {
+  .lg-ctrl--idle-night:hover:not(:disabled) {
+    background: rgba(255, 248, 232, 0.09);
+    border-color: rgba(255, 248, 232, 0.14);
+    box-shadow:
+      inset 0 1px 0.75px rgba(255, 248, 232, 0.12),
+      0 3px 10px rgba(0, 0, 0, 0.25);
+  }
+}
+
+.lg-ctrl--idle-night:active:not(:disabled) {
+  background: rgba(255, 248, 232, 0.14);
+  border-color: rgba(212, 180, 117, 0.34);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 248, 232, 0.2),
+    0 0 0 3px rgba(212, 180, 117, 0.14);
+}
+
+/* Soft glass resting surface for pill buttons (Belum Hafal / Belum Lancar) */
+.lg-ctrl--surface-day {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 254, 250, 0.74) 0%,
+    rgba(247, 240, 226, 0.58) 100%
+  );
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
+  border-color: rgba(216, 203, 184, 0.75);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.9),
+    0 2px 6px rgba(74, 29, 36, 0.05);
+}
+
+.lg-ctrl--surface-day::before {
+  opacity: 0.7;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.6) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+@media (hover: hover) {
+  .lg-ctrl--surface-day:hover:not(:disabled) {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.88) 0%,
+      rgba(250, 244, 232, 0.74) 100%
+    );
+    border-color: rgba(180, 146, 86, 0.55);
+    box-shadow:
+      inset 0 1.25px 1px rgba(255, 255, 255, 0.96),
+      0 4px 12px rgba(74, 29, 36, 0.09);
+  }
+}
+
+.lg-ctrl--surface-day:active:not(:disabled) {
+  box-shadow:
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.92),
+    0 0 0 3px rgba(142, 111, 44, 0.16);
+}
+
+.lg-ctrl--surface-night {
+  background: linear-gradient(
+    180deg,
+    rgba(42, 47, 58, 0.62) 0%,
+    rgba(31, 35, 44, 0.56) 100%
+  );
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
+  border-color: rgba(255, 248, 232, 0.13);
+  box-shadow:
+    inset 0 1px 0.75px rgba(255, 248, 232, 0.12),
+    0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
+.lg-ctrl--surface-night::before {
+  opacity: 0.5;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 248, 232, 0.14) 0%,
+    rgba(255, 248, 232, 0) 100%
+  );
+}
+
+@media (hover: hover) {
+  .lg-ctrl--surface-night:hover:not(:disabled) {
+    background: linear-gradient(
+      180deg,
+      rgba(52, 58, 72, 0.72) 0%,
+      rgba(39, 44, 56, 0.66) 100%
+    );
+    border-color: rgba(212, 180, 117, 0.32);
+  }
+}
+
+/* Active Tinted iOS Liquid Glass Variants */
+.lg-ctrl--active-maroon-day,
+.lg-ctrl--active-maroon-night,
+.lg-ctrl--active-gold-day,
+.lg-ctrl--active-gold-night,
+.lg-ctrl--active-olive-day,
+.lg-ctrl--active-olive-night,
+.lg-ctrl--active-purple-day,
+.lg-ctrl--active-purple-night {
+  -webkit-backdrop-filter: blur(12px) saturate(155%);
+  backdrop-filter: blur(12px) saturate(155%);
+}
+
+.lg-ctrl--active-maroon-day::before,
+.lg-ctrl--active-maroon-night::before,
+.lg-ctrl--active-gold-day::before,
+.lg-ctrl--active-gold-night::before,
+.lg-ctrl--active-olive-day::before,
+.lg-ctrl--active-olive-night::before,
+.lg-ctrl--active-purple-day::before,
+.lg-ctrl--active-purple-night::before {
+  opacity: 1;
+}
+
+/* 1. Burgundy / Maroon Liquid Glass */
+.lg-ctrl--active-maroon-day {
+  background: linear-gradient(
+    155deg,
+    rgba(112, 34, 48, 0.76) 0%,
+    rgba(78, 24, 34, 0.83) 56%,
+    rgba(60, 17, 25, 0.87) 100%
+  );
+  border-color: rgba(255, 244, 228, 0.44);
+  color: #FAF6EB;
+  box-shadow:
+    inset 0 1.25px 1px rgba(255, 248, 238, 0.48),
+    inset 1px 0 0.75px rgba(255, 244, 228, 0.2),
+    inset 0 -1px 1.5px rgba(28, 6, 10, 0.28),
+    0 5px 15px rgba(74, 29, 36, 0.24),
+    0 1px 2px rgba(74, 29, 36, 0.14);
+}
+
+.lg-ctrl--active-maroon-day::before {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 250, 242, 0.34) 0%,
+    rgba(255, 250, 242, 0.03) 100%
+  );
+}
+
+.lg-ctrl--active-maroon-night {
+  background: linear-gradient(
+    155deg,
+    rgba(154, 54, 72, 0.56) 0%,
+    rgba(112, 34, 48, 0.64) 56%,
+    rgba(146, 112, 50, 0.38) 100%
+  );
+  border-color: rgba(245, 220, 168, 0.36);
+  color: #FAF6EB;
+  box-shadow:
+    inset 0 1.25px 1px rgba(255, 246, 226, 0.36),
+    inset 0 -1px 1.5px rgba(0, 0, 0, 0.32),
+    0 5px 16px rgba(0, 0, 0, 0.42),
+    0 0 12px rgba(176, 124, 62, 0.18);
+}
+
+.lg-ctrl--active-maroon-night::before {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 248, 234, 0.24) 0%,
+    rgba(255, 248, 234, 0.02) 100%
+  );
+}
+
+/* 2. Warm Antique Gold Liquid Glass */
+.lg-ctrl--active-gold-day {
+  background: linear-gradient(
+    155deg,
+    rgba(178, 142, 70, 0.76) 0%,
+    rgba(150, 116, 52, 0.82) 56%,
+    rgba(128, 96, 38, 0.86) 100%
+  );
+  border-color: rgba(255, 250, 236, 0.52);
+  color: #FAF6EB;
+  box-shadow:
+    inset 0 1.25px 1px rgba(255, 252, 240, 0.54),
+    inset 1px 0 0.75px rgba(255, 248, 228, 0.22),
+    inset 0 -1px 1.5px rgba(72, 52, 16, 0.24),
+    0 5px 15px rgba(142, 111, 44, 0.25),
+    0 1px 2px rgba(74, 29, 36, 0.1);
+}
+
+.lg-ctrl--active-gold-day::before {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 252, 244, 0.36) 0%,
+    rgba(255, 252, 244, 0.03) 100%
+  );
+}
+
+.lg-ctrl--active-gold-night {
+  background: linear-gradient(
+    155deg,
+    rgba(214, 180, 108, 0.32) 0%,
+    rgba(172, 136, 66, 0.38) 58%,
+    rgba(138, 104, 44, 0.42) 100%
+  );
+  border-color: rgba(245, 218, 146, 0.44);
+  color: #F8E39E;
+  box-shadow:
+    inset 0 1.25px 1px rgba(255, 248, 224, 0.36),
+    inset 0 -1px 1.5px rgba(0, 0, 0, 0.28),
+    0 5px 16px rgba(0, 0, 0, 0.38),
+    0 0 14px rgba(212, 175, 55, 0.2);
+}
+
+.lg-ctrl--active-gold-night::before {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 250, 232, 0.24) 0%,
+    rgba(255, 250, 232, 0.02) 100%
+  );
+}
+
+/* 3. Soft Olive / Sage Emerald Liquid Glass (Uji Hafalan / Eye) */
+.lg-ctrl--active-olive-day {
+  background: linear-gradient(
+    155deg,
+    rgba(58, 124, 92, 0.76) 0%,
+    rgba(44, 104, 76, 0.82) 56%,
+    rgba(34, 86, 62, 0.86) 100%
+  );
+  border-color: rgba(240, 252, 245, 0.46);
+  color: #FAF6EB;
+  box-shadow:
+    inset 0 1.25px 1px rgba(244, 255, 248, 0.46),
+    inset 0 -1px 1.5px rgba(14, 44, 30, 0.24),
+    0 5px 15px rgba(45, 106, 79, 0.24);
+}
+
+.lg-ctrl--active-olive-day::before {
+  background: linear-gradient(
+    180deg,
+    rgba(244, 255, 248, 0.32) 0%,
+    rgba(244, 255, 248, 0.03) 100%
+  );
+}
+
+.lg-ctrl--active-olive-night {
+  background: linear-gradient(
+    155deg,
+    rgba(64, 146, 110, 0.38) 0%,
+    rgba(45, 106, 79, 0.48) 100%
+  );
+  border-color: rgba(146, 224, 192, 0.4);
+  color: #DDF7EA;
+  box-shadow:
+    inset 0 1.25px 1px rgba(226, 255, 242, 0.32),
+    0 5px 16px rgba(0, 0, 0, 0.38),
+    0 0 14px rgba(72, 168, 124, 0.22);
+}
+
+.lg-ctrl--active-olive-night::before {
+  background: linear-gradient(
+    180deg,
+    rgba(226, 255, 242, 0.22) 0%,
+    rgba(226, 255, 242, 0.02) 100%
+  );
+}
+
+/* 4. Royal Amethyst Purple Liquid Glass (Mutasyabihat) */
+.lg-ctrl--active-purple-day {
+  background: linear-gradient(
+    155deg,
+    rgba(130, 52, 194, 0.76) 0%,
+    rgba(104, 33, 166, 0.82) 56%,
+    rgba(84, 24, 138, 0.86) 100%
+  );
+  border-color: rgba(243, 232, 255, 0.52);
+  color: #FAF6EB;
+  box-shadow:
+    inset 0 1.25px 1px rgba(250, 242, 255, 0.5),
+    inset 0 -1px 1.5px rgba(48, 12, 82, 0.26),
+    0 0 14px rgba(168, 85, 247, 0.3),
+    0 5px 15px rgba(107, 33, 168, 0.24);
+}
+
+.lg-ctrl--active-purple-day::before {
+  background: linear-gradient(
+    180deg,
+    rgba(250, 242, 255, 0.34) 0%,
+    rgba(250, 242, 255, 0.03) 100%
+  );
+}
+
+.lg-ctrl--active-purple-night {
+  background: linear-gradient(
+    155deg,
+    rgba(168, 85, 247, 0.36) 0%,
+    rgba(107, 33, 168, 0.48) 100%
+  );
+  border-color: rgba(216, 180, 254, 0.48);
+  color: #F3E8FF;
+  box-shadow:
+    inset 0 1.25px 1px rgba(248, 240, 255, 0.36),
+    0 0 16px rgba(192, 132, 252, 0.32),
+    0 5px 16px rgba(0, 0, 0, 0.42);
+}
+
+.lg-ctrl--active-purple-night::before {
+  background: linear-gradient(
+    180deg,
+    rgba(248, 240, 255, 0.24) 0%,
+    rgba(248, 240, 255, 0.02) 100%
+  );
+}
+
+/* Soft Champagne Glass Tint for Top Bar Page Jump Active State */
+.lg-ctrl--soft-active-day {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 252, 245, 0.82) 0%,
+    rgba(235, 222, 198, 0.66) 100%
+  );
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+  border-color: rgba(180, 146, 86, 0.45);
+  color: #4A1D24;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.92),
+    0 3px 10px rgba(74, 29, 36, 0.1);
+}
+
+.lg-ctrl--soft-active-night {
+  background: linear-gradient(
+    160deg,
+    rgba(212, 180, 117, 0.24) 0%,
+    rgba(142, 111, 44, 0.26) 100%
+  );
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+  border-color: rgba(212, 180, 117, 0.4);
+  color: #F5E6C4;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 248, 228, 0.22),
+    0 3px 12px rgba(0, 0, 0, 0.34);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-sliding-pill,
+  .lg-ctrl {
+    transition: opacity 150ms ease, background 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+  .lg-ctrl:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ============================================================================
  * Uniform 604-Page Madinah Mushaf Layout (QCF V2 Glyphs, Exact 15 Rows)
  * ============================================================================ */
 .mushaf-page-frame {
@@ -570,6 +1287,9 @@
   font-size: clamp(13px, min(5.9cqw, 3.60cqh), 38px);
   letter-spacing: 0 !important;
   word-spacing: normal;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 /* Dense cohesive vertical rhythm on tall portrait phones so 15 lines never spread too far apart */
@@ -627,6 +1347,9 @@
   letter-spacing: 0 !important;
   word-spacing: normal;
   overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .mushaf-line-text--justified {
@@ -660,6 +1383,7 @@
   overflow: visible;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .mushaf-qcf-end {
@@ -680,7 +1404,62 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  transition: color 140ms ease, background-color 140ms ease;
+  transition: color 180ms ease, background-color 180ms ease, text-shadow 220ms ease;
+}
+
+/* ============================================================================
+ * Mutasyabihat Verse Illumination (Purple Text + Soft Diffused Purple Glow)
+ * ============================================================================ */
+.mushaf-mutasyabihat-word--day {
+  color: #6B21A8;
+  background-color: transparent;
+  text-shadow:
+    0 0 5px rgba(168, 85, 247, 0.45),
+    0 0 11px rgba(147, 51, 234, 0.32),
+    0 0 20px rgba(192, 132, 252, 0.26);
+  transition: color 180ms ease, text-shadow 220ms ease;
+}
+
+.mushaf-mutasyabihat-word--night {
+  color: #D8B4FE;
+  background-color: transparent;
+  text-shadow:
+    0 0 6px rgba(192, 132, 252, 0.62),
+    0 0 14px rgba(168, 85, 247, 0.4),
+    0 0 24px rgba(147, 51, 234, 0.26);
+  transition: color 180ms ease, text-shadow 220ms ease;
+}
+
+@media (hover: hover) {
+  .mushaf-mutasyabihat-word--day:hover {
+    color: #581C87;
+    text-shadow:
+      0 0 6px rgba(168, 85, 247, 0.58),
+      0 0 14px rgba(147, 51, 234, 0.42),
+      0 0 24px rgba(192, 132, 252, 0.32);
+  }
+
+  .mushaf-mutasyabihat-word--night:hover {
+    color: #E9D5FF;
+    text-shadow:
+      0 0 7px rgba(216, 180, 254, 0.78),
+      0 0 16px rgba(168, 85, 247, 0.52),
+      0 0 28px rgba(147, 51, 234, 0.34);
+  }
+}
+
+.mushaf-mutasyabihat-end--day {
+  color: #7E22CE;
+  text-shadow:
+    0 0 5px rgba(168, 85, 247, 0.38),
+    0 0 12px rgba(192, 132, 252, 0.24);
+}
+
+.mushaf-mutasyabihat-end--night {
+  color: #C084FC;
+  text-shadow:
+    0 0 6px rgba(192, 132, 252, 0.5),
+    0 0 13px rgba(168, 85, 247, 0.3);
 }
 
 /* ============================================================================
@@ -951,6 +1730,86 @@
 }
 
 /* ============================================================================
+ * Landscape 1-Page Full-Width Zoom & Vertical Scroll Mode (iPad & Phone Horizontal)
+ * ============================================================================ */
+.mushaf-landscape-single-mode {
+  touch-action: pan-y;
+}
+
+.mushaf-landscape-single-viewport {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.mushaf-landscape-single-book {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #FAF6EB;
+  touch-action: pan-y;
+}
+
+.mushaf-landscape-single-scroll {
+  flex: 1 1 0%;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+
+.mushaf-landscape-single-scroll .mushaf-lines-container {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 0;
+  container-type: inline-size;
+  overflow: visible;
+  contain: layout;
+  clip-path: none;
+  touch-action: pan-y;
+}
+
+.mushaf-landscape-single-scroll .mushaf-lines-stage {
+  height: auto;
+  justify-content: flex-start;
+  gap: clamp(4px, 0.75cqw, 14px);
+  padding: clamp(10px, 1.8cqw, 26px) clamp(16px, 3.2vw, 52px) clamp(14px, 2.2cqw, 32px);
+  overflow: visible;
+  font-size: clamp(20px, 5.45cqw, 72px);
+}
+
+.mushaf-landscape-single-scroll .mushaf-lines-stage--opening {
+  font-size: clamp(22px, 5.85cqw, 76px);
+}
+
+.mushaf-landscape-single-scroll .mushaf-line-row {
+  flex: 0 0 auto;
+  min-height: 1.45em;
+  max-height: none;
+  height: auto;
+}
+
+.mushaf-landscape-single-scroll .mushaf-line-row--empty {
+  min-height: 1.1em;
+}
+
+.mushaf-landscape-single-scroll .mushaf-line-text,
+.mushaf-landscape-single-scroll .mushaf-qcf-word,
+.mushaf-landscape-single-scroll .mushaf-qcf-end {
+  line-height: 1.86;
+}
+
+.mushaf-night .mushaf-landscape-single-book {
+  background-color: #16181D;
+}
+
+/* ============================================================================
  * Physical 3D Book Page-Flip Stage (RTL Arabic Spread & Single-Page Lift/Curl)
  * ============================================================================ */
 .mushaf-flip-stage {
@@ -1160,74 +2019,4 @@
 .mushaf-night .mushaf-tablet-landscape-book .mushaf-spine-divider,
 .mushaf-night .mushaf-spine-divider {
   background: rgba(212, 180, 117, 0.24);
-}
-
-/* ============================================================================
- * Tentang & Fitur Live Animated UI Previews (Simulated GIF Loops)
- * ============================================================================ */
-@keyframes showcase-eq-wave {
-  0%,
-  100% {
-    transform: scaleY(0.28);
-  }
-  50% {
-    transform: scaleY(1);
-  }
-}
-
-@keyframes showcase-tap-ripple {
-  0% {
-    transform: scale(0.65);
-    opacity: 0.9;
-  }
-  70% {
-    transform: scale(1.65);
-    opacity: 0.25;
-  }
-  100% {
-    transform: scale(2);
-    opacity: 0;
-  }
-}
-
-@keyframes showcase-bell-ring {
-  0%,
-  65%,
-  100% {
-    transform: rotate(0deg);
-  }
-  72% {
-    transform: rotate(14deg);
-  }
-  79% {
-    transform: rotate(-12deg);
-  }
-  86% {
-    transform: rotate(8deg);
-  }
-  92% {
-    transform: rotate(-5deg);
-  }
-}
-
-.showcase-eq-bar {
-  transform-origin: center bottom;
-  animation: showcase-eq-wave 1.05s ease-in-out infinite;
-}
-
-.showcase-tap-ring {
-  animation: showcase-tap-ripple 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.showcase-bell-animated {
-  transform-origin: top center;
-  animation: showcase-bell-ring 3.4s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .showcase-eq-bar,
-  .showcase-tap-ring,
-  .showcase-bell-animated {
-    animation: none;
-  }
 }

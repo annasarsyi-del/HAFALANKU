@@ -21,6 +21,7 @@ import {
   toArabicIndicDigits,
 } from '../data/mushaf';
 import { AyahBadge } from './AyahBadge';
+import { QcfAyahText } from './QcfAyahText';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { AppLanguageCode } from '../i18n/types';
 import {
@@ -685,7 +686,7 @@ export const AyahDetailView: React.FC<AyahDetailViewProps> = ({
             <h1 className="truncate text-sm sm:text-base font-bold text-[#4A0E17]">
               {surah?.n}. {surahName}{' '}
               {surah?.ar && (
-                <span className="font-arabic font-normal text-base text-[#4A0E17]/90">
+                <span className="font-arabic-quran font-normal text-base text-[#4A0E17]/90">
                   ﴿{surah.ar}﴾
                 </span>
               )}
@@ -771,42 +772,32 @@ export const AyahDetailView: React.FC<AyahDetailViewProps> = ({
 
             {arabicLoading && !fullArabicText ? (
               <div className="pt-5 space-y-4">
-                <p
-                  dir="rtl"
-                  className={`font-arabic text-right ${activeArabicFont.className} text-[#2D1A1F]/60`}
-                >
-                  {cleanedSnippetFallback}
-                </p>
+                <QcfAyahText
+                  as="p"
+                  surahId={currentAyah.s}
+                  ayahNumber={currentAyah.n}
+                  pageNumber={pageNumber}
+                  fallbackText={cleanedSnippetFallback}
+                  showEndMarker
+                  endMarkerClassName="text-[#8E6F2C]"
+                  className={`text-right ${activeArabicFont.className} text-[#2D1A1F]/70`}
+                />
                 <div className="space-y-2 animate-pulse" dir="rtl">
                   <div className="h-5 w-full rounded-lg bg-[#D8C4A9]/40" />
                   <div className="h-5 w-4/5 rounded-lg bg-[#D8C4A9]/40" />
                 </div>
               </div>
             ) : (
-              <p
-                dir="rtl"
-                lang="ar"
-                className={`pt-5 font-arabic text-right ${activeArabicFont.className} text-[#2D1A1F]`}
-              >
-                {(() => {
-                  const words = displayArabicText.split(/\s+/).filter(Boolean);
-                  const lastWord = words.pop() || '';
-                  const leadingText = words.join(' ');
-                  return (
-                    <span>
-                      {leadingText}
-                      {leadingText ? ' ' : ''}
-                      <span className="whitespace-nowrap">
-                        {lastWord}
-                        <AyahBadge
-                          number={currentAyah.n}
-                          className={`mx-1.5 ${activeArabicFont.badgeClass}`}
-                        />
-                      </span>
-                    </span>
-                  );
-                })()}
-              </p>
+              <QcfAyahText
+                as="p"
+                surahId={currentAyah.s}
+                ayahNumber={currentAyah.n}
+                pageNumber={pageNumber}
+                fallbackText={displayArabicText}
+                showEndMarker
+                endMarkerClassName="text-[#8E6F2C]"
+                className={`pt-5 text-right ${activeArabicFont.className} text-[#2D1A1F]`}
+              />
             )}
 
             {(onToggleAyahMemorized || onToggleAyahFluent) && (

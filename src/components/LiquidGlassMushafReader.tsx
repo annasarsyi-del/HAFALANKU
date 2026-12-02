@@ -17,9 +17,11 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
+  GitCompareArrows,
   Menu,
   Moon,
   RefreshCw,
+  Search,
   Sun,
   Volume2,
   WifiOff,
@@ -70,25 +72,24 @@ import {
 } from '../utils/hafalanProgress';
 import { MushafAudioPlayerBar } from './MushafAudioPlayerBar';
 import {
-  MushafAyahLongPressMenu,
-  type AyahLongPressTarget,
-} from './MushafAyahLongPressMenu';
-import {
   MushafBookFlipStage,
   type BookFlipState,
 } from './MushafBookFlipStage';
 import { MushafPageScrubber } from './MushafPageScrubber';
-import { MushafTafsirDrawer } from './MushafTafsirDrawer';
+import { MushafSurahHeaderBanner } from './MushafSurahHeaderBanner';
+import { hasMutasyabihatEntry } from '../data/mutasyabihat';
+import {
+  MushafMutasyabihatModal,
+  type MushafMutasyabihatTarget,
+} from './MushafMutasyabihatModal';
 import {
   MushafWordMeaningPopover,
+  type MushafAyahEndToken,
+  type MushafAyahWordToken,
   type MushafWordLongPressTarget,
 } from './MushafWordMeaningPopover';
-import { MushafAyahSearchSection } from './MushafAyahSearchSection';
-import {
-  enrichAyahSearchIndexText,
-  resolveSearchedWordPositionsInAyah,
-  type AyahSearchMatch,
-} from '../lib/mushafAyahSearch';
+import { MushafSurahInfoModal } from './MushafSurahInfoModal';
+import { MushafVerseSearchModal } from './MushafVerseSearchModal';
 
 /* ============================================================================
  * Constants & Helpers
@@ -445,27 +446,17 @@ function useMushafPageLoader(
 }
 
 /* ============================================================================
- * Ayah Marker Button:
- * - Short Click / Tap -> Opens Mushaf Tafsir Drawer directly
- * - Long-Press (~500ms) -> Opens Hafal / Lancar / Tilawah quick menu
+ * Ayah Marker Medallion (Purely Non-Interactive Ink Ornament)
  * ============================================================================ */
 
 interface AyahEndMarkerProps {
-  pageNumber: number;
   endMarker: QcfLineWord;
   useFallbackFont: boolean;
   isNightMode?: boolean;
   isActive: boolean;
   isFluent: boolean;
   isMemorized: boolean;
-  onTap: (pageNumber: number, surahId: number, ayahNumber: number) => void;
-  onLongPress: (
-    pageNumber: number,
-    surahId: number,
-    ayahNumber: number,
-    anchorX: number,
-    anchorY: number
-  ) => void;
+  isMutasyabihat?: boolean;
 }
 
 const AyahEndMarker: React.FC<AyahEndMarkerProps> = React.memo(
@@ -476,27 +467,32 @@ const AyahEndMarker: React.FC<AyahEndMarkerProps> = React.memo(
     isActive,
     isFluent,
     isMemorized,
+    isMutasyabihat = false,
   }) => {
     // Pure crisp ink color on the native QCF V2 ayah medallion — non-interactive per specification
     const endColorClass = isNightMode
       ? isActive
         ? 'text-[#FFF4D2] bg-[#8E6F2C]/40 rounded-sm'
-        : isFluent
-          ? 'text-[#E3BE72]'
-          : isMemorized
-            ? 'text-[#E4A9B2]'
-            : 'text-[#D0B47E]'
+        : isMutasyabihat
+          ? 'mushaf-mutasyabihat-end--night'
+          : isFluent
+            ? 'text-[#E3BE72]'
+            : isMemorized
+              ? 'text-[#E4A9B2]'
+              : 'text-[#D0B47E]'
       : isActive
         ? 'text-[#4A1D24] bg-[#EADDC0]/75 rounded-sm'
-        : isFluent
-          ? 'text-[#9C7A3C]'
-          : isMemorized
-            ? 'text-[#4A1D24]'
-            : 'text-[#7C6335]';
+        : isMutasyabihat
+          ? 'mushaf-mutasyabihat-end--day'
+          : isFluent
+            ? 'text-[#9C7A3C]'
+            : isMemorized
+              ? 'text-[#4A1D24]'
+              : 'text-[#7C6335]';
 
     return (
       <span
-        data-no-flip-drag="true"
+        onContextMenu={(e) => e.preventDefault()}
         className={`mushaf-qcf-end shrink-0 select-none ${endColorClass} ${
           useFallbackFont ? 'text-[0.82em]' : ''
         }`}
@@ -536,6 +532,7 @@ const MushafWordToken: React.FC<MushafWordTokenProps> = React.memo(
     onLongPressWord,
   }) => {
     const timerRef = useRef<number | null>(null);
+    const resetTriggerTimerRef = useRef<number | null>(null);
     const startPosRef = useRef<{ x: number; y: number } | null>(null);
     const triggeredRef = useRef(false);
 
@@ -547,7 +544,15 @@ const MushafWordToken: React.FC<MushafWordTokenProps> = React.memo(
     }, []);
 
     useEffect(() => {
-      return () => clearTimer();
+      return () => {
+        clearTimer();
+        if (
+          resetTriggerTimerRef.current !== null &&
+          typeof window !== 'undefined'
+        ) {
+          window.clearTimeout(resetTriggerTimerRef.current);
+        }
+      };
     }, [clearTimer]);
 
     const handlePointerDown = (e: React.PointerEvent<HTMLSpanElement>) => {
@@ -561,6 +566,16 @@ const MushafWordToken: React.FC<MushafWordTokenProps> = React.memo(
       timerRef.current = window.setTimeout(() => {
         timerRef.current = null;
         triggeredRef.current = true;
+        if (typeof window !== 'undefined') {
+          window.getSelection()?.removeAllRanges();
+          if (resetTriggerTimerRef.current !== null) {
+            window.clearTimeout(resetTriggerTimerRef.current);
+          }
+          resetTriggerTimerRef.current = window.setTimeout(() => {
+            triggeredRef.current = false;
+            resetTriggerTimerRef.current = null;
+          }, 700);
+        }
         if (
           typeof navigator !== 'undefined' &&
           typeof navigator.vibrate === 'function'
@@ -583,7 +598,7 @@ const MushafWordToken: React.FC<MushafWordTokenProps> = React.memo(
           anchorX: clientX,
           anchorY: clientY,
         });
-      }, 450);
+      }, 480);
     };
 
     const handlePointerMove = (e: React.PointerEvent<HTMLSpanElement>) => {
@@ -642,27 +657,16 @@ interface MushafTextLineProps {
   pageFontFamily: string;
   useFallbackFont: boolean;
   isNightMode?: boolean;
+  isMutasyabihatMode?: boolean;
   fontVersion: number | null;
   activeAyahKey: string | null;
   activeWordKey: string | null;
-  searchMatchedWordKeys?: Set<string>;
   testMode: MemorizationTestMode;
   revealedAyahs: Set<string>;
   onToggleRevealAyah?: (ayahKey: string) => void;
+  onOpenMutasyabihat?: (target: MushafMutasyabihatTarget) => void;
   memorizedAyahSet?: Set<string>;
   fluentAyahSet?: Set<string>;
-  onTapAyahMarker: (
-    pageNumber: number,
-    surahId: number,
-    ayahNumber: number
-  ) => void;
-  onLongPressAyahMarker: (
-    pageNumber: number,
-    surahId: number,
-    ayahNumber: number,
-    anchorX: number,
-    anchorY: number
-  ) => void;
   onLongPressWord: (target: MushafWordLongPressTarget) => void;
 }
 
@@ -679,17 +683,16 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
   pageFontFamily,
   useFallbackFont,
   isNightMode = false,
+  isMutasyabihatMode = false,
   fontVersion,
   activeAyahKey,
   activeWordKey,
-  searchMatchedWordKeys,
   testMode,
   revealedAyahs,
   onToggleRevealAyah,
+  onOpenMutasyabihat,
   memorizedAyahSet,
   fluentAyahSet,
-  onTapAyahMarker,
-  onLongPressAyahMarker,
   onLongPressWord,
 }) => {
   const rowRef = useRef<HTMLDivElement | null>(null);
@@ -839,9 +842,6 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
             : null;
           const isExactWordSelected =
             activeWordKey !== null && wordTokenKey === activeWordKey;
-          const isSearchMatchedWord =
-            wordTokenKey !== null &&
-            (searchMatchedWordKeys?.has(wordTokenKey) ?? false);
           const isWordHighlighted =
             isExactWordSelected ||
             (activeAyahKey !== null && wordKey === activeAyahKey);
@@ -853,6 +853,17 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
           const isEndMemorized = endKey
             ? (memorizedAyahSet?.has(endKey) ?? false)
             : false;
+          const isMutasyabihatWord =
+            isMutasyabihatMode &&
+            group.word !== undefined &&
+            hasMutasyabihatEntry(group.word.surahId, group.word.ayahNumber);
+          const isEndMutasyabihat =
+            isMutasyabihatMode &&
+            group.endMarker !== undefined &&
+            hasMutasyabihatEntry(
+              group.endMarker.surahId,
+              group.endMarker.ayahNumber
+            );
 
           const isAyahRevealed = wordKey ? revealedAyahs.has(wordKey) : false;
           const isWordHiddenByTest = (() => {
@@ -870,19 +881,17 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
 
           const markerEl = group.endMarker ? (
             <AyahEndMarker
-              pageNumber={pageNumber}
               endMarker={group.endMarker}
               useFallbackFont={useFallbackFont}
               isNightMode={isNightMode}
               isActive={isEndActive}
               isFluent={isEndFluent}
               isMemorized={isEndMemorized}
-              onTap={onTapAyahMarker}
-              onLongPress={onLongPressAyahMarker}
+              isMutasyabihat={isEndMutasyabihat}
             />
           ) : null;
 
-          // Intercept click on words when Uji Hafalan (hide mode) is active
+          // Intercept short click on words for Uji Hafalan peek OR Mutasyabihat card when mode active
           const handleWordClick =
             testMode !== 'normal' &&
             (isWordHiddenByTest || isPeekRevealed) &&
@@ -892,7 +901,19 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
                   e.stopPropagation();
                   onToggleRevealAyah(wordKey);
                 }
-              : undefined;
+              : testMode === 'normal' &&
+                  isMutasyabihatWord &&
+                  group.word &&
+                  onOpenMutasyabihat
+                ? (e: React.MouseEvent<HTMLSpanElement>) => {
+                    e.stopPropagation();
+                    onOpenMutasyabihat({
+                      pageNumber,
+                      surahId: group.word!.surahId,
+                      ayahNumber: group.word!.ayahNumber,
+                    });
+                  }
+                : undefined;
 
           // Zero horizontal padding (no px-0.5) so highlighting never shifts line width or ayah position
           const wordVisualClass = isWordHiddenByTest
@@ -901,14 +922,14 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
               ? isNightMode
                 ? 'rounded bg-[#D4B475]/22 ring-1 ring-[#D4B475]/60 text-[#FFF8E7]'
                 : 'rounded bg-[#4A1D24]/15 ring-1 ring-[#4A1D24]/40 text-[#4A1D24]'
-              : isSearchMatchedWord
+              : isWordHighlighted
                 ? isNightMode
-                  ? 'rounded-full bg-[radial-gradient(ellipse_at_center,rgba(246,196,69,0.42)_0%,rgba(246,196,69,0.16)_62%,transparent_100%)] shadow-[0_0_14px_4px_rgba(246,196,69,0.28)] text-[#FFF3C4]'
-                  : 'rounded-full bg-[radial-gradient(ellipse_at_center,rgba(246,196,69,0.68)_0%,rgba(246,196,69,0.28)_62%,transparent_100%)] shadow-[0_0_16px_5px_rgba(246,196,69,0.42)] text-[#4A1D24]'
-                : isWordHighlighted
+                  ? 'rounded bg-[#8E6F2C]/30 text-[#FFF8E7]'
+                  : 'rounded bg-[#EADDC0]/90 text-[#4A1D24]'
+                : isMutasyabihatWord && testMode === 'normal'
                   ? isNightMode
-                    ? 'rounded bg-[#8E6F2C]/30 text-[#FFF8E7]'
-                    : 'rounded bg-[#EADDC0]/90 text-[#4A1D24]'
+                    ? 'mushaf-mutasyabihat-word--night cursor-pointer'
+                    : 'mushaf-mutasyabihat-word--day cursor-pointer'
                   : isPeekRevealed
                     ? isNightMode
                       ? 'rounded bg-[#1F4E3A]/45 text-[#B7E4C7] cursor-pointer'
@@ -934,7 +955,7 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
                   useFallbackFont={useFallbackFont}
                   onShortClick={handleWordClick}
                   onLongPressWord={onLongPressWord}
-                  className={`mushaf-qcf-word transition-colors duration-150 ${wordVisualClass}`}
+                  className={`mushaf-qcf-word transition-[color,background-color,text-shadow] duration-200 ${wordVisualClass}`}
                 />
                 {markerEl}
               </span>
@@ -951,7 +972,7 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
                 useFallbackFont={useFallbackFont}
                 onShortClick={handleWordClick}
                 onLongPressWord={onLongPressWord}
-                className={`mushaf-qcf-word inline-block shrink-0 transition-colors duration-150 ${wordVisualClass}`}
+                className={`mushaf-qcf-word inline-block shrink-0 transition-[color,background-color,text-shadow] duration-200 ${wordVisualClass}`}
               />
             );
           }
@@ -1125,11 +1146,12 @@ interface MushafPageColumnProps {
   position: 'single' | 'right' | 'left';
   compactLandscape?: boolean;
   bookSpread?: boolean;
+  landscapeSingleMode?: boolean;
   isNightMode?: boolean;
+  isMutasyabihatMode?: boolean;
   loaded: LoadedPageState;
   activeAyahKey: string | null;
   activeWordKey: string | null;
-  searchMatchedWordKeys?: Set<string>;
   testMode: MemorizationTestMode;
   revealedAyahs: Set<string>;
   memorizedAyahSet: Set<string>;
@@ -1138,19 +1160,10 @@ interface MushafPageColumnProps {
   dragOffsetX: number;
   onRetry: () => void;
   onToggleRevealAyah: (ayahKey: string) => void;
-  onTapAyahMarker: (
-    pageNumber: number,
-    surahId: number,
-    ayahNumber: number
-  ) => void;
-  onLongPressAyahMarker: (
-    pageNumber: number,
-    surahId: number,
-    ayahNumber: number,
-    anchorX: number,
-    anchorY: number
-  ) => void;
+  onOpenMutasyabihat: (target: MushafMutasyabihatTarget) => void;
   onLongPressWord: (target: MushafWordLongPressTarget) => void;
+  onLongPressSurah: (surahId: number) => void;
+  onLongPressFired: () => void;
 }
 
 const MushafPageColumn: React.FC<MushafPageColumnProps> = React.memo(
@@ -1159,11 +1172,12 @@ const MushafPageColumn: React.FC<MushafPageColumnProps> = React.memo(
     position,
     compactLandscape = false,
     bookSpread = false,
+    landscapeSingleMode = false,
     isNightMode = false,
+    isMutasyabihatMode = false,
     loaded,
     activeAyahKey,
     activeWordKey,
-    searchMatchedWordKeys,
     testMode,
     revealedAyahs,
     memorizedAyahSet,
@@ -1172,11 +1186,18 @@ const MushafPageColumn: React.FC<MushafPageColumnProps> = React.memo(
     dragOffsetX,
     onRetry,
     onToggleRevealAyah,
-    onTapAyahMarker,
-    onLongPressAyahMarker,
+    onOpenMutasyabihat,
     onLongPressWord,
+    onLongPressSurah,
+    onLongPressFired,
   }) => {
     const { t } = useLanguage();
+    const landscapeScrollRef = useRef<HTMLDivElement | null>(null);
+    useEffect(() => {
+      if (landscapeSingleMode && landscapeScrollRef.current) {
+        landscapeScrollRef.current.scrollTop = 0;
+      }
+    }, [landscapeSingleMode, pageNum]);
     const sheetFontFamily = getQcfFontFamily(pageNum);
     const fallbackPage = PAGE_BY_NUM[pageNum];
     const resolvedData =
@@ -1211,29 +1232,321 @@ const MushafPageColumn: React.FC<MushafPageColumnProps> = React.memo(
     // Authentic Madinah spread corner placement:
     // - Spread Right Page (odd): Juz on OUTER right, Surah on INNER left
     // - Spread Left Page (even): Juz on OUTER left, Surah on INNER right
-    // - Single Page: Surah on right, Juz on left (matches existing layout)
-    const leftCornerText =
-      position === 'right' ? frameArabicSurah : frameArabicJuz;
-    const rightCornerText =
-      position === 'right' ? frameArabicJuz : frameArabicSurah;
+    // - Landscape Full-Width 1-Page Mode: Surah on top-left, Juz on top-right
+    // - Portrait Single Page: Juz on left, Surah on right
+    const leftCornerText = landscapeSingleMode
+      ? frameArabicSurah
+      : position === 'right'
+        ? frameArabicSurah
+        : frameArabicJuz;
+    const rightCornerText = landscapeSingleMode
+      ? frameArabicJuz
+      : position === 'right'
+        ? frameArabicJuz
+        : frameArabicSurah;
 
-    const outerPaddingClass = compactLandscape
-      ? position === 'right'
-        ? 'py-1.5 pr-2 pl-2.5'
-        : 'py-1.5 pl-2 pr-2.5'
-      : bookSpread
+    const outerPaddingClass = landscapeSingleMode
+      ? 'p-0'
+      : compactLandscape
         ? position === 'right'
-          ? 'py-2.5 pr-3 pl-3.5'
-          : 'py-2.5 pl-3 pr-3.5'
-        : position === 'single'
-          ? 'p-1.5 sm:p-2'
-          : position === 'right'
-            ? 'py-1.5 pr-1.5 pl-0.5 sm:py-2 sm:pr-2 sm:pl-1'
-            : 'py-1.5 pl-1.5 pr-0.5 sm:py-2 sm:pl-2 sm:pr-1';
+          ? 'py-1.5 pr-2 pl-2.5'
+          : 'py-1.5 pl-2 pr-2.5'
+        : bookSpread
+          ? position === 'right'
+            ? 'py-2.5 pr-3 pl-3.5'
+            : 'py-2.5 pl-3 pr-3.5'
+          : position === 'single'
+            ? 'p-1.5 sm:p-2'
+            : position === 'right'
+              ? 'py-1.5 pr-1.5 pl-0.5 sm:py-2 sm:pr-2 sm:pl-1'
+              : 'py-1.5 pl-1.5 pr-0.5 sm:py-2 sm:pl-2 sm:pr-1';
 
-    const paperBgClass = isNightMode ? 'bg-[#16181D]' : 'bg-[#F6F1E7]';
+    const paperBgClass = isNightMode
+      ? 'bg-[#16181D]'
+      : landscapeSingleMode
+        ? 'bg-[#FAF6EB]'
+        : 'bg-[#F6F1E7]';
     const frameBorderClass = isNightMode ? 'border-[#343944]' : 'border-[#D8CBB8]';
     const cornerOrnamentClass = isNightMode ? 'text-[#C6A769]/80' : 'text-[#B8A282]';
+
+    const renderPageStageInner = () => (
+      <>
+        {/* Top Running Header */}
+        <div
+          dir="ltr"
+          className={`flex shrink-0 items-center justify-between gap-2 border-b ${frameBorderClass} overflow-visible ${
+            landscapeSingleMode
+              ? 'px-4 sm:px-7 py-1.5 sm:py-2'
+              : compactLandscape
+                ? 'h-[22px] px-3.5'
+                : 'px-3.5 py-0.5 sm:py-1 gap-3'
+          }`}
+        >
+          <span
+            dir="rtl"
+            lang="ar"
+            className={`font-arabic ${
+              isNightMode ? 'text-[#EDE7DA]/90' : 'text-[#241C15]/90'
+            } whitespace-nowrap overflow-visible ${
+              landscapeSingleMode
+                ? 'text-sm sm:text-base leading-[1.6]'
+                : compactLandscape
+                  ? 'text-[10.5px] leading-[1.35]'
+                  : 'text-xs sm:text-sm leading-[1.7]'
+            }`}
+          >
+            {leftCornerText}
+          </span>
+
+          <span
+            dir="rtl"
+            lang="ar"
+            className={`font-arabic ${
+              isNightMode ? 'text-[#F3EFE6]' : 'text-[#241C15]'
+            } whitespace-nowrap shrink-0 overflow-visible ${
+              landscapeSingleMode
+                ? 'text-sm sm:text-base leading-[1.6]'
+                : compactLandscape
+                  ? 'text-[10.5px] leading-[1.35]'
+                  : 'text-xs sm:text-sm leading-[1.7]'
+            }`}
+          >
+            {rightCornerText}
+          </span>
+        </div>
+
+        <div
+          ref={landscapeSingleMode ? landscapeScrollRef : undefined}
+          className={
+            landscapeSingleMode
+              ? 'mushaf-landscape-single-scroll flex flex-col'
+              : 'flex flex-1 min-h-0 flex-col overflow-hidden'
+          }
+        >
+          {/* 15-Line QCF V2 Mushaf Stage */}
+          <div className="mushaf-lines-container">
+            {showLoading ? (
+              <div
+                aria-busy="true"
+                aria-label={t.mushafReader.loadingPageAria(pageNum)}
+                className="mushaf-lines-stage"
+              >
+                {Array.from({ length: 15 }, (_, idx) => (
+                  <div key={idx} className="mushaf-line-row">
+                    <div
+                      className={`h-3 rounded animate-pulse ${
+                        isNightMode ? 'bg-[#262A33]' : 'bg-[#DFD5BE]'
+                      } ${
+                        idx === 0 || idx === 14
+                          ? 'w-4/5 mx-auto opacity-80'
+                          : idx % 2 === 1
+                            ? 'w-[96%] mx-auto opacity-90'
+                            : 'w-full'
+                      }`}
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : showError ? (
+              <div className="flex h-full w-full flex-col items-center justify-center text-center py-6 px-4 space-y-4">
+                <div
+                  className={`flex h-12 w-12 items-center justify-center rounded-2xl ${
+                    isNightMode
+                      ? 'bg-[#D4B475]/15 text-[#D4B475]'
+                      : 'bg-[#4A1D24]/10 text-[#4A1D24]'
+                  }`}
+                >
+                  <BookOpen className="h-6 w-6" />
+                </div>
+                <p
+                  className={`max-w-sm text-sm font-medium leading-relaxed ${
+                    isNightMode ? 'text-[#F0ECE1]/85' : 'text-[#4A1D24]/85'
+                  }`}
+                >
+                  {loaded.errorMessage}
+                </p>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRetry();
+                  }}
+                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2 text-xs font-semibold shadow-sm transition-transform active:scale-95 cursor-pointer ${
+                    isNightMode
+                      ? 'bg-[#8E6F2C] text-[#FAF6EB]'
+                      : 'bg-[#4A1D24] text-[#F7F2E7]'
+                  }`}
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  <span>{t.mushafReader.reloadPageBtn}</span>
+                </button>
+              </div>
+            ) : (
+              <div
+                dir="rtl"
+                lang="ar"
+                className={`mushaf-lines-stage relative ${
+                  position === 'single' && !landscapeSingleMode
+                    ? 'mushaf-lines-stage--portrait-dense'
+                    : ''
+                } ${
+                  resolvedData?.isOpeningFrame
+                    ? 'mushaf-lines-stage--opening'
+                    : ''
+                } ${isDraggingPage ? 'select-none transition-none!' : ''}`}
+                  style={{
+                    transform:
+                      dragOffsetX !== 0
+                        ? `translate3d(${dragOffsetX.toFixed(1)}px, 0, 0)`
+                        : undefined,
+                  }}
+                >
+                  {(resolvedData?.lines ?? []).map((slot) => {
+                    if (slot.kind === 'surah_header') {
+                      const surahInfo = SURAH_BY_NUM[slot.surahId];
+                      const arabicTitle = formatArabicSurahTitle(
+                        surahInfo?.ar,
+                        slot.surahId
+                      );
+                      return (
+                        <div
+                          key={`line-${pageNum}-${slot.lineNumber}-hdr-${slot.surahId}`}
+                          className="mushaf-line-row justify-center"
+                        >
+                          <MushafSurahHeaderBanner
+                            surahId={slot.surahId}
+                            arabicTitle={arabicTitle}
+                            isNightMode={isNightMode}
+                            compactLandscape={compactLandscape}
+                            landscapeSingleMode={landscapeSingleMode}
+                            onLongPressSurah={onLongPressSurah}
+                            onLongPressFired={onLongPressFired}
+                          />
+                        </div>
+                      );
+                    }
+
+                    if (slot.kind === 'basmalah') {
+                      return (
+                        <MushafBasmalahLine
+                          key={`line-${pageNum}-${slot.lineNumber}-basmalah-${slot.surahId}`}
+                          useBasmalahFallback={useBasmalahFallback}
+                          fontVersion={loaded.fontReadyVersion}
+                          isNightMode={isNightMode}
+                        />
+                      );
+                    }
+
+                    if (slot.kind === 'empty') {
+                      return (
+                        <div
+                          key={`line-${pageNum}-${slot.lineNumber}-empty`}
+                          aria-hidden="true"
+                          className="mushaf-line-row mushaf-line-row--empty select-none"
+                        >
+                          &nbsp;
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <MushafTextLine
+                        key={`line-${pageNum}-${slot.lineNumber}`}
+                        pageNumber={pageNum}
+                        words={slot.words}
+                        centered={slot.centered}
+                        pageFontFamily={sheetFontFamily}
+                        useFallbackFont={useFallback}
+                        isNightMode={isNightMode}
+                        isMutasyabihatMode={isMutasyabihatMode}
+                        fontVersion={loaded.fontReadyVersion}
+                        activeAyahKey={activeAyahKey}
+                        activeWordKey={activeWordKey}
+                        testMode={testMode}
+                        revealedAyahs={revealedAyahs}
+                        onToggleRevealAyah={onToggleRevealAyah}
+                        onOpenMutasyabihat={onOpenMutasyabihat}
+                        memorizedAyahSet={memorizedAyahSet}
+                        fluentAyahSet={fluentAyahSet}
+                        onLongPressWord={onLongPressWord}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+          </div>
+
+          {/* Bottom Centered Arabic Page Number */}
+          <div
+            className={`border-t ${frameBorderClass} flex shrink-0 items-center justify-center ${
+              landscapeSingleMode
+                ? 'py-3 px-4'
+                : compactLandscape
+                  ? 'h-[20px] px-2'
+                  : 'px-3 py-0.5'
+            }`}
+          >
+            <div
+              className={`inline-flex items-center rounded-full border shadow-2xs ${
+                isNightMode
+                  ? 'border-[#3C414E] bg-[#1D2027]'
+                  : 'border-[#D8CBB8] bg-[#FAF6EB]'
+              } ${
+                compactLandscape && !landscapeSingleMode
+                  ? 'gap-1 px-2 py-[1px]'
+                  : 'gap-1.5 px-3 py-0.5'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`${
+                  isNightMode ? 'text-[#D4B475]' : 'text-[#9E824B]'
+                } ${
+                  compactLandscape && !landscapeSingleMode
+                    ? 'text-[7px]'
+                    : 'text-[9px]'
+                }`}
+              >
+                ❖
+              </span>
+              <span
+                className={`font-arabic font-bold leading-none pt-0.5 ${
+                  isNightMode ? 'text-[#F0ECE1]' : 'text-[#241C15]'
+                } ${
+                  compactLandscape && !landscapeSingleMode
+                    ? 'text-[11px]'
+                    : 'text-sm sm:text-base'
+                }`}
+              >
+                {toArabicIndicDigits(pageNum)}
+              </span>
+              <span
+                aria-hidden="true"
+                className={`${
+                  isNightMode ? 'text-[#D4B475]' : 'text-[#9E824B]'
+                } ${
+                  compactLandscape && !landscapeSingleMode
+                    ? 'text-[7px]'
+                    : 'text-[9px]'
+                }`}
+              >
+                ❖
+              </span>
+            </div>
+          </div>
+        </div>
+      </>
+    );
+
+    if (landscapeSingleMode) {
+      return (
+        <div
+          className={`relative flex flex-1 min-w-0 h-full flex-col ${paperBgClass} box-border overflow-hidden`}
+        >
+          {renderPageStageInner()}
+        </div>
+      );
+    }
 
     return (
       <div
@@ -1286,276 +1599,7 @@ const MushafPageColumn: React.FC<MushafPageColumnProps> = React.memo(
               ✦
             </span>
 
-            {/* Top Running Header */}
-            <div
-              dir="ltr"
-              className={`flex shrink-0 items-center justify-between gap-2 border-b ${frameBorderClass} overflow-visible ${
-                compactLandscape
-                  ? 'h-[22px] px-3.5'
-                  : 'px-3.5 py-0.5 sm:py-1 gap-3'
-              }`}
-            >
-              <span
-                dir="rtl"
-                lang="ar"
-                className={`font-arabic ${
-                  isNightMode ? 'text-[#EDE7DA]/90' : 'text-[#241C15]/90'
-                } whitespace-nowrap overflow-visible ${
-                  compactLandscape
-                    ? 'text-[10.5px] leading-[1.35]'
-                    : 'text-xs sm:text-sm leading-[1.7]'
-                }`}
-              >
-                {leftCornerText}
-              </span>
-
-              <span
-                dir="rtl"
-                lang="ar"
-                className={`font-arabic ${
-                  isNightMode ? 'text-[#F3EFE6]' : 'text-[#241C15]'
-                } whitespace-nowrap shrink-0 overflow-visible ${
-                  compactLandscape
-                    ? 'text-[10.5px] leading-[1.35]'
-                    : 'text-xs sm:text-sm leading-[1.7]'
-                }`}
-              >
-                {rightCornerText}
-              </span>
-            </div>
-
-            {/* 15-Line QCF V2 Mushaf Stage */}
-            <div className="mushaf-lines-container">
-              {showLoading ? (
-                <div
-                  aria-busy="true"
-                  aria-label={t.mushafReader.loadingPageAria(pageNum)}
-                  className="mushaf-lines-stage"
-                >
-                  {Array.from({ length: 15 }, (_, idx) => (
-                    <div key={idx} className="mushaf-line-row">
-                      <div
-                        className={`h-3 rounded animate-pulse ${
-                          isNightMode ? 'bg-[#262A33]' : 'bg-[#DFD5BE]'
-                        } ${
-                          idx === 0 || idx === 14
-                            ? 'w-4/5 mx-auto opacity-80'
-                            : idx % 2 === 1
-                              ? 'w-[96%] mx-auto opacity-90'
-                              : 'w-full'
-                        }`}
-                      />
-                    </div>
-                  ))}
-                </div>
-              ) : showError ? (
-                <div className="flex h-full w-full flex-col items-center justify-center text-center py-6 px-4 space-y-4">
-                  <div
-                    className={`flex h-12 w-12 items-center justify-center rounded-2xl ${
-                      isNightMode
-                        ? 'bg-[#D4B475]/15 text-[#D4B475]'
-                        : 'bg-[#4A1D24]/10 text-[#4A1D24]'
-                    }`}
-                  >
-                    <BookOpen className="h-6 w-6" />
-                  </div>
-                  <p
-                    className={`max-w-sm text-sm font-medium leading-relaxed ${
-                      isNightMode ? 'text-[#F0ECE1]/85' : 'text-[#4A1D24]/85'
-                    }`}
-                  >
-                    {loaded.errorMessage}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onRetry();
-                    }}
-                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2 text-xs font-semibold shadow-sm transition-transform active:scale-95 cursor-pointer ${
-                      isNightMode
-                        ? 'bg-[#8E6F2C] text-[#FAF6EB]'
-                        : 'bg-[#4A1D24] text-[#F7F2E7]'
-                    }`}
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    <span>{t.mushafReader.reloadPageBtn}</span>
-                  </button>
-                </div>
-              ) : (
-                <div
-                  dir="rtl"
-                  lang="ar"
-                  className={`mushaf-lines-stage relative ${
-                    position === 'single'
-                      ? 'mushaf-lines-stage--portrait-dense'
-                      : ''
-                  } ${
-                    resolvedData?.isOpeningFrame
-                      ? 'mushaf-lines-stage--opening'
-                      : ''
-                  } ${isDraggingPage ? 'select-none transition-none!' : ''}`}
-                  style={{
-                    transform:
-                      dragOffsetX !== 0
-                        ? `translate3d(${dragOffsetX.toFixed(1)}px, 0, 0)`
-                        : undefined,
-                  }}
-                >
-                  {(resolvedData?.lines ?? []).map((slot) => {
-                    if (slot.kind === 'surah_header') {
-                      const surahInfo = SURAH_BY_NUM[slot.surahId];
-                      const arabicTitle = formatArabicSurahTitle(
-                        surahInfo?.ar,
-                        slot.surahId
-                      );
-                      return (
-                        <div
-                          key={`line-${pageNum}-${slot.lineNumber}-hdr-${slot.surahId}`}
-                          className="mushaf-line-row justify-center"
-                        >
-                          <div
-                            className={`flex h-[88%] w-full items-center justify-between gap-2 border overflow-visible ${
-                              isNightMode
-                                ? 'border-[#3C414E] bg-gradient-to-r from-[#1D2027] via-[#252932] to-[#1D2027] shadow-[inset_0_1px_1px_rgba(255,255,255,0.06)]'
-                                : 'border-[#D8CBB8] bg-gradient-to-r from-[#EFE6D2] via-[#FAF6EB] to-[#EFE6D2] shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)]'
-                            } ${
-                              compactLandscape
-                                ? 'rounded-md px-2'
-                                : 'rounded-lg px-3'
-                            }`}
-                          >
-                            <span
-                              aria-hidden="true"
-                              className={`${
-                                isNightMode ? 'text-[#D4B475]' : 'text-[#9E824B]'
-                              } select-none shrink-0 ${
-                                compactLandscape ? 'text-[8px]' : 'text-[10px]'
-                              }`}
-                            >
-                              ❁
-                            </span>
-                            <span
-                              dir="rtl"
-                              lang="ar"
-                              className={`font-arabic text-[0.86em] font-bold leading-[1.4] ${
-                                isNightMode ? 'text-[#F3EFE6]' : 'text-[#241C15]'
-                              } text-center whitespace-nowrap overflow-visible`}
-                            >
-                              {arabicTitle}
-                            </span>
-                            <span
-                              aria-hidden="true"
-                              className={`${
-                                isNightMode ? 'text-[#D4B475]' : 'text-[#9E824B]'
-                              } select-none shrink-0 ${
-                                compactLandscape ? 'text-[8px]' : 'text-[10px]'
-                              }`}
-                            >
-                              ❁
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    }
-
-                    if (slot.kind === 'basmalah') {
-                      return (
-                        <MushafBasmalahLine
-                          key={`line-${pageNum}-${slot.lineNumber}-basmalah-${slot.surahId}`}
-                          useBasmalahFallback={useBasmalahFallback}
-                          fontVersion={loaded.fontReadyVersion}
-                          isNightMode={isNightMode}
-                        />
-                      );
-                    }
-
-                    if (slot.kind === 'empty') {
-                      return (
-                        <div
-                          key={`line-${pageNum}-${slot.lineNumber}-empty`}
-                          aria-hidden="true"
-                          className="mushaf-line-row mushaf-line-row--empty select-none"
-                        >
-                          &nbsp;
-                        </div>
-                      );
-                    }
-
-                    return (
-                      <MushafTextLine
-                        key={`line-${pageNum}-${slot.lineNumber}`}
-                        pageNumber={pageNum}
-                        words={slot.words}
-                        centered={slot.centered}
-                        pageFontFamily={sheetFontFamily}
-                        useFallbackFont={useFallback}
-                        isNightMode={isNightMode}
-                        fontVersion={loaded.fontReadyVersion}
-                        activeAyahKey={activeAyahKey}
-                        activeWordKey={activeWordKey}
-                        searchMatchedWordKeys={searchMatchedWordKeys}
-                        testMode={testMode}
-                        revealedAyahs={revealedAyahs}
-                        onToggleRevealAyah={onToggleRevealAyah}
-                        memorizedAyahSet={memorizedAyahSet}
-                        fluentAyahSet={fluentAyahSet}
-                        onTapAyahMarker={onTapAyahMarker}
-                        onLongPressAyahMarker={onLongPressAyahMarker}
-                        onLongPressWord={onLongPressWord}
-                      />
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Bottom Centered Arabic Page Number */}
-            <div
-              className={`border-t ${frameBorderClass} flex shrink-0 items-center justify-center ${
-                compactLandscape ? 'h-[20px] px-2' : 'px-3 py-0.5'
-              }`}
-            >
-              <div
-                className={`inline-flex items-center rounded-full border shadow-2xs ${
-                  isNightMode
-                    ? 'border-[#3C414E] bg-[#1D2027]'
-                    : 'border-[#D8CBB8] bg-[#FAF6EB]'
-                } ${
-                  compactLandscape ? 'gap-1 px-2 py-[1px]' : 'gap-1.5 px-3 py-0.5'
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`${
-                    isNightMode ? 'text-[#D4B475]' : 'text-[#9E824B]'
-                  } ${
-                    compactLandscape ? 'text-[7px]' : 'text-[9px]'
-                  }`}
-                >
-                  ❖
-                </span>
-                <span
-                  className={`font-arabic font-bold leading-none pt-0.5 ${
-                    isNightMode ? 'text-[#F0ECE1]' : 'text-[#241C15]'
-                  } ${
-                    compactLandscape ? 'text-[11px]' : 'text-sm sm:text-base'
-                  }`}
-                >
-                  {toArabicIndicDigits(pageNum)}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className={`${
-                    isNightMode ? 'text-[#D4B475]' : 'text-[#9E824B]'
-                  } ${
-                    compactLandscape ? 'text-[7px]' : 'text-[9px]'
-                  }`}
-                >
-                  ❖
-                </span>
-              </div>
-            </div>
+            {renderPageStageInner()}
           </div>
         </div>
       </div>
@@ -1570,31 +1614,23 @@ interface DynamicFlipPageColumnProps {
   position: 'single' | 'right' | 'left';
   compactLandscape?: boolean;
   bookSpread?: boolean;
+  landscapeSingleMode?: boolean;
   isNightMode?: boolean;
+  isMutasyabihatMode?: boolean;
   reloadNonce: number;
   isOnline: boolean;
   activeAyahKey: string | null;
   activeWordKey: string | null;
-  searchMatchedWordKeys?: Set<string>;
   testMode: MemorizationTestMode;
   revealedAyahs: Set<string>;
   getMemorizedSetForPage: (pageNum: number) => Set<string>;
   getFluentSetForPage: (pageNum: number) => Set<string>;
   onRetry: () => void;
   onToggleRevealAyah: (ayahKey: string) => void;
-  onTapAyahMarker: (
-    pageNumber: number,
-    surahId: number,
-    ayahNumber: number
-  ) => void;
-  onLongPressAyahMarker: (
-    pageNumber: number,
-    surahId: number,
-    ayahNumber: number,
-    anchorX: number,
-    anchorY: number
-  ) => void;
+  onOpenMutasyabihat: (target: MushafMutasyabihatTarget) => void;
   onLongPressWord: (target: MushafWordLongPressTarget) => void;
+  onLongPressSurah: (surahId: number) => void;
+  onLongPressFired: () => void;
 }
 
 const DynamicFlipPageColumn: React.FC<DynamicFlipPageColumnProps> = React.memo(
@@ -1603,21 +1639,23 @@ const DynamicFlipPageColumn: React.FC<DynamicFlipPageColumnProps> = React.memo(
     position,
     compactLandscape,
     bookSpread,
+    landscapeSingleMode = false,
     isNightMode = false,
+    isMutasyabihatMode = false,
     reloadNonce,
     isOnline,
     activeAyahKey,
     activeWordKey,
-    searchMatchedWordKeys,
     testMode,
     revealedAyahs,
     getMemorizedSetForPage,
     getFluentSetForPage,
     onRetry,
     onToggleRevealAyah,
-    onTapAyahMarker,
-    onLongPressAyahMarker,
+    onOpenMutasyabihat,
     onLongPressWord,
+    onLongPressSurah,
+    onLongPressFired,
   }) => {
     const loaded = useMushafPageLoader(pageNum, reloadNonce, isOnline);
     const memorizedAyahSet = useMemo(
@@ -1635,11 +1673,12 @@ const DynamicFlipPageColumn: React.FC<DynamicFlipPageColumnProps> = React.memo(
         position={position}
         compactLandscape={compactLandscape}
         bookSpread={bookSpread}
+        landscapeSingleMode={landscapeSingleMode}
         isNightMode={isNightMode}
+        isMutasyabihatMode={isMutasyabihatMode}
         loaded={loaded}
         activeAyahKey={activeAyahKey}
         activeWordKey={activeWordKey}
-        searchMatchedWordKeys={searchMatchedWordKeys}
         testMode={testMode}
         revealedAyahs={revealedAyahs}
         memorizedAyahSet={memorizedAyahSet}
@@ -1648,9 +1687,10 @@ const DynamicFlipPageColumn: React.FC<DynamicFlipPageColumnProps> = React.memo(
         dragOffsetX={0}
         onRetry={onRetry}
         onToggleRevealAyah={onToggleRevealAyah}
-        onTapAyahMarker={onTapAyahMarker}
-        onLongPressAyahMarker={onLongPressAyahMarker}
+        onOpenMutasyabihat={onOpenMutasyabihat}
         onLongPressWord={onLongPressWord}
+        onLongPressSurah={onLongPressSurah}
+        onLongPressFired={onLongPressFired}
       />
     );
   }
@@ -1673,29 +1713,14 @@ interface LiquidGlassMushafReaderProps {
   fluentAyahSet?: Set<string>;
   isChromeVisible?: boolean;
   onChromeVisibleChange?: (visible: boolean) => void;
-  stats?: {
-    memorized: number;
-    fluent: number;
-  };
   isQuickJumpOpen?: boolean;
   onQuickJumpOpenChange?: (open: boolean) => void;
   onQuickJumpSelectPage?: (pageNumber: number) => void;
   onToggleBookmark?: (pageNumber: number) => void;
-  onToggleAyahMemorized?: (
-    pageNumber: number,
-    surahId: number,
-    ayahNumber: number
-  ) => void;
-  onToggleAyahFluent?: (
-    pageNumber: number,
-    surahId: number,
-    ayahNumber: number
-  ) => void;
   onTogglePageMemorized?: (pageNumber: number) => void;
   onTogglePageFluent?: (pageNumber: number) => void;
   onOpenEdgeMenu?: () => void;
   onSelectPage: (pageNumber: number) => void;
-  onSelectAyah?: (surahNumber: number, ayahNumber: number) => void;
 }
 
 export const LiquidGlassMushafReader: React.FC<
@@ -1715,8 +1740,6 @@ export const LiquidGlassMushafReader: React.FC<
   onQuickJumpOpenChange,
   onQuickJumpSelectPage,
   onToggleBookmark,
-  onToggleAyahMemorized,
-  onToggleAyahFluent,
   onTogglePageMemorized,
   onTogglePageFluent,
   onOpenEdgeMenu,
@@ -1757,6 +1780,7 @@ export const LiquidGlassMushafReader: React.FC<
   });
 
   const isSpreadMode = isLandscapeViewport && landscapeSpreadEnabled;
+  const isLandscapeSingleMode = isLandscapeViewport && !landscapeSpreadEnabled;
 
   // Compute displayed pages:
   // - Two-page spread (RTL): Right = odd page (e.g. Hal. 1), Left = even page (e.g. Hal. 2)
@@ -1900,19 +1924,21 @@ export const LiquidGlassMushafReader: React.FC<
     },
     [onQuickJumpOpenChange]
   );
-  const [quickJumpTab, setQuickJumpTab] = useState<'surah' | 'juz' | 'page'>(
-    'surah'
-  );
+  const [quickJumpTab, setQuickJumpTab] = useState<'surah' | 'juz'>('surah');
   const [quickSurahFilter, setQuickSurahFilter] = useState('');
   const [quickPageInput, setQuickPageInput] = useState('');
   const [isPageJumpPopoverOpen, setIsPageJumpPopoverOpen] = useState(false);
 
-  // Mode Uji Hafalan (Blur Ayat & Tap blurred words to peek)
+  // Mode Uji Hafalan (Blur Ayat & Tap blurred words to peek) & Mode Mutasyabihat
   const [testMode, setTestMode] = useState<MemorizationTestMode>('normal');
   const [revealedAyahs, setRevealedAyahs] = useState<Set<string>>(
     () => new Set()
   );
   const [isTestModePopoverOpen, setIsTestModePopoverOpen] = useState(false);
+  const [isVerseSearchOpen, setIsVerseSearchOpen] = useState(false);
+  const [isMutasyabihatMode, setIsMutasyabihatMode] = useState(false);
+  const [mutasyabihatTarget, setMutasyabihatTarget] =
+    useState<MushafMutasyabihatTarget | null>(null);
 
   // Close top popovers automatically when chrome hides
   useEffect(() => {
@@ -1922,23 +1948,12 @@ export const LiquidGlassMushafReader: React.FC<
     }
   }, [isChromeVisible]);
 
-  // Long-press ayah menu, word meaning popover, search-highlighted ayah, & In-page Tafsir drawer state
-  const [longPressTarget, setLongPressTarget] =
-    useState<AyahLongPressTarget | null>(null);
+  // Long-press word detail + tafsir card state & long-press Surah info card state
   const [wordMeaningTarget, setWordMeaningTarget] =
     useState<MushafWordLongPressTarget | null>(null);
-  const [searchHighlightedAyah, setSearchHighlightedAyah] = useState<{
-    pageNumber: number;
-    surahId: number;
-    ayahNumber: number;
-    query: string;
-  } | null>(null);
+  const [surahInfoTarget, setSurahInfoTarget] = useState<number | null>(null);
   const lastLongPressTsRef = useRef(0);
-  const [tafsirTargetAyah, setTafsirTargetAyah] = useState<{
-    pageNumber: number;
-    surahId: number;
-    ayahNumber: number;
-  } | null>(null);
+  const lastDragMoveTsRef = useRef(0);
 
   // Interactive physical book page-flip state & animation controller
   const [isDraggingPage, setIsDraggingPage] = useState(false);
@@ -1987,19 +2002,34 @@ export const LiquidGlassMushafReader: React.FC<
     });
   }, [cancelFlipAnimation, updateFlipState]);
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        'hafalanku_mushaf_night_mode',
+        isNightMode ? '1' : '0'
+      );
+    } catch {
+      // Ignore storage errors
+    }
+    window.dispatchEvent(
+      new CustomEvent<boolean>('hafalanku:mushaf-night-mode', {
+        detail: isNightMode,
+      })
+    );
+  }, [isNightMode]);
+
   const handleToggleNightMode = useCallback(() => {
-    setIsNightMode((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(
-          'hafalanku_mushaf_night_mode',
-          next ? '1' : '0'
-        );
-      } catch {
-        // Ignore storage errors
-      }
-      return next;
-    });
+    setIsNightMode((prev) => !prev);
+  }, []);
+
+  useEffect(() => {
+    if (!isMutasyabihatMode) {
+      setMutasyabihatTarget(null);
+    }
+  }, [isMutasyabihatMode]);
+
+  const handleToggleMutasyabihatMode = useCallback(() => {
+    setIsMutasyabihatMode((prev) => !prev);
   }, []);
 
   // Cancel active flip if page jumps externally (Quick Jump, Scrubber, Audio Auto-Advance)
@@ -2282,118 +2312,10 @@ export const LiquidGlassMushafReader: React.FC<
 
   // Reset only page-local transient overlays on page turn — NEVER stop audio!
   useEffect(() => {
-    setLongPressTarget(null);
     setWordMeaningTarget(null);
-    setTafsirTargetAyah(null);
+    setMutasyabihatTarget(null);
     setRevealedAyahs(new Set());
-    setSearchHighlightedAyah((prev) => {
-      if (!prev) return null;
-      if (
-        prev.pageNumber === pageNumber ||
-        prev.pageNumber === rightPageNum ||
-        prev.pageNumber === leftPageNum
-      ) {
-        return prev;
-      }
-      return null;
-    });
   }, [displayAnchor, leftPageNum, pageNumber, rightPageNum]);
-
-  // Verify searched ayah exists on the loaded Mushaf page (or auto-adjust if a boundary verse sits on an adjacent page)
-  useEffect(() => {
-    if (!searchHighlightedAyah) return;
-    const { pageNumber: targetP, surahId, ayahNumber } = searchHighlightedAyah;
-
-    const loadedTarget =
-      rightLoaded.data?.pageNumber === targetP
-        ? rightLoaded.data
-        : leftLoaded.data?.pageNumber === targetP
-          ? leftLoaded.data
-          : null;
-
-    if (!loadedTarget) return;
-
-    const pageHasAyah = (pData: QcfMushafPageData): boolean => {
-      for (const slot of pData.lines) {
-        if (slot.kind !== 'text') continue;
-        for (const w of slot.words) {
-          if (w.surahId === surahId && w.ayahNumber === ayahNumber) {
-            return true;
-          }
-        }
-      }
-      return false;
-    };
-
-    if (pageHasAyah(loadedTarget)) return;
-
-    let cancelled = false;
-    const candidates = [targetP + 1, targetP - 1].filter(
-      (p) => p >= 1 && p <= 604
-    );
-
-    void (async () => {
-      for (const candidatePage of candidates) {
-        try {
-          const adjData = await fetchMushafPage(candidatePage);
-          if (cancelled) return;
-          if (pageHasAyah(adjData)) {
-            setSearchHighlightedAyah((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    pageNumber: candidatePage,
-                  }
-                : null
-            );
-            setQuickPageInput(String(candidatePage));
-            onSelectPage(candidatePage);
-            return;
-          }
-        } catch {
-          // Ignore network errors on neighbor check
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    searchHighlightedAyah,
-    rightLoaded.data,
-    leftLoaded.data,
-    onSelectPage,
-  ]);
-
-  // Enrich local ayah search index with full verse texts whenever a Mushaf page loads
-  useEffect(() => {
-    const pagesData = [rightLoaded.data, leftLoaded.data];
-    for (const pData of pagesData) {
-      if (!pData) continue;
-      const byVerse = new Map<string, { s: number; a: number; words: string[] }>();
-      for (const slot of pData.lines) {
-        if (slot.kind !== 'text') continue;
-        for (const w of slot.words) {
-          if (w.charType === 'end' || !w.textUthmani) continue;
-          const k = `${w.surahId}:${w.ayahNumber}`;
-          const existing = byVerse.get(k);
-          if (existing) {
-            existing.words.push(w.textUthmani);
-          } else {
-            byVerse.set(k, {
-              s: w.surahId,
-              a: w.ayahNumber,
-              words: [w.textUthmani],
-            });
-          }
-        }
-      }
-      for (const item of byVerse.values()) {
-        enrichAyahSearchIndexText(item.s, item.a, item.words.join(' '));
-      }
-    }
-  }, [rightLoaded.data, leftLoaded.data]);
 
   const handleTogglePlayPauseAudio = useCallback(() => {
     murottalAudioEngine.togglePlayPause(visibleAyahPlaylist[0]);
@@ -2450,58 +2372,81 @@ export const LiquidGlassMushafReader: React.FC<
     }
   }, [visibleAyahPlaylist, rightPageNum]);
 
-  // Disable all click & long-press actions on ayah number medallions per specification
-  const handleTapAyahMarker = useCallback(
-    (_targetPageNum: number, _surahId: number, _ayahNumber: number) => {
-      // Intentionally no-op: clicking an ayah number must not open tafsir or audio player
-    },
-    []
-  );
-
-  const handleLongPressAyahMarker = useCallback(
-    (
-      _targetPageNum: number,
-      _surahId: number,
-      _ayahNumber: number,
-      _anchorX: number,
-      _anchorY: number
-    ) => {
-      // Intentionally no-op: long-pressing an ayah number is disabled
-    },
-    []
-  );
-
   const handleLongPressWord = useCallback(
     (target: MushafWordLongPressTarget) => {
       lastLongPressTsRef.current = Date.now();
       setIsPageJumpPopoverOpen(false);
       setIsTestModePopoverOpen(false);
-      setLongPressTarget(null);
-      setWordMeaningTarget(target);
-    },
-    []
-  );
 
-  const handlePlayFromLongPress = useCallback(
-    (targetPageNum: number, surahId: number, ayahNumber: number) => {
-      const snap = murottalAudioEngine.getSnapshot();
-      const current = snap.currentTrack;
-      if (
-        current &&
-        current.surahId === surahId &&
-        current.ayahNumber === ayahNumber &&
-        snap.status === 'playing'
-      ) {
-        murottalAudioEngine.togglePlayPause();
-        return;
+      // Extract exact QCF V2 word tokens (including fused waqf glyphs) & end-of-ayah marker
+      // synchronously from loaded/cached Mushaf pages so AYAT UTUH matches the main Mushaf 1:1
+      const tokenMap = new Map<number, MushafAyahWordToken>();
+      let ayahEndMarker: MushafAyahEndToken | undefined;
+      const candidatePages = [
+        target.pageNumber,
+        ...(target.pageNumber < 604 ? [target.pageNumber + 1] : []),
+        ...(target.pageNumber > 1 ? [target.pageNumber - 1] : []),
+      ];
+      for (const pNum of candidatePages) {
+        const pData =
+          (rightLoaded.data?.pageNumber === pNum ? rightLoaded.data : null) ??
+          (leftLoaded.data?.pageNumber === pNum ? leftLoaded.data : null) ??
+          pageCache.get(pNum) ??
+          null;
+        if (!pData) continue;
+        const pageQcfLoaded = loadedQcfFonts.has(getQcfFontFamily(pNum));
+        for (const slot of pData.lines) {
+          if (slot.kind !== 'text') continue;
+          for (const w of slot.words) {
+            if (
+              w.surahId !== target.surahId ||
+              w.ayahNumber !== target.ayahNumber
+            ) {
+              continue;
+            }
+            if (w.charType === 'end') {
+              if (!ayahEndMarker) {
+                ayahEndMarker = {
+                  codeV2: w.codeV2,
+                  pageNumber: pNum,
+                  useFallbackFont: !pageQcfLoaded || !w.codeV2,
+                };
+              }
+            } else {
+              tokenMap.set(w.wordPosition, {
+                wordPosition: w.wordPosition,
+                textUthmani: w.textUthmani.trim(),
+                codeV2: w.codeV2,
+                pageNumber: pNum,
+                useFallbackFont: !pageQcfLoaded || !w.codeV2,
+              });
+            }
+          }
+        }
       }
-      void murottalAudioEngine.playTrack({
-        pageNumber: targetPageNum,
-        surahId,
-        ayahNumber,
+
+      const ayahWords =
+        tokenMap.size > 0
+          ? Array.from(tokenMap.values()).sort(
+              (a, b) => a.wordPosition - b.wordPosition
+            )
+          : undefined;
+      const fullAyahArabic =
+        ayahWords && ayahWords.length > 0
+          ? ayahWords
+              .map((tk) => tk.textUthmani)
+              .filter(Boolean)
+              .join(' ')
+          : undefined;
+
+      setWordMeaningTarget({
+        ...target,
+        fullAyahArabic,
+        ayahWords,
+        ayahEndMarker,
       });
     },
-    []
+    [leftLoaded.data, rightLoaded.data]
   );
 
   const handleSelectTestMode = useCallback(
@@ -2526,6 +2471,31 @@ export const LiquidGlassMushafReader: React.FC<
     });
   }, []);
 
+  const handleOpenMutasyabihat = useCallback(
+    (target: MushafMutasyabihatTarget) => {
+      if (Date.now() - lastSwipeTsRef.current < 350) return;
+      if (Date.now() - lastDragMoveTsRef.current < 320) return;
+      if (Date.now() - lastLongPressTsRef.current < 650) return;
+      setIsPageJumpPopoverOpen(false);
+      setIsTestModePopoverOpen(false);
+      setMutasyabihatTarget(target);
+    },
+    []
+  );
+
+  const handleSurahLongPressFired = useCallback(() => {
+    lastLongPressTsRef.current = Date.now();
+  }, []);
+
+  const handleLongPressSurah = useCallback((surahId: number) => {
+    lastLongPressTsRef.current = Date.now();
+    setIsPageJumpPopoverOpen(false);
+    setIsTestModePopoverOpen(false);
+    setWordMeaningTarget(null);
+    setMutasyabihatTarget(null);
+    setSurahInfoTarget(surahId);
+  }, []);
+
   /* ==========================================================================
    * Keyboard & Horizontal RTL Swipe Gestures
    * ========================================================================== */
@@ -2539,6 +2509,7 @@ export const LiquidGlassMushafReader: React.FC<
         targetTag === 'SELECT'
       ) {
         if (e.key === 'Escape') {
+          if (isVerseSearchOpen) setIsVerseSearchOpen(false);
           if (isQuickJumpOpen) setIsQuickJumpOpen(false);
           if (isPageJumpPopoverOpen) setIsPageJumpPopoverOpen(false);
           if (isTestModePopoverOpen) setIsTestModePopoverOpen(false);
@@ -2546,12 +2517,20 @@ export const LiquidGlassMushafReader: React.FC<
         return;
       }
       if (e.key === 'Escape') {
-        if (wordMeaningTarget) {
-          setWordMeaningTarget(null);
+        if (isVerseSearchOpen) {
+          setIsVerseSearchOpen(false);
           return;
         }
-        if (longPressTarget) {
-          setLongPressTarget(null);
+        if (surahInfoTarget) {
+          setSurahInfoTarget(null);
+          return;
+        }
+        if (mutasyabihatTarget) {
+          setMutasyabihatTarget(null);
+          return;
+        }
+        if (wordMeaningTarget) {
+          setWordMeaningTarget(null);
           return;
         }
         if (isQuickJumpOpen) {
@@ -2572,11 +2551,13 @@ export const LiquidGlassMushafReader: React.FC<
         }
       }
       if (
+        isVerseSearchOpen ||
         isQuickJumpOpen ||
         isPageJumpPopoverOpen ||
         isTestModePopoverOpen ||
-        longPressTarget ||
-        wordMeaningTarget
+        wordMeaningTarget ||
+        mutasyabihatTarget ||
+        surahInfoTarget
       ) {
         return;
       }
@@ -2591,12 +2572,14 @@ export const LiquidGlassMushafReader: React.FC<
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
+    isVerseSearchOpen,
     isQuickJumpOpen,
     isPageJumpPopoverOpen,
     isTestModePopoverOpen,
     isChromeVisible,
-    longPressTarget,
     wordMeaningTarget,
+    mutasyabihatTarget,
+    surahInfoTarget,
     goNextPage,
     goPrevPage,
     setIsQuickJumpOpen,
@@ -2819,6 +2802,7 @@ export const LiquidGlassMushafReader: React.FC<
 
   const handleStagePointerDown = (e: React.PointerEvent<HTMLElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (wordMeaningTarget || mutasyabihatTarget) return;
 
     // Multi-touch (e.g. second finger) cleanly aborts any active single-finger page pull
     if (!e.isPrimary) {
@@ -2866,9 +2850,17 @@ export const LiquidGlassMushafReader: React.FC<
 
     const deltaX = e.clientX - state.startX;
     const deltaY = e.clientY - state.startY;
+    if (Math.hypot(deltaX, deltaY) > 12) {
+      lastDragMoveTsRef.current = Date.now();
+    }
 
     if (!state.horizontalLocked) {
-      if (Math.abs(deltaX) >= 4 && Math.abs(deltaX) >= Math.abs(deltaY) * 1.1) {
+      const lockDx = isLandscapeSingleMode ? 14 : 4;
+      const lockRatio = isLandscapeSingleMode ? 1.45 : 1.1;
+      if (
+        Math.abs(deltaX) >= lockDx &&
+        Math.abs(deltaX) >= Math.abs(deltaY) * lockRatio
+      ) {
         state.horizontalLocked = true;
         cancelFlipAnimation();
         setIsDraggingPage(true);
@@ -2881,8 +2873,8 @@ export const LiquidGlassMushafReader: React.FC<
           // Ignore if element is unmounted or pointer cannot be captured
         }
       } else if (
-        Math.abs(deltaY) > 16 &&
-        Math.abs(deltaY) > Math.abs(deltaX) * 1.35
+        Math.abs(deltaY) > (isLandscapeSingleMode ? 10 : 16) &&
+        Math.abs(deltaY) > Math.abs(deltaX) * (isLandscapeSingleMode ? 1.15 : 1.35)
       ) {
         state.active = false;
         state.pointerId = null;
@@ -2932,25 +2924,39 @@ export const LiquidGlassMushafReader: React.FC<
     };
   }, [cancelHorizontalGesture, finishHorizontalGesture]);
 
-  // Single tap/click on non-interactive Mushaf surface toggles ALL chrome
+  // Single tap/click anywhere on Mushaf surface toggles ALL control/navigation chrome
   const handleMushafSurfaceClick = useCallback(
     (e: React.MouseEvent<HTMLElement>) => {
-      if (Date.now() - lastSwipeTsRef.current < 320) return;
-      if (Date.now() - lastLongPressTsRef.current < 450) return;
-      if (longPressTarget || wordMeaningTarget) return;
+      if (Date.now() - lastSwipeTsRef.current < 350) return;
+      if (Date.now() - lastDragMoveTsRef.current < 320) return;
+      if (Date.now() - lastLongPressTsRef.current < 650) return;
+      if (
+        wordMeaningTarget ||
+        mutasyabihatTarget ||
+        surahInfoTarget ||
+        isVerseSearchOpen ||
+        isQuickJumpOpen ||
+        isPageJumpPopoverOpen ||
+        isTestModePopoverOpen
+      ) {
+        return;
+      }
 
       const targetEl = e.target as HTMLElement | null;
-      if (targetEl?.closest('button, a, input, [role="button"]')) return;
-
-      if (searchHighlightedAyah) {
-        setSearchHighlightedAyah(null);
+      if (targetEl?.closest('button, a, input, select, textarea, [role="button"]')) {
+        return;
       }
+
       setIsChromeVisible((prev) => !prev);
     },
     [
-      longPressTarget,
+      isPageJumpPopoverOpen,
+      isQuickJumpOpen,
+      isTestModePopoverOpen,
+      isVerseSearchOpen,
+      mutasyabihatTarget,
+      surahInfoTarget,
       wordMeaningTarget,
-      searchHighlightedAyah,
       setIsChromeVisible,
     ]
   );
@@ -2964,50 +2970,6 @@ export const LiquidGlassMushafReader: React.FC<
       }
     },
     [goToPage, pageNumber]
-  );
-
-  const handlePreloadSearchPages = useCallback(
-    (pageNumbers: number[]) => {
-      for (const p of pageNumbers) {
-        const clamped = Math.max(1, Math.min(604, p));
-        preloadSpreadAnchor(clamped);
-      }
-    },
-    [preloadSpreadAnchor]
-  );
-
-  const handleSelectAyahSearchMatch = useCallback(
-    (match: AyahSearchMatch) => {
-      const targetPage = Math.max(1, Math.min(604, match.pageNumber));
-      preloadSpreadAnchor(targetPage);
-      setSearchHighlightedAyah({
-        pageNumber: targetPage,
-        surahId: match.surahId,
-        ayahNumber: match.ayahNumber,
-        query: match.searchQuery ?? '',
-      });
-      setQuickPageInput(String(targetPage));
-      setIsPageJumpPopoverOpen(false);
-      setIsTestModePopoverOpen(false);
-      setIsChromeVisible(false);
-
-      if (isQuickJumpOpen) {
-        selectPageFromQuickJump(targetPage);
-      } else {
-        cancelFlipAnimation();
-        updateFlipState(null);
-        onSelectPage(targetPage);
-      }
-    },
-    [
-      cancelFlipAnimation,
-      isQuickJumpOpen,
-      onSelectPage,
-      preloadSpreadAnchor,
-      selectPageFromQuickJump,
-      setIsChromeVisible,
-      updateFlipState,
-    ]
   );
 
   /* ==========================================================================
@@ -3075,64 +3037,11 @@ export const LiquidGlassMushafReader: React.FC<
   const activeAyahKey =
     playingAyah && playingAyah.mode === 'everyayah'
       ? `${playingAyah.surahId}:${playingAyah.ayahNumber}`
-      : longPressTarget
-        ? `${longPressTarget.surahId}:${longPressTarget.ayahNumber}`
-        : tafsirTargetAyah
-          ? `${tafsirTargetAyah.surahId}:${tafsirTargetAyah.ayahNumber}`
-          : null;
+      : null;
 
   const activeWordKey = wordMeaningTarget
     ? `${wordMeaningTarget.surahId}:${wordMeaningTarget.ayahNumber}:${wordMeaningTarget.wordPosition}`
     : null;
-
-  // Compute ONLY the searched word(s) within the selected ayah to receive the background glow
-  const searchMatchedWordKeys = useMemo<Set<string>>(() => {
-    const keys = new Set<string>();
-    if (!searchHighlightedAyah) return keys;
-    const {
-      pageNumber: targetP,
-      surahId,
-      ayahNumber,
-      query,
-    } = searchHighlightedAyah;
-
-    const pageData =
-      (rightLoaded.data?.pageNumber === targetP ? rightLoaded.data : null) ??
-      (leftLoaded.data?.pageNumber === targetP ? leftLoaded.data : null) ??
-      pageCache.get(targetP) ??
-      null;
-
-    if (!pageData) return keys;
-
-    const ayahWords: { wordPosition: number; textUthmani: string }[] = [];
-    for (const slot of pageData.lines) {
-      if (slot.kind !== 'text') continue;
-      for (const w of slot.words) {
-        if (
-          w.charType !== 'end' &&
-          w.surahId === surahId &&
-          w.ayahNumber === ayahNumber
-        ) {
-          ayahWords.push({
-            wordPosition: w.wordPosition,
-            textUthmani: w.textUthmani,
-          });
-        }
-      }
-    }
-
-    if (ayahWords.length === 0) return keys;
-    ayahWords.sort((a, b) => a.wordPosition - b.wordPosition);
-
-    const matchedPositions = resolveSearchedWordPositionsInAyah(
-      ayahWords,
-      query
-    );
-    for (const pos of matchedPositions) {
-      keys.add(`${surahId}:${ayahNumber}:${pos}`);
-    }
-    return keys;
-  }, [searchHighlightedAyah, rightLoaded.data, leftLoaded.data]);
 
   const filteredSurahs = useMemo(() => {
     const q = normalizeSearchText(quickSurahFilter);
@@ -3147,26 +3056,6 @@ export const LiquidGlassMushafReader: React.FC<
     });
   }, [quickSurahFilter]);
 
-  const tafsirArabicText = useMemo(() => {
-    if (!tafsirTargetAyah) return undefined;
-    const sourceData =
-      tafsirTargetAyah.pageNumber === leftPageNum
-        ? leftLoaded.data
-        : rightLoaded.data;
-    if (!sourceData) return undefined;
-    return sourceData.lines
-      .flatMap((slot) => (slot.kind === 'text' ? slot.words : []))
-      .filter(
-        (w) =>
-          w.charType !== 'end' &&
-          w.surahId === tafsirTargetAyah.surahId &&
-          w.ayahNumber === tafsirTargetAyah.ayahNumber &&
-          w.textUthmani
-      )
-      .map((w) => w.textUthmani)
-      .join(' ');
-  }, [leftLoaded.data, leftPageNum, rightLoaded.data, tafsirTargetAyah]);
-
   const handleRetryPageLoad = useCallback(() => {
     setReloadNonce((n) => n + 1);
   }, []);
@@ -3180,11 +3069,12 @@ export const LiquidGlassMushafReader: React.FC<
             position={position}
             compactLandscape={isPhoneLandscape}
             bookSpread={isTabletLandscape && isSpreadMode}
+            landscapeSingleMode={isLandscapeSingleMode}
             isNightMode={isNightMode}
+            isMutasyabihatMode={isMutasyabihatMode}
             loaded={rightLoaded}
             activeAyahKey={activeAyahKey}
             activeWordKey={activeWordKey}
-            searchMatchedWordKeys={searchMatchedWordKeys}
             testMode={testMode}
             revealedAyahs={revealedAyahs}
             memorizedAyahSet={rightMemorizedSet}
@@ -3193,9 +3083,10 @@ export const LiquidGlassMushafReader: React.FC<
             dragOffsetX={0}
             onRetry={handleRetryPageLoad}
             onToggleRevealAyah={handleToggleRevealAyah}
-            onTapAyahMarker={handleTapAyahMarker}
-            onLongPressAyahMarker={handleLongPressAyahMarker}
+            onOpenMutasyabihat={handleOpenMutasyabihat}
             onLongPressWord={handleLongPressWord}
+            onLongPressSurah={handleLongPressSurah}
+            onLongPressFired={handleSurahLongPressFired}
           />
         );
       }
@@ -3207,11 +3098,12 @@ export const LiquidGlassMushafReader: React.FC<
             position={position}
             compactLandscape={isPhoneLandscape}
             bookSpread={isTabletLandscape && isSpreadMode}
+            landscapeSingleMode={isLandscapeSingleMode}
             isNightMode={isNightMode}
+            isMutasyabihatMode={isMutasyabihatMode}
             loaded={leftLoaded}
             activeAyahKey={activeAyahKey}
             activeWordKey={activeWordKey}
-            searchMatchedWordKeys={searchMatchedWordKeys}
             testMode={testMode}
             revealedAyahs={revealedAyahs}
             memorizedAyahSet={leftMemorizedSet}
@@ -3220,9 +3112,10 @@ export const LiquidGlassMushafReader: React.FC<
             dragOffsetX={0}
             onRetry={handleRetryPageLoad}
             onToggleRevealAyah={handleToggleRevealAyah}
-            onTapAyahMarker={handleTapAyahMarker}
-            onLongPressAyahMarker={handleLongPressAyahMarker}
+            onOpenMutasyabihat={handleOpenMutasyabihat}
             onLongPressWord={handleLongPressWord}
+            onLongPressSurah={handleLongPressSurah}
+            onLongPressFired={handleSurahLongPressFired}
           />
         );
       }
@@ -3233,21 +3126,23 @@ export const LiquidGlassMushafReader: React.FC<
           position={position}
           compactLandscape={isPhoneLandscape}
           bookSpread={isTabletLandscape && isSpreadMode}
+          landscapeSingleMode={isLandscapeSingleMode}
           isNightMode={isNightMode}
+          isMutasyabihatMode={isMutasyabihatMode}
           reloadNonce={reloadNonce}
           isOnline={isOnline}
           activeAyahKey={activeAyahKey}
           activeWordKey={activeWordKey}
-          searchMatchedWordKeys={searchMatchedWordKeys}
           testMode={testMode}
           revealedAyahs={revealedAyahs}
           getMemorizedSetForPage={getMemorizedSetForPage}
           getFluentSetForPage={getFluentSetForPage}
           onRetry={handleRetryPageLoad}
           onToggleRevealAyah={handleToggleRevealAyah}
-          onTapAyahMarker={handleTapAyahMarker}
-          onLongPressAyahMarker={handleLongPressAyahMarker}
+          onOpenMutasyabihat={handleOpenMutasyabihat}
           onLongPressWord={handleLongPressWord}
+          onLongPressSurah={handleLongPressSurah}
+          onLongPressFired={handleSurahLongPressFired}
         />
       );
     },
@@ -3256,11 +3151,14 @@ export const LiquidGlassMushafReader: React.FC<
       activeWordKey,
       getFluentSetForPage,
       getMemorizedSetForPage,
-      handleLongPressAyahMarker,
+      handleLongPressSurah,
       handleLongPressWord,
+      handleOpenMutasyabihat,
       handleRetryPageLoad,
-      handleTapAyahMarker,
+      handleSurahLongPressFired,
       handleToggleRevealAyah,
+      isLandscapeSingleMode,
+      isMutasyabihatMode,
       isNightMode,
       isOnline,
       isPhoneLandscape,
@@ -3276,7 +3174,6 @@ export const LiquidGlassMushafReader: React.FC<
       rightLoaded,
       rightMemorizedSet,
       rightPageNum,
-      searchMatchedWordKeys,
       testMode,
     ]
   );
@@ -3305,8 +3202,14 @@ export const LiquidGlassMushafReader: React.FC<
         onPointerCancel={handleStagePointerCancel}
         onDragStart={(e) => e.preventDefault()}
         className={`mushaf-page-frame relative w-full h-full select-none transition-colors duration-200 pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] ${
-          isNightMode ? 'mushaf-night bg-[#0E1014]' : 'bg-[#EFE7D8]'
-        } ${isDraggingPage ? 'cursor-grabbing' : 'cursor-pointer'}`}
+          isNightMode
+            ? `mushaf-night ${isLandscapeSingleMode ? 'bg-[#16181D]' : 'bg-[#0E1014]'}`
+            : isLandscapeSingleMode
+              ? 'bg-[#FAF6EB]'
+              : 'bg-[#EFE7D8]'
+        } ${isLandscapeSingleMode ? 'mushaf-landscape-single-mode' : ''} ${
+          isDraggingPage ? 'cursor-grabbing' : 'cursor-pointer'
+        }`}
       >
         <div
           className={
@@ -3314,9 +3217,11 @@ export const LiquidGlassMushafReader: React.FC<
               ? isPhoneLandscape
                 ? 'mushaf-phone-landscape-viewport'
                 : 'mushaf-tablet-landscape-viewport'
-              : isTabletPortrait || isTabletLandscape
-                ? 'mushaf-tablet-portrait-viewport'
-                : 'mushaf-phone-portrait-viewport'
+              : isLandscapeSingleMode
+                ? 'mushaf-landscape-single-viewport'
+                : isTabletPortrait
+                  ? 'mushaf-tablet-portrait-viewport'
+                  : 'mushaf-phone-portrait-viewport'
           }
         >
           <div
@@ -3326,9 +3231,11 @@ export const LiquidGlassMushafReader: React.FC<
                 ? isPhoneLandscape
                   ? 'mushaf-phone-landscape-book'
                   : 'mushaf-tablet-landscape-book'
-                : isTabletPortrait || isTabletLandscape
-                  ? 'mushaf-tablet-portrait-book'
-                  : 'mushaf-phone-portrait-book'
+                : isLandscapeSingleMode
+                  ? 'mushaf-landscape-single-book'
+                  : isTabletPortrait
+                    ? 'mushaf-tablet-portrait-book'
+                    : 'mushaf-phone-portrait-book'
             }
           >
             <div className="mushaf-page-sheet">
@@ -3346,8 +3253,9 @@ export const LiquidGlassMushafReader: React.FC<
       </article>
 
       {/* ====================================================================
-       * 2. OVERLAY TOP BAR (Fixed above Mushaf — ZERO layout shift)
-       *    Surah • Juz | Tilawah Audio | Uji Hafalan Eye | Book (Landscape) | Night Mode | Hal. X/604 | Bookmark | Menu
+       * 2. MINIMAL INTEGRATED TOP BAR (Thin & Clean above Mushaf Paper)
+       *    Left: ONLY Hamburger Menu (≡)
+       *    Center: ONLY Position Indicator (Page / 604 & Juz / Surah)
        * ==================================================================== */}
       <header
         aria-hidden={!isChromeVisible}
@@ -3355,234 +3263,44 @@ export const LiquidGlassMushafReader: React.FC<
         onPointerDown={(e) => e.stopPropagation()}
         onTouchStart={(e) => e.stopPropagation()}
         onMouseDown={(e) => e.stopPropagation()}
-        className={`fixed top-0 inset-x-0 z-[50] px-2.5 sm:px-4 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] transition-all duration-200 ease-out ${
+        className={`fixed top-0 inset-x-0 z-[50] border-b backdrop-blur-xl backdrop-saturate-150 pt-[env(safe-area-inset-top,0px)] transition-all duration-200 ease-out ${
+          isNightMode
+            ? 'bg-[#16181D]/82 border-[#2D323D]/75 shadow-[0_6px_22px_rgba(0,0,0,0.4),inset_0_-1px_0_rgba(255,248,232,0.06)]'
+            : 'bg-[#FAF6EB]/80 border-[#D8CBB8]/70 shadow-[0_6px_22px_rgba(74,29,36,0.08),inset_0_-1px_0_rgba(255,255,255,0.75)]'
+        } ${
           isChromeVisible
             ? 'opacity-100 translate-y-0 pointer-events-auto'
-            : 'opacity-0 -translate-y-4 pointer-events-none'
+            : 'opacity-0 -translate-y-full pointer-events-none'
         }`}
       >
-        <div className="relative mx-auto max-w-[580px]">
+        <div className="relative mx-auto max-w-[740px]">
           <div
-            className={`flex items-center justify-between gap-1.5 sm:gap-2 backdrop-blur-xl backdrop-saturate-150 border rounded-2xl px-2.5 sm:px-3 py-1 transition-colors duration-200 ${
-              isNightMode
-                ? 'bg-[#1B1E25]/92 border-[#343944] shadow-[0_8px_24px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.08)]'
-                : 'bg-[#F7F2E7]/88 border-white/85 shadow-[0_8px_24px_rgba(74,29,36,0.12),inset_0_1.5px_2px_rgba(255,255,255,0.88)]'
-            }`}
+            dir="ltr"
+            className="grid grid-cols-[44px_1fr_44px] items-center gap-1 px-2.5 sm:px-4 h-[46px]"
           >
-            {/* Left: Clickable Surah Name • Juz */}
-            <button
-              type="button"
-              tabIndex={isChromeVisible ? 0 : -1}
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsPageJumpPopoverOpen(false);
-                setIsTestModePopoverOpen(false);
-                setQuickJumpTab('surah');
-                setQuickPageInput(String(pageNumber));
-                setIsQuickJumpOpen(true);
-              }}
-              className={`flex min-h-[34px] min-w-0 items-center gap-1.5 rounded-xl px-1.5 py-0.5 text-start transition-colors active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A1D24] ${
-                isNightMode ? 'hover:bg-white/10' : 'hover:bg-white/50'
-              }`}
-              aria-label={t.mushafReader.chooseSurahJuzAria}
-            >
-              <span
-                className={`truncate text-xs sm:text-sm font-bold tracking-tight ${
-                  isNightMode ? 'text-[#F0ECE1]' : 'text-[#4A1D24]'
-                }`}
-              >
-                {topSurahLabel}
-              </span>
-              <span
-                aria-hidden="true"
-                className={`font-bold shrink-0 ${
-                  isNightMode ? 'text-[#D4B475]/80' : 'text-[#8E6F2C]/80'
-                }`}
-              >
-                •
-              </span>
-              <span
-                className={`shrink-0 whitespace-nowrap text-xs sm:text-sm font-semibold tabular-nums ${
-                  isNightMode ? 'text-[#F0ECE1]/85' : 'text-[#4A1D24]/85'
-                }`}
-              >
-                {t.mushafReader.juzPrefix(topJuzNumber)}
-              </span>
-              <ChevronDown
-                className={`h-3.5 w-3.5 shrink-0 ${
-                  isNightMode ? 'text-[#D4B475]' : 'text-[#8E6F2C]'
-                }`}
-              />
-            </button>
-
-            {/* Right: Offline Badge + Tilawah Audio + Eye + [Landscape Book Spread] + Night Mode + Page Jump + Bookmark + Menu */}
-            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-              {(!isOnline || isAnyUsingFallbackFont) && (
-                <span
-                  role="status"
-                  title={
-                    isAnyUsingFallbackFont
-                      ? t.mushafReader.offlineUthmaniTooltip
-                      : t.mushafReader.offlineTooltip
-                  }
-                  className="inline-flex h-7 items-center gap-1 rounded-xl border border-[#8E6F2C]/35 bg-[#4A1D24] px-2 text-[10px] font-bold text-[#FAF6EB] whitespace-nowrap"
-                >
-                  <WifiOff className="h-3 w-3 text-[#D8C4A9] shrink-0" />
-                  <span className="hidden sm:inline">
-                    {isAnyUsingFallbackFont
-                      ? t.mushafReader.offlineUthmaniBadge
-                      : t.mushafReader.offlineBadge}
-                  </span>
-                </span>
-              )}
-
-              {/* Tilawah Audio Toggle Button */}
-              <button
-                type="button"
-                tabIndex={isChromeVisible ? 0 : -1}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleOpenOrToggleTilawahBar();
-                }}
-                aria-pressed={isAudioPlayerOpen}
-                aria-label={
-                  isAudioPlayerOpen
-                    ? t.mushafReader.closeTilawahAria
-                    : t.mushafReader.openTilawahAria
-                }
-                title={t.mushafReader.tilawahTooltip}
-                className={`relative flex h-[30px] w-[30px] sm:h-8 sm:w-8 items-center justify-center rounded-xl border transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A1D24] ${
-                  isAudioPlayerOpen ||
-                  audioStatus === 'playing' ||
-                  audioStatus === 'loading'
-                    ? 'bg-[#4A1D24] border-[#4A1D24] text-[#FAF6EB] shadow-xs'
-                    : isNightMode
-                      ? 'bg-white/10 border-white/15 text-[#F0ECE1] hover:bg-white/15'
-                      : 'bg-white/60 border-white/85 text-[#4A1D24] hover:bg-white/85'
-                }`}
-              >
-                <Volume2
-                  className={`h-4 w-4 ${
-                    !isAudioPlayerOpen && audioStatus === 'playing'
-                      ? 'animate-pulse'
-                      : ''
-                  }`}
-                />
-                {!isAudioPlayerOpen &&
-                  (audioStatus === 'playing' || audioStatus === 'loading') && (
-                    <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-300 opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#D4AF37] border border-[#4A1D24]" />
-                    </span>
-                  )}
-              </button>
-
-              {/* Mode Uji Hafalan Eye Trigger */}
-              <button
-                type="button"
-                tabIndex={isChromeVisible ? 0 : -1}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsPageJumpPopoverOpen(false);
-                  setIsTestModePopoverOpen((prev) => !prev);
-                }}
-                aria-expanded={isTestModePopoverOpen}
-                aria-haspopup="dialog"
-                aria-pressed={testMode !== 'normal'}
-                aria-label={
-                  testMode === 'normal'
-                    ? t.mushafReader.testModeOpenAria
-                    : t.mushafReader.testModeActiveAria
-                }
-                title={t.mushafReader.testModeTitle}
-                className={`flex h-[30px] w-[30px] sm:h-8 sm:w-8 items-center justify-center rounded-xl border transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D6A4F] ${
-                  testMode !== 'normal' || isTestModePopoverOpen
-                    ? 'bg-[#2D6A4F] border-[#2D6A4F] text-[#FAF6EB] shadow-xs'
-                    : isNightMode
-                      ? 'bg-white/10 border-white/15 text-[#F0ECE1] hover:bg-white/15'
-                      : 'bg-white/60 border-white/85 text-[#4A1D24] hover:bg-white/85'
-                }`}
-              >
-                {testMode === 'normal' ? (
-                  <Eye className="h-4 w-4" />
-                ) : (
-                  <EyeOff className="h-4 w-4" />
-                )}
-              </button>
-
-              {/* Small Book Button — Landscape 1-Page / 2-Page Spread Toggle (Hidden in Portrait) */}
-              {isLandscapeViewport && (
+            {/* Left Slot: ONLY Hamburger Menu (≡) */}
+            <div className="flex items-center gap-1 shrink-0">
+              {onOpenEdgeMenu && (
                 <button
                   type="button"
                   tabIndex={isChromeVisible ? 0 : -1}
                   onClick={(e) => {
                     e.stopPropagation();
-                    handleToggleLandscapeSpread();
+                    onOpenEdgeMenu();
                   }}
-                  aria-pressed={isSpreadMode}
-                  aria-label={
-                    isSpreadMode
-                      ? t.mushafReader.spreadToggleSingleAria
-                      : t.mushafReader.spreadToggleSpreadAria
-                  }
-                  title={
-                    isSpreadMode
-                      ? t.mushafReader.spreadToggleSingleAria
-                      : t.mushafReader.spreadToggleSpreadAria
-                  }
-                  className={`relative flex h-[30px] w-[30px] sm:h-8 sm:w-8 items-center justify-center rounded-xl border transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E6F2C] ${
-                    isSpreadMode
-                      ? isNightMode
-                        ? 'bg-[#8E6F2C] border-[#D4B475]/70 text-[#FAF6EB] shadow-xs'
-                        : 'bg-[#4A1D24] border-[#4A1D24] text-[#FAF6EB] shadow-xs'
-                      : isNightMode
-                        ? 'bg-white/10 border-white/15 text-[#F0ECE1] hover:bg-white/15'
-                        : 'bg-white/60 border-white/85 text-[#4A1D24] hover:bg-white/85'
+                  aria-label={t.mushafReader.edgeMenuAria}
+                  title={t.mushafReader.edgeMenuTitle}
+                  className={`lg-ctrl flex h-8 w-8 items-center justify-center rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E6F2C] ${
+                    isNightMode ? 'lg-ctrl--idle-night' : 'lg-ctrl--idle-day'
                   }`}
                 >
-                  <BookOpen className="h-4 w-4" />
-                  {isSpreadMode && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-[#D4AF37] border border-[#4A1D24]"
-                    />
-                  )}
+                  <Menu className="h-[18px] w-[18px]" />
                 </button>
               )}
+            </div>
 
-              {/* Night Mode Toggle (Moon -> Sun when active) */}
-              <button
-                type="button"
-                tabIndex={isChromeVisible ? 0 : -1}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleToggleNightMode();
-                }}
-                aria-pressed={isNightMode}
-                aria-label={
-                  isNightMode
-                    ? t.mushafReader.nightModeOffAria
-                    : t.mushafReader.nightModeOnAria
-                }
-                title={
-                  isNightMode
-                    ? t.mushafReader.nightModeOffAria
-                    : t.mushafReader.nightModeOnAria
-                }
-                className={`flex h-[30px] w-[30px] sm:h-8 sm:w-8 items-center justify-center rounded-xl border transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E6F2C] ${
-                  isNightMode
-                    ? 'bg-[#2C313D] border-[#D4B475]/55 text-[#F5D782] shadow-xs hover:bg-[#363C4B]'
-                    : 'bg-white/60 border-white/85 text-[#4A1D24] hover:bg-white/85'
-                }`}
-              >
-                {isNightMode ? (
-                  <Sun className="h-4 w-4" />
-                ) : (
-                  <Moon className="h-4 w-4" />
-                )}
-              </button>
-
-              {/* Interactive Page Jump Trigger */}
+            {/* Center Slot: ONLY Current Position Indicator (Page / 604 + Juz / Surah) */}
+            <div className="flex flex-col items-center justify-center min-w-0">
               <button
                 type="button"
                 tabIndex={isChromeVisible ? 0 : -1}
@@ -3594,177 +3312,214 @@ export const LiquidGlassMushafReader: React.FC<
                 }}
                 aria-expanded={isPageJumpPopoverOpen}
                 aria-haspopup="dialog"
-                className={`inline-flex min-h-[30px] sm:min-h-[32px] items-center gap-1 rounded-xl border px-2 sm:px-2.5 py-1 text-xs font-bold tabular-nums whitespace-nowrap transition-all active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E6F2C] ${
-                  isPageJumpPopoverOpen
-                    ? 'bg-[#4A1D24] border-[#4A1D24] text-[#FAF6EB] shadow-xs'
-                    : isNightMode
-                      ? 'bg-white/10 border-white/15 text-[#E5C67A] hover:bg-white/15'
-                      : 'bg-white/60 border-white/85 text-[#8E6F2C] hover:bg-white/85'
-                }`}
                 aria-label={`${pageLabelCompact} / 604 · ${t.mushafReader.pageJumpAria}`}
+                className={`lg-ctrl inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] sm:text-xs font-bold tabular-nums leading-tight cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E6F2C] ${
+                  isPageJumpPopoverOpen
+                    ? isNightMode
+                      ? 'lg-ctrl--soft-active-night'
+                      : 'lg-ctrl--soft-active-day'
+                    : isNightMode
+                      ? 'lg-ctrl--idle-night !text-[#E5C67A]'
+                      : 'lg-ctrl--idle-day !text-[#8E6F2C]'
+                }`}
               >
                 <span>{pageLabelCompact}</span>
-                <span
-                  className={`text-[10px] font-medium ${
-                    isPageJumpPopoverOpen
-                      ? 'text-[#E7DEC8]/85'
-                      : isNightMode
-                        ? 'text-[#F0ECE1]/55'
-                        : 'text-[#4A1D24]/55'
-                  }`}
-                >
-                  / 604
-                </span>
+                <span className="opacity-65 font-semibold">/ 604</span>
               </button>
 
-              {/* Bookmark Toggle */}
-              {onToggleBookmark && (
-                <button
-                  type="button"
-                  tabIndex={isChromeVisible ? 0 : -1}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleBookmark(actionTargetPage);
-                  }}
-                  aria-pressed={activeBookmarkState}
-                  aria-label={
-                    activeBookmarkState
-                      ? `${t.mushafReader.bookmarkRemoveAria} (${actionTargetPage})`
-                      : `${t.mushafReader.bookmarkAddAria} (${actionTargetPage})`
-                  }
-                  className={`flex h-[30px] w-[30px] sm:h-8 sm:w-8 items-center justify-center rounded-xl border transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A1D24] ${
-                    activeBookmarkState
-                      ? 'bg-[#8E6F2C] border-[#8E6F2C] text-[#F7F2E7] shadow-sm'
-                      : isNightMode
-                        ? 'bg-white/10 border-white/15 text-[#F0ECE1] hover:bg-white/15'
-                        : 'bg-white/60 border-white/85 text-[#4A1D24] hover:bg-white/85'
-                  }`}
+              <button
+                type="button"
+                tabIndex={isChromeVisible ? 0 : -1}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsPageJumpPopoverOpen(false);
+                  setIsTestModePopoverOpen(false);
+                  setQuickJumpTab('surah');
+                  setIsQuickJumpOpen(true);
+                }}
+                aria-label={t.mushafReader.chooseSurahJuzAria}
+                className={`lg-ctrl inline-flex max-w-full items-center justify-center gap-1 rounded-lg px-2 py-0.5 text-[11.5px] sm:text-[12.5px] font-semibold leading-tight cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E6F2C] ${
+                  isQuickJumpOpen
+                    ? isNightMode
+                      ? 'lg-ctrl--soft-active-night'
+                      : 'lg-ctrl--soft-active-day'
+                    : isNightMode
+                      ? 'lg-ctrl--idle-night'
+                      : 'lg-ctrl--idle-day'
+                }`}
+              >
+                <span className="shrink-0 whitespace-nowrap tabular-nums">
+                  {t.mushafReader.juzPrefix(topJuzNumber)}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={isNightMode ? 'text-[#D4B475]/75' : 'text-[#8E6F2C]/75'}
                 >
-                  <Bookmark
-                    className={`h-4 w-4 ${activeBookmarkState ? 'fill-current' : ''}`}
-                  />
-                </button>
-              )}
+                  /
+                </span>
+                <span className="truncate">{topSurahLabel}</span>
+                <ChevronDown
+                  className={`h-3 w-3 shrink-0 opacity-75 ${
+                    isNightMode ? 'text-[#D4B475]' : 'text-[#8E6F2C]'
+                  }`}
+                />
+              </button>
+            </div>
 
-              {/* Edge Menu Trigger (Account & Offline Downloads) */}
-              {onOpenEdgeMenu && (
-                <button
-                  type="button"
-                  tabIndex={isChromeVisible ? 0 : -1}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onOpenEdgeMenu();
-                  }}
-                  aria-label={t.mushafReader.edgeMenuAria}
-                  title={t.mushafReader.edgeMenuTitle}
-                  className={`flex h-[30px] w-[30px] sm:h-8 sm:w-8 items-center justify-center rounded-xl border transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A1D24] ${
+            {/* Right Slot: Balancing Spacer (shows quiet offline indicator only when offline) */}
+            <div className="flex items-center justify-end shrink-0">
+              {(!isOnline || isAnyUsingFallbackFont) && (
+                <span
+                  role="status"
+                  title={
+                    isAnyUsingFallbackFont
+                      ? t.mushafReader.offlineUthmaniTooltip
+                      : t.mushafReader.offlineTooltip
+                  }
+                  className={`inline-flex h-7 w-7 items-center justify-center rounded-xl ${
                     isNightMode
-                      ? 'bg-white/10 border-white/15 text-[#F0ECE1] hover:bg-white/15'
-                      : 'bg-white/60 border-white/85 text-[#4A1D24] hover:bg-white/85'
+                      ? 'bg-[#2C313D]/80 text-[#E3BE72] border border-white/10'
+                      : 'bg-[#4A1D24]/10 text-[#4A1D24] border border-[#D8CBB8]/60'
                   }`}
                 >
-                  <Menu className="h-4 w-4" />
-                </button>
+                  <WifiOff className="h-3.5 w-3.5 shrink-0" />
+                </span>
               )}
             </div>
           </div>
 
-          {/* Mode Uji Hafalan Popover */}
-          {isChromeVisible && isTestModePopoverOpen && (
-            <>
-              <div
-                aria-hidden="true"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsTestModePopoverOpen(false);
-                }}
-                className="fixed inset-0 z-30 bg-[#2D1418]/20 backdrop-blur-[1px]"
-              />
-              <div
-                role="dialog"
-                aria-label={t.mushafReader.testModeTitle}
-                onClick={(e) => e.stopPropagation()}
-                className="absolute right-0 left-0 top-[calc(100%+0.45rem)] z-40 rounded-2xl border border-[#D8CBB8] bg-[#FAF6EB]/96 backdrop-blur-xl p-3.5 shadow-[0_16px_40px_rgba(45,20,24,0.20),inset_0_1px_1.5px_rgba(255,255,255,0.9)] space-y-2.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#2D6A4F]">
-                    <EyeOff className="h-3.5 w-3.5 shrink-0" />
-                    <span>{t.mushafReader.testModeTitle}</span>
+          {/* Quick Memorization Status Row (Sudah Hafal / Sudah Lancar + optional 2-page selector) */}
+          {(onTogglePageMemorized || onTogglePageFluent) && (
+            <div className="mx-auto max-w-[560px] px-2.5 sm:px-4 pb-1.5 pt-0.5 flex flex-wrap sm:flex-nowrap items-center justify-center gap-1.5">
+              {isSpreadMode && leftPageNum && (
+                <div dir="ltr" className="flex items-center justify-center shrink-0">
+                  <div
+                    className={`relative grid grid-cols-2 items-center rounded-full border p-0.5 overflow-hidden ${
+                      isNightMode
+                        ? 'border-white/12 bg-[#232732]/72 backdrop-blur-md'
+                        : 'border-[#D8CBB8]/80 bg-white/62 backdrop-blur-md shadow-[inset_0_1px_1px_rgba(255,255,255,0.85)]'
+                    }`}
+                  >
+                    {/* Smoothly gliding Liquid Glass selector pill */}
+                    <span
+                      aria-hidden="true"
+                      className={`lg-sliding-pill top-0.5 bottom-0.5 left-0.5 rounded-full ${
+                        isNightMode
+                          ? 'lg-sliding-pill--night'
+                          : 'lg-sliding-pill--day'
+                      }`}
+                      style={{
+                        width: 'calc(50% - 2px)',
+                        transform:
+                          actionTargetPage === rightPageNum
+                            ? 'translate3d(100%, 0, 0)'
+                            : 'translate3d(0%, 0, 0)',
+                      }}
+                    />
+                    <button
+                      type="button"
+                      tabIndex={isChromeVisible ? 0 : -1}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSpreadActionPage(leftPageNum);
+                      }}
+                      className={`relative z-10 rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums transition-colors duration-200 active:scale-[0.96] cursor-pointer whitespace-nowrap ${
+                        actionTargetPage === leftPageNum
+                          ? 'text-[#FAF6EB]'
+                          : isNightMode
+                            ? 'text-[#F0ECE1]/78 hover:text-[#F0ECE1]'
+                            : 'text-[#4A1D24]/78 hover:text-[#4A1D24]'
+                      }`}
+                    >
+                      {t.mushafReader.leftPageLabel(leftPageNum)}
+                    </button>
+                    <button
+                      type="button"
+                      tabIndex={isChromeVisible ? 0 : -1}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSpreadActionPage(rightPageNum);
+                      }}
+                      className={`relative z-10 rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums transition-colors duration-200 active:scale-[0.96] cursor-pointer whitespace-nowrap ${
+                        actionTargetPage === rightPageNum
+                          ? 'text-[#FAF6EB]'
+                          : isNightMode
+                            ? 'text-[#F0ECE1]/78 hover:text-[#F0ECE1]'
+                            : 'text-[#4A1D24]/78 hover:text-[#4A1D24]'
+                      }`}
+                    >
+                      {t.mushafReader.rightPageLabel(rightPageNum)}
+                    </button>
                   </div>
+                </div>
+              )}
+
+              <div className="flex flex-1 items-center gap-1.5 min-w-[220px]">
+                {onTogglePageMemorized && (
                   <button
                     type="button"
+                    tabIndex={isChromeVisible ? 0 : -1}
                     onClick={(e) => {
                       e.stopPropagation();
-                      setIsTestModePopoverOpen(false);
+                      onTogglePageMemorized(actionTargetPage);
                     }}
-                    aria-label={t.mushafReader.testModeCloseAria}
-                    className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EFE7D6] text-[#4A1D24] hover:bg-[#E5D9C2] cursor-pointer"
+                    aria-pressed={actionPageMemorized}
+                    className={`lg-ctrl flex-1 inline-flex min-h-[32px] items-center justify-center gap-1.5 rounded-xl px-3 py-1 text-xs font-bold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A1D24] ${
+                      actionPageMemorized
+                        ? isNightMode
+                          ? 'lg-ctrl--active-maroon-night'
+                          : 'lg-ctrl--active-maroon-day'
+                        : isNightMode
+                          ? 'lg-ctrl--surface-night text-[#F0ECE1]'
+                          : 'lg-ctrl--surface-day text-[#4A1D24]'
+                    }`}
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <Check
+                      className={`h-3.5 w-3.5 shrink-0 stroke-[2.75] transition-opacity ${
+                        actionPageMemorized ? 'opacity-100' : 'opacity-40'
+                      }`}
+                    />
+                    <span>
+                      {actionPageMemorized
+                        ? t.mushafReader.memorizedOn
+                        : t.mushafReader.memorizedOff}
+                    </span>
                   </button>
-                </div>
+                )}
 
-                <div
-                  role="group"
-                  aria-label={t.mushafReader.testModeGroupAria}
-                  className="grid grid-cols-3 gap-1 rounded-xl bg-[#EAE0D0] p-1"
-                >
-                  {(
-                    [
-                      { id: 'normal', label: t.mushafReader.testModeNormal },
-                      {
-                        id: 'first_words',
-                        label: t.mushafReader.testModeFirstWords,
-                      },
-                      { id: 'hide_all', label: t.mushafReader.testModeHideAll },
-                    ] as const
-                  ).map((opt) => {
-                    const active = testMode === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleSelectTestMode(opt.id);
-                        }}
-                        aria-pressed={active}
-                        className={`min-h-[34px] rounded-lg px-2 text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                          active
-                            ? opt.id === 'normal'
-                              ? 'bg-[#4A1D24] text-[#FAF6EB] shadow-xs'
-                              : 'bg-[#2D6A4F] text-[#FAF6EB] shadow-xs'
-                            : 'text-[#4A1D24]/80 hover:bg-white/60'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <p className="text-[11px] leading-relaxed text-[#5B4C3E]">
-                  {testMode === 'normal'
-                    ? t.mushafReader.testModeDescNormal
-                    : testMode === 'first_words'
-                      ? t.mushafReader.testModeDescFirstWords
-                      : t.mushafReader.testModeDescHideAll}
-                </p>
-
-                {testMode !== 'normal' && revealedAyahs.size > 0 && (
+                {onTogglePageFluent && (
                   <button
                     type="button"
+                    tabIndex={isChromeVisible ? 0 : -1}
                     onClick={(e) => {
                       e.stopPropagation();
-                      setRevealedAyahs(new Set());
+                      onTogglePageFluent(actionTargetPage);
                     }}
-                    className="w-full min-h-[34px] rounded-xl border border-[#2D6A4F]/30 bg-[#2D6A4F]/10 px-3 text-xs font-bold text-[#2D6A4F] transition-colors hover:bg-[#2D6A4F]/18 active:scale-[0.98] cursor-pointer"
+                    aria-pressed={actionPageFluent}
+                    className={`lg-ctrl flex-1 inline-flex min-h-[32px] items-center justify-center gap-1.5 rounded-xl px-3 py-1 text-xs font-bold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9C7A3C] ${
+                      actionPageFluent
+                        ? isNightMode
+                          ? 'lg-ctrl--active-gold-night'
+                          : 'lg-ctrl--active-gold-day'
+                        : isNightMode
+                          ? 'lg-ctrl--surface-night text-[#E3BE72]'
+                          : 'lg-ctrl--surface-day text-[#6E5423]'
+                    }`}
                   >
-                    {t.mushafReader.testModeRehideAll} ({revealedAyahs.size})
+                    <Check
+                      className={`h-3.5 w-3.5 shrink-0 stroke-[2.75] transition-opacity ${
+                        actionPageFluent ? 'opacity-100' : 'opacity-40'
+                      }`}
+                    />
+                    <span>
+                      {actionPageFluent
+                        ? t.mushafReader.fluentOn
+                        : t.mushafReader.fluentOff}
+                    </span>
                   </button>
                 )}
               </div>
-            </>
+            </div>
           )}
 
           {/* Compact Page-Jump Slider Popover (1–604) */}
@@ -3782,10 +3537,18 @@ export const LiquidGlassMushafReader: React.FC<
                 role="dialog"
                 aria-label={t.mushafReader.pageJumpRegionAria}
                 onClick={(e) => e.stopPropagation()}
-                className="absolute right-0 left-0 top-[calc(100%+0.45rem)] z-40 rounded-2xl border border-[#D8CBB8] bg-[#FAF6EB]/96 backdrop-blur-xl p-3.5 shadow-[0_16px_40px_rgba(45,20,24,0.20),inset_0_1px_1.5px_rgba(255,255,255,0.9)] space-y-2.5"
+                className={`absolute right-3 left-3 top-[calc(100%+0.45rem)] z-40 mx-auto max-w-[520px] rounded-2xl border backdrop-blur-xl p-3.5 space-y-2.5 ${
+                  isNightMode
+                    ? 'border-[#343944] bg-[#1B1E25]/96 text-[#F0ECE1] shadow-[0_16px_40px_rgba(0,0,0,0.45)]'
+                    : 'border-[#D8CBB8] bg-[#FAF6EB]/96 text-[#241C15] shadow-[0_16px_40px_rgba(45,20,24,0.20),inset_0_1px_1.5px_rgba(255,255,255,0.9)]'
+                }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#4A1D24]">
+                  <span
+                    className={`text-xs font-bold ${
+                      isNightMode ? 'text-[#E5C67A]' : 'text-[#4A1D24]'
+                    }`}
+                  >
                     {t.mushafReader.pageJumpTitle}
                   </span>
                   <button
@@ -3795,7 +3558,11 @@ export const LiquidGlassMushafReader: React.FC<
                       setIsPageJumpPopoverOpen(false);
                     }}
                     aria-label={t.mushafReader.pageJumpCloseAria}
-                    className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EFE7D6] text-[#4A1D24] hover:bg-[#E5D9C2] cursor-pointer"
+                    className={`flex h-7 w-7 items-center justify-center rounded-full cursor-pointer ${
+                      isNightMode
+                        ? 'bg-[#252932] text-[#F0ECE1] hover:bg-[#313643]'
+                        : 'bg-[#EFE7D6] text-[#4A1D24] hover:bg-[#E5D9C2]'
+                    }`}
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -3803,6 +3570,7 @@ export const LiquidGlassMushafReader: React.FC<
 
                 <MushafPageScrubber
                   embedded
+                  isNightMode={isNightMode}
                   pageNumber={pageNumber}
                   currentJuzNumber={topJuzNumber}
                   onCommitPage={commitSliderPage}
@@ -3833,7 +3601,11 @@ export const LiquidGlassMushafReader: React.FC<
                     onChange={(e) => setQuickPageInput(e.target.value)}
                     placeholder={t.mushafReader.pageJumpPlaceholder}
                     aria-label={t.mushafReader.pageJumpInputAria}
-                    className="flex-1 min-h-[36px] rounded-xl border border-[#D8CBB8] bg-white/85 px-3 text-xs font-bold text-[#2D1418] tabular-nums placeholder:text-[#4A1D24]/45 focus:border-[#4A1D24] focus:outline-none"
+                    className={`flex-1 min-h-[36px] rounded-xl border px-3 text-xs font-bold tabular-nums focus:outline-none ${
+                      isNightMode
+                        ? 'border-[#3C414E] bg-[#121419] text-[#F0ECE1] placeholder:text-[#A8A090] focus:border-[#D4B475]'
+                        : 'border-[#D8CBB8] bg-white/85 text-[#2D1418] placeholder:text-[#4A1D24]/45 focus:border-[#4A1D24]'
+                    }`}
                   />
                   <button
                     type="submit"
@@ -3842,12 +3614,6 @@ export const LiquidGlassMushafReader: React.FC<
                     {t.mushafReader.pageJumpSubmit}
                   </button>
                 </form>
-
-                {/* Cari Ayat (Teks Arab / Surat:Ayat) dengan Daftar Kemungkinan Ayat yang Mirip */}
-                <MushafAyahSearchSection
-                  onSelectMatch={handleSelectAyahSearchMatch}
-                  onPreloadPages={handlePreloadSearchPages}
-                />
               </div>
             </>
           )}
@@ -3942,8 +3708,12 @@ export const LiquidGlassMushafReader: React.FC<
       />
 
       {/* ====================================================================
-       * 5. OVERLAY BOTTOM ACTION BAR (Sudah Hafal | Sudah Lancar | Tilawah)
-       *    Positioned above FloatingBottomNav with ZERO layout shift
+       * 5. MODERN FLOATING BOTTOM CONTROL DOCK (Above FloatingBottomNav)
+       *    Includes:
+       *    - Upward Uji Hafalan Popover
+       *    - Optional 2-page spread selector (Hal. Kiri / Hal. Kanan)
+       *    - Memorized / Fluent Quick Status Row
+       *    - Thumb-zone Icon Toolbar: Night | Mutasyabihat | Book (Landscape) | Eye | Audio | Search Ayah
        * ==================================================================== */}
       <div
         aria-hidden={!isChromeVisible}
@@ -3951,181 +3721,467 @@ export const LiquidGlassMushafReader: React.FC<
         onPointerDown={(e) => e.stopPropagation()}
         onTouchStart={(e) => e.stopPropagation()}
         onMouseDown={(e) => e.stopPropagation()}
-        className={`fixed inset-x-3 bottom-[calc(4.15rem+env(safe-area-inset-bottom,0px))] z-[50] mx-auto max-w-[520px] transition-all duration-200 ease-out ${
+        className={`fixed inset-x-2.5 sm:inset-x-4 bottom-[calc(4.15rem+env(safe-area-inset-bottom,0px))] z-[50] mx-auto max-w-[520px] transition-all duration-200 ease-out ${
           isChromeVisible
             ? 'opacity-100 translate-y-0 pointer-events-auto'
             : 'opacity-0 translate-y-4 pointer-events-none'
         }`}
       >
-        <div className="space-y-1.5">
-          {/* In 2-page spread mode, compact page selector pill (Hal. Kanan / Hal. Kiri) */}
-          {isSpreadMode && leftPageNum && (
-            <div dir="ltr" className="flex items-center justify-center">
+        <div className="relative space-y-1.5">
+          {/* Upward Mode Uji Hafalan Popover (anchored cleanly above the bottom toolbar) */}
+          {isChromeVisible && isTestModePopoverOpen && (
+            <>
               <div
-                className={`inline-flex items-center gap-1 rounded-full border backdrop-blur-md p-0.5 shadow-xs ${
+                aria-hidden="true"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsTestModePopoverOpen(false);
+                }}
+                className="fixed inset-0 z-30 bg-[#2D1418]/20 backdrop-blur-[1px]"
+              />
+              <div
+                role="dialog"
+                aria-label={t.mushafReader.testModeTitle}
+                onClick={(e) => e.stopPropagation()}
+                className={`absolute inset-x-0 bottom-[calc(100%+0.5rem)] z-40 rounded-2xl border backdrop-blur-xl p-3.5 space-y-2.5 ${
                   isNightMode
-                    ? 'border-[#343944] bg-[#1B1E25]/92'
-                    : 'border-[#D8CBB8] bg-[#FAF6EB]/92'
+                    ? 'border-[#343944] bg-[#1B1E25]/96 text-[#F0ECE1] shadow-[0_-12px_36px_rgba(0,0,0,0.48)]'
+                    : 'border-[#D8CBB8] bg-[#FAF6EB]/96 text-[#241C15] shadow-[0_-12px_36px_rgba(45,20,24,0.18),inset_0_1px_1.5px_rgba(255,255,255,0.9)]'
                 }`}
               >
-                <button
-                  type="button"
-                  tabIndex={isChromeVisible ? 0 : -1}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSpreadActionPage(leftPageNum);
-                  }}
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums transition-colors cursor-pointer ${
-                    actionTargetPage === leftPageNum
-                      ? 'bg-[#4A1D24] text-[#FAF6EB]'
-                      : isNightMode
-                        ? 'text-[#F0ECE1]/75 hover:text-[#F0ECE1]'
-                        : 'text-[#4A1D24]/75 hover:text-[#4A1D24]'
+                <div className="flex items-center justify-between gap-2">
+                  <div
+                    className={`flex items-center gap-1.5 text-xs font-bold ${
+                      isNightMode ? 'text-[#7AD3B4]' : 'text-[#2D6A4F]'
+                    }`}
+                  >
+                    <EyeOff className="h-3.5 w-3.5 shrink-0" />
+                    <span>{t.mushafReader.testModeTitle}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setIsTestModePopoverOpen(false);
+                    }}
+                    aria-label={t.mushafReader.testModeCloseAria}
+                    className={`flex h-7 w-7 items-center justify-center rounded-full cursor-pointer ${
+                      isNightMode
+                        ? 'bg-[#252932] text-[#F0ECE1] hover:bg-[#313643]'
+                        : 'bg-[#EFE7D6] text-[#4A1D24] hover:bg-[#E5D9C2]'
+                    }`}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <div
+                  role="group"
+                  aria-label={t.mushafReader.testModeGroupAria}
+                  className={`grid grid-cols-3 gap-1 rounded-xl p-1 border ${
+                    isNightMode
+                      ? 'bg-[#121419]/80 border-white/10'
+                      : 'bg-[#EAE0D0]/75 border-[#D8CBB8]/70'
                   }`}
                 >
-                  {t.mushafReader.leftPageLabel(leftPageNum)}
-                </button>
-                <button
-                  type="button"
-                  tabIndex={isChromeVisible ? 0 : -1}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSpreadActionPage(rightPageNum);
-                  }}
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums transition-colors cursor-pointer ${
-                    actionTargetPage === rightPageNum
-                      ? 'bg-[#4A1D24] text-[#FAF6EB]'
-                      : isNightMode
-                        ? 'text-[#F0ECE1]/75 hover:text-[#F0ECE1]'
-                        : 'text-[#4A1D24]/75 hover:text-[#4A1D24]'
+                  {(
+                    [
+                      { id: 'normal', label: t.mushafReader.testModeNormal },
+                      {
+                        id: 'first_words',
+                        label: t.mushafReader.testModeFirstWords,
+                      },
+                      { id: 'hide_all', label: t.mushafReader.testModeHideAll },
+                    ] as const
+                  ).map((opt) => {
+                    const active = testMode === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelectTestMode(opt.id);
+                        }}
+                        aria-pressed={active}
+                        className={`lg-ctrl min-h-[34px] rounded-lg px-2 text-xs font-bold whitespace-nowrap cursor-pointer ${
+                          active
+                            ? opt.id === 'normal'
+                              ? isNightMode
+                                ? 'lg-ctrl--active-maroon-night'
+                                : 'lg-ctrl--active-maroon-day'
+                              : isNightMode
+                                ? 'lg-ctrl--active-olive-night'
+                                : 'lg-ctrl--active-olive-day'
+                            : isNightMode
+                              ? 'lg-ctrl--idle-night opacity-80 hover:opacity-100'
+                              : 'lg-ctrl--idle-day opacity-80 hover:opacity-100'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <p
+                  className={`text-[11px] leading-relaxed ${
+                    isNightMode ? 'text-[#C8C0B0]' : 'text-[#5B4C3E]'
                   }`}
                 >
-                  {t.mushafReader.rightPageLabel(rightPageNum)}
-                </button>
+                  {testMode === 'normal'
+                    ? t.mushafReader.testModeDescNormal
+                    : testMode === 'first_words'
+                      ? t.mushafReader.testModeDescFirstWords
+                      : t.mushafReader.testModeDescHideAll}
+                </p>
+
+                {testMode !== 'normal' && revealedAyahs.size > 0 && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setRevealedAyahs(new Set());
+                    }}
+                    className={`w-full min-h-[34px] rounded-xl border px-3 text-xs font-bold transition-colors active:scale-[0.98] cursor-pointer ${
+                      isNightMode
+                        ? 'border-[#7AD3B4]/35 bg-[#2D7A62]/25 text-[#7AD3B4] hover:bg-[#2D7A62]/35'
+                        : 'border-[#2D6A4F]/30 bg-[#2D6A4F]/10 text-[#2D6A4F] hover:bg-[#2D6A4F]/18'
+                    }`}
+                  >
+                    {t.mushafReader.testModeRehideAll} ({revealedAyahs.size})
+                  </button>
+                )}
               </div>
-            </div>
+            </>
           )}
 
-          <div className="flex items-center gap-2">
-            {onTogglePageMemorized && (
-              <button
-                type="button"
+          {/* Unified Floating Bottom Sheet / Toolbar (Translucent iOS Liquid Glass) */}
+          <div
+            className={`rounded-2xl border p-1.5 space-y-1 transition-colors duration-250 ${
+              isNightMode ? 'lg-bar-night' : 'lg-bar-day'
+            }`}
+          >
+            {/* Row 1: Precision 1–604 Page Slide Bar (RTL: 1 on right -> 604 on left) */}
+            <div
+              className={`pb-1 border-b ${
+                isNightMode ? 'border-white/8' : 'border-[#D8CBB8]/65'
+              }`}
+            >
+              <MushafPageScrubber
+                variant="dock"
+                isNightMode={isNightMode}
                 tabIndex={isChromeVisible ? 0 : -1}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onTogglePageMemorized(actionTargetPage);
-                }}
-                aria-pressed={actionPageMemorized}
-                className={`flex-1 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-all duration-150 active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A1D24] ${
-                  actionPageMemorized
-                    ? 'bg-[#4A1D24] border-[#4A1D24] text-[#FAF6EB] shadow-[0_4px_14px_rgba(74,29,36,0.28)]'
-                    : isNightMode
-                      ? 'bg-[#1B1E25]/92 backdrop-blur-md border-[#343944] text-[#F0ECE1] hover:bg-[#232730] shadow-[0_2px_8px_rgba(0,0,0,0.35)]'
-                      : 'bg-[#FAF6EB]/92 backdrop-blur-md border-[#D8CBB8] text-[#4A1D24] hover:bg-[#FAF6EB] shadow-[0_2px_8px_rgba(36,28,21,0.08)]'
-                }`}
-              >
-                <Check
-                  className={`h-3.5 w-3.5 shrink-0 stroke-[2.75] transition-opacity ${
-                    actionPageMemorized ? 'opacity-100' : 'opacity-40'
-                  }`}
-                />
-                <span>
-                  {actionPageMemorized
-                    ? t.mushafReader.memorizedOn
-                    : t.mushafReader.memorizedOff}
-                </span>
-              </button>
-            )}
+                pageNumber={pageNumber}
+                currentJuzNumber={topJuzNumber}
+                onCommitPage={commitSliderPage}
+              />
+            </div>
 
-            {onTogglePageFluent && (
+            {/* Row 2: Comprehensive Thumb-Zone Mushaf Icon Toolbar
+                Order: Night Mode -> Mutasyabihat -> Book (Landscape) -> Eye (Hide Ayah) -> Audio -> Search Ayah -> Bookmark */}
+            <div
+              role="toolbar"
+              dir="ltr"
+              aria-label={t.mushafReader.bottomToolbarAria}
+              className="flex items-center justify-around gap-1"
+            >
+              {/* 1. Night Mode Toggle (Moon -> Sun) */}
               <button
                 type="button"
                 tabIndex={isChromeVisible ? 0 : -1}
                 onClick={(e) => {
                   e.stopPropagation();
-                  onTogglePageFluent(actionTargetPage);
+                  handleToggleNightMode();
                 }}
-                aria-pressed={actionPageFluent}
-                className={`flex-1 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-all duration-150 active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9C7A3C] ${
-                  actionPageFluent
-                    ? 'bg-[#9C7A3C] border-[#9C7A3C] text-[#FAF6EB] shadow-[0_4px_14px_rgba(156,122,60,0.30)]'
-                    : isNightMode
-                      ? 'bg-[#1B1E25]/92 backdrop-blur-md border-[#343944] text-[#E3BE72] hover:bg-[#232730] shadow-[0_2px_8px_rgba(0,0,0,0.35)]'
-                      : 'bg-[#FAF6EB]/92 backdrop-blur-md border-[#D8CBB8] text-[#6E5423] hover:bg-[#FAF6EB] shadow-[0_2px_8px_rgba(36,28,21,0.08)]'
+                aria-pressed={isNightMode}
+                aria-label={
+                  isNightMode
+                    ? t.mushafReader.nightModeOffAria
+                    : t.mushafReader.nightModeOnAria
+                }
+                title={
+                  isNightMode
+                    ? t.mushafReader.nightModeOffAria
+                    : t.mushafReader.nightModeOnAria
+                }
+                className={`lg-ctrl flex flex-1 h-10 items-center justify-center rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E6F2C] ${
+                  isNightMode
+                    ? 'lg-ctrl--active-gold-night'
+                    : 'lg-ctrl--idle-day'
                 }`}
               >
-                <Check
-                  className={`h-3.5 w-3.5 shrink-0 stroke-[2.75] transition-opacity ${
-                    actionPageFluent ? 'opacity-100' : 'opacity-40'
+                {isNightMode ? (
+                  <Sun className="h-[18px] w-[18px]" />
+                ) : (
+                  <Moon className="h-[18px] w-[18px]" />
+                )}
+              </button>
+
+              {/* 2. Mutasyabihat Mode Toggle (Cross Arrows — Purple Liquid Glass) */}
+              <button
+                type="button"
+                tabIndex={isChromeVisible ? 0 : -1}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleToggleMutasyabihatMode();
+                }}
+                aria-pressed={isMutasyabihatMode}
+                aria-label={
+                  isMutasyabihatMode
+                    ? t.mushafReader.mutasyabihatOffAria
+                    : t.mushafReader.mutasyabihatOnAria
+                }
+                title={t.mushafReader.mutasyabihatBtnTitle}
+                className={`lg-ctrl flex flex-1 h-10 items-center justify-center rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7E22CE] ${
+                  isMutasyabihatMode
+                    ? isNightMode
+                      ? 'lg-ctrl--active-purple-night'
+                      : 'lg-ctrl--active-purple-day'
+                    : isNightMode
+                      ? 'lg-ctrl--idle-night'
+                      : 'lg-ctrl--idle-day'
+                }`}
+              >
+                <GitCompareArrows className="h-[18px] w-[18px]" />
+                {isMutasyabihatMode && (
+                  <span
+                    aria-hidden="true"
+                    className={`absolute top-1.5 right-2 h-1.5 w-1.5 rounded-full ${
+                      isNightMode ? 'bg-[#D8B4FE]' : 'bg-[#F3E8FF]'
+                    }`}
+                  />
+                )}
+              </button>
+
+              {/* 3. Book Mode Toggle (1/2 Page Spread — Landscape Only) */}
+              {isLandscapeViewport && (
+                <button
+                  type="button"
+                  tabIndex={isChromeVisible ? 0 : -1}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleToggleLandscapeSpread();
+                  }}
+                  aria-pressed={isSpreadMode}
+                  aria-label={
+                    isSpreadMode
+                      ? t.mushafReader.spreadToggleSingleAria
+                      : t.mushafReader.spreadToggleSpreadAria
+                  }
+                  title={
+                    isSpreadMode
+                      ? t.mushafReader.spreadToggleSingleAria
+                      : t.mushafReader.spreadToggleSpreadAria
+                  }
+                  className={`lg-ctrl flex flex-1 h-10 items-center justify-center rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E6F2C] ${
+                    isSpreadMode
+                      ? isNightMode
+                        ? 'lg-ctrl--active-gold-night'
+                        : 'lg-ctrl--active-maroon-day'
+                      : isNightMode
+                        ? 'lg-ctrl--idle-night'
+                        : 'lg-ctrl--idle-day'
+                  }`}
+                >
+                  <BookOpen className="h-[18px] w-[18px]" />
+                  {isSpreadMode && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-1.5 right-2 h-1.5 w-1.5 rounded-full bg-[#E5C67A]"
+                    />
+                  )}
+                </button>
+              )}
+
+              {/* 4. Eye Icon (Hide Ayah / Uji Hafalan — Soft Olive Liquid Glass) */}
+              <button
+                type="button"
+                tabIndex={isChromeVisible ? 0 : -1}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsPageJumpPopoverOpen(false);
+                  setIsTestModePopoverOpen((prev) => !prev);
+                }}
+                aria-expanded={isTestModePopoverOpen}
+                aria-haspopup="dialog"
+                aria-pressed={testMode !== 'normal'}
+                aria-label={
+                  testMode === 'normal'
+                    ? t.mushafReader.testModeOpenAria
+                    : t.mushafReader.testModeActiveAria
+                }
+                title={t.mushafReader.testModeTitle}
+                className={`lg-ctrl flex flex-1 h-10 items-center justify-center rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D6A4F] ${
+                  testMode !== 'normal' || isTestModePopoverOpen
+                    ? isNightMode
+                      ? 'lg-ctrl--active-olive-night'
+                      : 'lg-ctrl--active-olive-day'
+                    : isNightMode
+                      ? 'lg-ctrl--idle-night'
+                      : 'lg-ctrl--idle-day'
+                }`}
+              >
+                {testMode === 'normal' ? (
+                  <Eye className="h-[18px] w-[18px]" />
+                ) : (
+                  <EyeOff className="h-[18px] w-[18px]" />
+                )}
+              </button>
+
+              {/* 5. Audio Tilawah Toggle (Burgundy Liquid Glass) */}
+              <button
+                type="button"
+                tabIndex={isChromeVisible ? 0 : -1}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleOpenOrToggleTilawahBar();
+                }}
+                aria-pressed={isAudioPlayerOpen}
+                aria-label={
+                  isAudioPlayerOpen
+                    ? t.mushafReader.closeTilawahAria
+                    : t.mushafReader.openTilawahAria
+                }
+                title={t.mushafReader.tilawahTooltip}
+                className={`lg-ctrl flex flex-1 h-10 items-center justify-center rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A1D24] ${
+                  isAudioPlayerOpen ||
+                  audioStatus === 'playing' ||
+                  audioStatus === 'loading'
+                    ? isNightMode
+                      ? 'lg-ctrl--active-maroon-night'
+                      : 'lg-ctrl--active-maroon-day'
+                    : isNightMode
+                      ? 'lg-ctrl--idle-night'
+                      : 'lg-ctrl--idle-day'
+                }`}
+              >
+                <Volume2
+                  className={`h-[18px] w-[18px] ${
+                    !isAudioPlayerOpen && audioStatus === 'playing'
+                      ? 'animate-pulse'
+                      : ''
                   }`}
                 />
-                <span>
-                  {actionPageFluent
-                    ? t.mushafReader.fluentOn
-                    : t.mushafReader.fluentOff}
-                </span>
+                {!isAudioPlayerOpen &&
+                  (audioStatus === 'playing' || audioStatus === 'loading') && (
+                    <span className="absolute top-1.5 right-2 flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-300 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-[#D4AF37]" />
+                    </span>
+                  )}
               </button>
-            )}
+
+              {/* 6. Search Ayah (Magnifying Glass) */}
+              <button
+                type="button"
+                tabIndex={isChromeVisible ? 0 : -1}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsPageJumpPopoverOpen(false);
+                  setIsTestModePopoverOpen(false);
+                  setIsVerseSearchOpen(true);
+                }}
+                aria-haspopup="dialog"
+                aria-expanded={isVerseSearchOpen}
+                aria-label={t.mushafReader.searchAyahAria}
+                title={t.mushafReader.searchAyahTitle}
+                className={`lg-ctrl flex flex-1 h-10 items-center justify-center rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E6F2C] ${
+                  isVerseSearchOpen
+                    ? isNightMode
+                      ? 'lg-ctrl--active-gold-night'
+                      : 'lg-ctrl--active-maroon-day'
+                    : isNightMode
+                      ? 'lg-ctrl--idle-night'
+                      : 'lg-ctrl--idle-day'
+                }`}
+              >
+                <Search className="h-[18px] w-[18px]" />
+              </button>
+
+              {/* 7. Bookmark Current Page (Tandai Halaman Ini — Warm Gold Liquid Glass) */}
+              {onToggleBookmark && (
+                <button
+                  type="button"
+                  tabIndex={isChromeVisible ? 0 : -1}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleBookmark(actionTargetPage);
+                  }}
+                  aria-pressed={activeBookmarkState}
+                  aria-label={
+                    activeBookmarkState
+                      ? `${t.mushafReader.bookmarkRemoveAria} (${actionTargetPage})`
+                      : `${t.mushafReader.bookmarkAddAria} (${actionTargetPage})`
+                  }
+                  title={
+                    activeBookmarkState
+                      ? `${t.mushafReader.bookmarkRemoveAria} (${actionTargetPage})`
+                      : `${t.mushafReader.bookmarkAddAria} (${actionTargetPage})`
+                  }
+                  className={`lg-ctrl flex flex-1 h-10 items-center justify-center rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E6F2C] ${
+                    activeBookmarkState
+                      ? isNightMode
+                        ? 'lg-ctrl--active-gold-night'
+                        : 'lg-ctrl--active-gold-day'
+                      : isNightMode
+                        ? 'lg-ctrl--idle-night'
+                        : 'lg-ctrl--idle-day'
+                  }`}
+                >
+                  <Bookmark
+                    className={`h-[18px] w-[18px] ${activeBookmarkState ? 'fill-current' : ''}`}
+                  />
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
       {/* ====================================================================
-       * 6. LONG-PRESS AYAH POP-UP MENU (Anchored near pressed ayah marker)
-       * ==================================================================== */}
-      <MushafAyahLongPressMenu
-        target={longPressTarget}
-        isMemorized={
-          longPressTarget
-            ? getMemorizedSetForPage(longPressTarget.pageNumber).has(
-                `${longPressTarget.surahId}:${longPressTarget.ayahNumber}`
-              )
-            : false
-        }
-        isFluent={
-          longPressTarget
-            ? getFluentSetForPage(longPressTarget.pageNumber).has(
-                `${longPressTarget.surahId}:${longPressTarget.ayahNumber}`
-              )
-            : false
-        }
-        isPlayingThisAyah={
-          longPressTarget !== null &&
-          playingAyah !== null &&
-          playingAyah.surahId === longPressTarget.surahId &&
-          playingAyah.ayahNumber === longPressTarget.ayahNumber &&
-          audioStatus === 'playing'
-        }
-        onToggleMemorized={onToggleAyahMemorized}
-        onToggleFluent={onToggleAyahFluent}
-        onPlayAyahTilawah={handlePlayFromLongPress}
-        onOpenTafsir={(pNum, sId, aNum) =>
-          setTafsirTargetAyah({
-            pageNumber: pNum,
-            surahId: sId,
-            ayahNumber: aNum,
-          })
-        }
-        onClose={() => setLongPressTarget(null)}
-      />
-
-      {/* ====================================================================
-       * 6B. LONG-PRESS WORD MEANING POPOVER (Anchored near pressed word)
+       * 6. LONG-PRESS WORD CARD (Full Ayah -> Word Meaning -> Tafsir Options)
        * ==================================================================== */}
       <MushafWordMeaningPopover
         target={wordMeaningTarget}
-        onOpenTafsir={(pNum, sId, aNum) =>
-          setTafsirTargetAyah({
-            pageNumber: pNum,
-            surahId: sId,
-            ayahNumber: aNum,
-          })
-        }
+        isNightMode={isNightMode}
         onClose={() => setWordMeaningTarget(null)}
       />
 
       {/* ====================================================================
-       * 7. QUICK JUMP MODAL (Surat / Juz 1–30 / Halaman 1–604)
+       * 7. MUTASYABIHAT INFO CARD (Al-Jadwal Adz-Dzahabi)
+       * ==================================================================== */}
+      <MushafMutasyabihatModal
+        target={mutasyabihatTarget}
+        isNightMode={isNightMode}
+        onClose={() => setMutasyabihatTarget(null)}
+        onJumpToPage={(p) => goToPage(p)}
+      />
+
+      {/* ====================================================================
+       * 7B. LONG-PRESS SURAH INFO CARD (Names, Makkiyah/Madaniyah, Ayahs, Maqsid)
+       * ==================================================================== */}
+      <MushafSurahInfoModal
+        surahId={surahInfoTarget}
+        isNightMode={isNightMode}
+        onClose={() => setSurahInfoTarget(null)}
+      />
+
+      {/* ====================================================================
+       * 7C. VERSE SEARCH MODAL (Arabic Phrase / Keyword / Surah:Ayah)
+       * ==================================================================== */}
+      <MushafVerseSearchModal
+        isOpen={isVerseSearchOpen}
+        isNightMode={isNightMode}
+        onClose={() => setIsVerseSearchOpen(false)}
+        onSelectResult={(targetPage) => {
+          goToPage(targetPage);
+          setIsVerseSearchOpen(false);
+        }}
+      />
+
+      {/* ====================================================================
+       * 8. QUICK JUMP MODAL (Surat / Juz 1–30)
        * ==================================================================== */}
       {isQuickJumpOpen &&
         typeof document !== 'undefined' &&
@@ -4142,29 +4198,48 @@ export const LiquidGlassMushafReader: React.FC<
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="flex max-h-[82dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl bg-[#F7F2E7]/95 backdrop-blur-xl border border-white/80 shadow-[0_20px_50px_rgba(45,20,24,0.26)]"
+              className={`flex max-h-[82dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl backdrop-blur-xl border shadow-[0_20px_50px_rgba(45,20,24,0.26)] ${
+                isNightMode
+                  ? 'bg-[#16181D]/96 border-[#343944] text-[#F0ECE1]'
+                  : 'bg-[#F7F2E7]/95 border-white/80 text-[#241C15]'
+              }`}
             >
-              <div className="flex items-center justify-between border-b border-[#8E6F2C]/20 px-4 py-3.5">
-                <h3 className="text-sm font-bold text-[#4A1D24]">
+              <div
+                className={`flex items-center justify-between border-b px-4 py-3.5 ${
+                  isNightMode ? 'border-[#2D323D]' : 'border-[#8E6F2C]/20'
+                }`}
+              >
+                <h3
+                  className={`text-sm font-bold ${
+                    isNightMode ? 'text-[#E5C67A]' : 'text-[#4A1D24]'
+                  }`}
+                >
                   {t.mushafReader.quickJumpTitle}
                 </h3>
                 <button
                   type="button"
                   onClick={() => setIsQuickJumpOpen(false)}
                   aria-label={t.mushafReader.quickJumpCloseAria}
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-white/70 text-[#4A1D24] hover:bg-white cursor-pointer"
+                  className={`flex h-8 w-8 items-center justify-center rounded-full cursor-pointer ${
+                    isNightMode
+                      ? 'bg-[#252932] text-[#F0ECE1] hover:bg-[#313643]'
+                      : 'bg-white/70 text-[#4A1D24] hover:bg-white'
+                  }`}
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
               <div className="px-4 pt-3 pb-2">
-                <div className="grid grid-cols-3 gap-1 rounded-2xl bg-[#E7DEC8]/80 p-1">
+                <div
+                  className={`grid grid-cols-2 gap-1 rounded-2xl p-1 ${
+                    isNightMode ? 'bg-[#1F232C]' : 'bg-[#E7DEC8]/80'
+                  }`}
+                >
                   {(
                     [
                       { id: 'surah', label: t.mushafReader.quickJumpTabSurah },
                       { id: 'juz', label: t.mushafReader.quickJumpTabJuz },
-                      { id: 'page', label: t.mushafReader.quickJumpTabPage },
                     ] as const
                   ).map((tab) => (
                     <button
@@ -4174,7 +4249,9 @@ export const LiquidGlassMushafReader: React.FC<
                       className={`min-h-[36px] rounded-xl text-xs font-bold transition-all cursor-pointer ${
                         quickJumpTab === tab.id
                           ? 'bg-[#4A1D24] text-[#F7F2E7] shadow-sm'
-                          : 'text-[#4A1D24]/75 hover:bg-white/50'
+                          : isNightMode
+                            ? 'text-[#F0ECE1]/75 hover:bg-white/10'
+                            : 'text-[#4A1D24]/75 hover:bg-white/50'
                       }`}
                     >
                       {tab.label}
@@ -4191,9 +4268,19 @@ export const LiquidGlassMushafReader: React.FC<
                       value={quickSurahFilter}
                       onChange={(e) => setQuickSurahFilter(e.target.value)}
                       placeholder={t.mushafReader.quickJumpSearchPlaceholder}
-                      className="w-full min-h-[42px] rounded-2xl border border-[#8E6F2C]/30 bg-white/80 px-3.5 text-sm text-[#2D1418] placeholder:text-[#4A1D24]/45 focus:border-[#4A1D24] focus:outline-none"
+                      className={`w-full min-h-[42px] rounded-2xl border px-3.5 text-sm focus:outline-none ${
+                        isNightMode
+                          ? 'border-[#343944] bg-[#1D2027] text-[#F0ECE1] placeholder:text-[#A8A090] focus:border-[#D4B475]'
+                          : 'border-[#8E6F2C]/30 bg-white/80 text-[#2D1418] placeholder:text-[#4A1D24]/45 focus:border-[#4A1D24]'
+                      }`}
                     />
-                    <div className="divide-y divide-[#8E6F2C]/15 rounded-2xl border border-white/70 bg-[#F5EFE2]/80 overflow-hidden">
+                    <div
+                      className={`divide-y rounded-2xl border overflow-hidden ${
+                        isNightMode
+                          ? 'divide-[#2A2F3A] border-[#2D323D] bg-[#1B1E25]'
+                          : 'divide-[#8E6F2C]/15 border-white/70 bg-[#F5EFE2]/80'
+                      }`}
+                    >
                       {filteredSurahs.map((s) => {
                         const startPage = SURAH_START_PAGE[s.n] ?? 1;
                         const isCurrent = primarySurahId === s.n;
@@ -4207,8 +4294,12 @@ export const LiquidGlassMushafReader: React.FC<
                             }}
                             className={`flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-start transition-colors cursor-pointer ${
                               isCurrent
-                                ? 'bg-[#4A1D24]/10'
-                                : 'hover:bg-white/60'
+                                ? isNightMode
+                                  ? 'bg-[#4A1D24]/40'
+                                  : 'bg-[#4A1D24]/10'
+                                : isNightMode
+                                  ? 'hover:bg-white/8'
+                                  : 'hover:bg-white/60'
                             }`}
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
@@ -4216,15 +4307,27 @@ export const LiquidGlassMushafReader: React.FC<
                                 {s.n}
                               </span>
                               <div className="min-w-0">
-                                <p className="text-xs sm:text-sm font-bold text-[#4A1D24] truncate">
+                                <p
+                                  className={`text-xs sm:text-sm font-bold truncate ${
+                                    isNightMode ? 'text-[#F0ECE1]' : 'text-[#4A1D24]'
+                                  }`}
+                                >
                                   {getSurahDisplayName(s.n) || s.en}
                                 </p>
-                                <p className="text-[11px] text-[#8E6F2C] tabular-nums">
+                                <p
+                                  className={`text-[11px] tabular-nums ${
+                                    isNightMode ? 'text-[#D4B475]' : 'text-[#8E6F2C]'
+                                  }`}
+                                >
                                   {t.mushafReader.pageShort(startPage)}
                                 </p>
                               </div>
                             </div>
-                            <span className="font-arabic text-lg text-[#4A1D24] shrink-0">
+                            <span
+                              className={`font-arabic-quran text-lg shrink-0 ${
+                                isNightMode ? 'text-[#E5C67A]' : 'text-[#4A1D24]'
+                              }`}
+                            >
                               {s.ar}
                             </span>
                           </button>
@@ -4250,7 +4353,9 @@ export const LiquidGlassMushafReader: React.FC<
                           className={`flex flex-col items-center justify-center rounded-2xl border p-3 transition-all cursor-pointer active:scale-95 ${
                             isCurrentJuz
                               ? 'bg-[#4A1D24] border-[#4A1D24] text-[#F7F2E7] shadow-sm'
-                              : 'bg-[#F5EFE2]/90 border-white/75 text-[#4A1D24] hover:bg-white'
+                              : isNightMode
+                                ? 'bg-[#1D2027] border-[#343944] text-[#F0ECE1] hover:bg-[#252932]'
+                                : 'bg-[#F5EFE2]/90 border-white/75 text-[#4A1D24] hover:bg-white'
                           }`}
                         >
                           <span className="text-xs font-bold tabular-nums">
@@ -4260,7 +4365,9 @@ export const LiquidGlassMushafReader: React.FC<
                             className={`mt-0.5 text-[10px] tabular-nums ${
                               isCurrentJuz
                                 ? 'text-[#E7DEC8]'
-                                : 'text-[#8E6F2C]'
+                                : isNightMode
+                                  ? 'text-[#D4B475]'
+                                  : 'text-[#8E6F2C]'
                             }`}
                           >
                             {t.mushafReader.pageShort(startPage)}
@@ -4270,77 +4377,11 @@ export const LiquidGlassMushafReader: React.FC<
                     })}
                   </div>
                 )}
-
-                {quickJumpTab === 'page' && (
-                  <div className="space-y-4 pt-2">
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        const parsed = Number(quickPageInput.trim());
-                        if (
-                          Number.isInteger(parsed) &&
-                          parsed >= 1 &&
-                          parsed <= 604
-                        ) {
-                          selectPageFromQuickJump(parsed);
-                        }
-                      }}
-                      className="space-y-3"
-                    >
-                      <div className="space-y-1.5">
-                        <label
-                          htmlFor="quick-page-number"
-                          className="block text-xs font-bold text-[#4A1D24]"
-                        >
-                          {t.mushafReader.quickJumpEnterPage}
-                        </label>
-                        <input
-                          id="quick-page-number"
-                          type="number"
-                          min={1}
-                          max={604}
-                          inputMode="numeric"
-                          value={quickPageInput}
-                          onChange={(e) => setQuickPageInput(e.target.value)}
-                          placeholder={t.mushafReader.quickJumpExamplePlaceholder}
-                          className="w-full min-h-[46px] rounded-2xl border border-[#8E6F2C]/35 bg-white/85 px-4 text-base font-bold text-[#2D1418] tabular-nums focus:border-[#4A1D24] focus:outline-none"
-                        />
-                      </div>
-                      <button
-                        type="submit"
-                        className="w-full min-h-[46px] rounded-2xl bg-[#4A1D24] text-sm font-bold text-[#F7F2E7] shadow-sm transition-transform active:scale-[0.98] cursor-pointer"
-                      >
-                        {t.mushafReader.quickJumpOpenPage}
-                      </button>
-                    </form>
-
-                    <MushafAyahSearchSection
-                      onSelectMatch={handleSelectAyahSearchMatch}
-                      onPreloadPages={handlePreloadSearchPages}
-                    />
-                  </div>
-                )}
               </div>
             </div>
           </div>,
           document.body
         )}
-
-      {/* ====================================================================
-       * 8. IN-PAGE 4-KITAB COLLAPSIBLE TAFSIR DRAWER (Stays inside Mushaf)
-       * ==================================================================== */}
-      <MushafTafsirDrawer
-        isOpen={tafsirTargetAyah !== null}
-        surahId={tafsirTargetAyah?.surahId ?? 1}
-        ayahNumber={tafsirTargetAyah?.ayahNumber ?? 1}
-        pageNumber={tafsirTargetAyah?.pageNumber ?? pageNumber}
-        juzNumber={
-          PAGE_BY_NUM[tafsirTargetAyah?.pageNumber ?? pageNumber]?.j ??
-          topJuzNumber
-        }
-        ayahArabicText={tafsirArabicText}
-        onClose={() => setTafsirTargetAyah(null)}
-      />
     </div>
   );
 };

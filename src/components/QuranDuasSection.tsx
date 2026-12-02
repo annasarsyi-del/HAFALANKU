@@ -8,7 +8,7 @@ import {
 } from '../data/quranDuas';
 import { cleanUthmanicText } from '../utils/cleanUthmanicText';
 import { useLanguage } from '../i18n/LanguageContext';
-import { AyahBadge } from './AyahBadge';
+import { QcfAyahText } from './QcfAyahText';
 
 const LEGACY_CACHE_STORAGE_KEY = 'hafalanku_uthmani_dua_ayahs_v1';
 const CACHE_STORAGE_KEY = 'hafalanku_uthmani_dua_ayahs_v2';
@@ -271,24 +271,21 @@ export const QuranDuasSection: React.FC = () => {
                 <p
                   dir="rtl"
                   lang="ar"
-                  className="font-arabic-quran text-right text-lg sm:text-xl leading-loose text-[#2D1418] pt-0.5"
+                  className="text-right text-[21px] sm:text-[23px] leading-[2.1] text-[#2D1418] pt-0.5"
                 >
                   {keys.map((key, idx) => {
                     const ayahNum = dua.ayahStart + idx;
-                    const text = cleanUthmanicText(ayahTexts[key] ?? '');
-                    const words = text.trim().split(/\s+/);
-                    const lastWord = words.pop() || '';
-                    const leadingText = words.join(' ');
                     return (
                       <React.Fragment key={key}>
-                        <span className="inline">
-                          {leadingText}
-                          {leadingText ? ' ' : ''}
-                          <span className="whitespace-nowrap">
-                            {lastWord}
-                            <AyahBadge number={ayahNum} className="mx-1.5" />
-                          </span>
-                        </span>
+                        <QcfAyahText
+                          as="span"
+                          surahId={dua.surahNumber}
+                          ayahNumber={ayahNum}
+                          fallbackText={ayahTexts[key] ?? ''}
+                          showEndMarker
+                          lazy
+                          endMarkerClassName="text-[#8E6F2C]"
+                        />
                         {idx < keys.length - 1 && ' '}
                       </React.Fragment>
                     );

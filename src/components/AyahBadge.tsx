@@ -1,5 +1,6 @@
 import React from 'react';
 import { toArabicIndicDigits } from '../data/mushaf';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface AyahBadgeProps {
   number: number;
@@ -22,15 +23,16 @@ export const AyahBadge: React.FC<AyahBadgeProps> = ({
   isActive = false,
   className = '',
 }) => {
+  const { t } = useLanguage();
   const arabicDigits = toArabicIndicDigits(number);
   const isThreeDigits = number >= 100;
   const ariaLabel = surahName
-    ? `Surah ${surahName} Ayat ${number}`
-    : `Ayat ${number}`;
+    ? `${t.card.surahPrefix} ${surahName} ${t.detail.ayahLabel(number)}`
+    : t.detail.ayahLabel(number);
   const resolvedTitle =
     title ??
     (onClick && surahName
-      ? `${surahName} Ayat ${number} — ketuk untuk aksi hafalan & tilawah`
+      ? `${surahName} ${t.detail.ayahLabel(number)}`
       : undefined);
 
   const fillColor = isActive

@@ -38,6 +38,7 @@ import {
 import { useProAccess } from '../lib/proAccess';
 import { AyahDetailView } from './AyahDetailView';
 import { ProUpgradeModal } from './ProUpgradeModal';
+import { QcfAyahText } from './QcfAyahText';
 
 const MAX_NOTES_LENGTH = 1000;
 
@@ -318,7 +319,7 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
   const openProModalForJuz = (juzNum: number) => {
     setProModalContext({
       isOpen: true,
-      title: `Checklist Hafalan Juz ${juzNum} (Juz 1–29)`,
+      title: t.checklist.proJuzContext(juzNum),
     });
   };
 
@@ -486,7 +487,7 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
                       {!isPro && juz.juzNumber !== 30 && (
                         <span className="inline-flex items-center gap-0.5 rounded-full bg-[#8E6F2C]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#8E6F2C]">
                           <Lock className="h-2.5 w-2.5" />
-                          PRO
+                          {t.checklist.proBadge}
                         </span>
                       )}
                     </div>
@@ -585,7 +586,7 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
                 onClick={onCloseJuz}
                 className="hover:underline cursor-pointer"
               >
-                30 Juz
+                {t.checklist.allJuzBreadcrumb}
               </button>
               <ChevronRight className="h-3.5 w-3.5 text-[#8E6F2C] shrink-0 rtl:rotate-180" />
               <button
@@ -629,7 +630,7 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
             }`}
           >
             <LayoutGrid className="h-3 w-3" />
-            <span>Halaman</span>
+            <span>{t.checklist.tabPages}</span>
           </button>
           <button
             type="button"
@@ -641,7 +642,7 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
             }`}
           >
             <ListChecks className="h-3 w-3" />
-            <span>Ayat</span>
+            <span>{t.checklist.tabAyahs}</span>
           </button>
         </div>
       </div>
@@ -666,7 +667,7 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
             const ayahRangeInfo =
               firstAy && lastAy
                 ? firstAy.s === lastAy.s
-                  ? `Ayat ${firstAy.n}–${lastAy.n}`
+                  ? t.detail.ayahRange(firstAy.n, lastAy.n)
                   : `${getSurahDisplayName(firstAy.s)} ${firstAy.n} – ${getSurahDisplayName(lastAy.s)} ${lastAy.n}`
                 : '';
 
@@ -698,7 +699,7 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
                       {surahNames}
                     </p>
                     <p className="text-[11px] text-[#8E6F2C] tabular-nums">
-                      {ayahRangeInfo} ({totalAyahsOnPage} ayat)
+                      {ayahRangeInfo} ({t.detail.ayahCount(totalAyahsOnPage)})
                     </p>
                   </div>
 
@@ -706,13 +707,13 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
                     {isFullMem && (
                       <span className="inline-flex items-center gap-0.5 rounded-full bg-[#4A1D24] px-2 py-0.5 text-[10px] font-bold text-[#FDFBF7]">
                         <Check className="h-2.5 w-2.5 stroke-[3]" />
-                        Hafal
+                        {t.checklist.statusMemShort}
                       </span>
                     )}
                     {isFullFlu && (
                       <span className="inline-flex items-center gap-0.5 rounded-full bg-[#8E6F2C] px-2 py-0.5 text-[10px] font-bold text-white">
                         <Check className="h-2.5 w-2.5 stroke-[3]" />
-                        Lancar
+                        {t.checklist.statusFluShort}
                       </span>
                     )}
                   </div>
@@ -720,11 +721,10 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
 
                 <div className="mt-3 pt-2.5 border-t border-[#E5DCC8] flex items-center justify-between text-[11px] font-semibold text-[#6A5A5F] tabular-nums w-full">
                   <span>
-                    Hafal: {memCount}/{totalAyahsOnPage} · Lancar: {fluCount}/
-                    {totalAyahsOnPage}
+                    {t.checklist.cardStats(memCount, fluCount, totalAyahsOnPage)}
                   </span>
                   <span className="inline-flex items-center gap-0.5 font-bold text-[#4A1D24] group-hover:translate-x-0.5 transition-transform">
-                    Buka Ayat
+                    {t.checklist.openAyahsBtn}
                     <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
                   </span>
                 </div>
@@ -907,7 +907,7 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
                         {group.ayahs.length} {t.overview.fluentLabel}
                       </p>
                     </div>
-                    <p className="font-arabic text-xl text-[#4A1D24] shrink-0">
+                    <p className="font-arabic-quran text-xl text-[#4A1D24] shrink-0">
                       {surah?.ar}
                     </p>
                   </div>
@@ -985,12 +985,15 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
                               {t.detail.ayahLabel(ayah.n)}
                             </span>
 
-                            <p
-                              dir="rtl"
-                              className="font-arabic flex-1 min-w-0 whitespace-nowrap overflow-hidden text-ellipsis text-right text-[clamp(14px,3.8vw,17px)] leading-[2.1] tracking-normal text-[#2D1A1F] group-hover:text-[#4A0E17] transition-colors"
-                            >
-                              {formatTwoWordAyahPreview(ayah.t)}
-                            </p>
+                            <QcfAyahText
+                              as="p"
+                              surahId={ayah.s}
+                              ayahNumber={ayah.n}
+                              pageNumber={currentPage.p}
+                              maxWords={3}
+                              fallbackText={formatTwoWordAyahPreview(ayah.t)}
+                              className="flex-1 min-w-0 whitespace-nowrap overflow-hidden text-ellipsis text-right text-[clamp(16px,4.1vw,19px)] leading-[2.05] text-[#2D1A1F] group-hover:text-[#4A0E17] transition-colors"
+                            />
                           </button>
                         </li>
                       );

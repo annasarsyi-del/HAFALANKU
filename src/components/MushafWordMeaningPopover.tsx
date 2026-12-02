@@ -1,14 +1,70 @@
-import React, { useEffect, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
-import { BookOpen, Globe, Sparkles, X } from 'lucide-react';
-import { getSurahDisplayName, SURAH_BY_NUM } from '../data/mushaf';
+import {
+  BookOpen,
+  CheckCircle2,
+  ChevronDown,
+  Globe,
+  Layers,
+  RefreshCw,
+  Sparkles,
+  WifiOff,
+  X,
+} from 'lucide-react';
+import {
+  getSurahDisplayName,
+  SURAH_BY_NUM,
+  toArabicIndicDigits,
+} from '../data/mushaf';
 import { useLanguage } from '../i18n/LanguageContext';
 import { APP_LANGUAGES, type AppLanguageCode } from '../i18n/types';
+import {
+  fetchKitabTafsir,
+  getCachedFullAyahArabicText,
+  getCachedKitabTafsir,
+  getDefaultKitabForLanguage,
+  resolveFullAyahArabicText,
+  type MushafKitabKey,
+  type MushafKitabTafsirResult,
+} from '../lib/ayahTafsir';
+import {
+  OFFLINE_TAFSIR_EDITIONS,
+  tafsirOfflineManager,
+  type OfflineTafsirEditionMeta,
+  type OfflineTafsirLanguageCode,
+} from '../lib/offlineMediaDb';
+import {
+  getOrFetchOfficialMushafPage,
+  getQcfFontFallbackUrl,
+  getQcfFontFamily,
+  getQcfFontUrl,
+  readQcfFontFromIDB,
+} from '../lib/mushafOfflineDb';
 import {
   resolveWordMeaningForLanguage,
   type WordMeaningResult,
 } from '../lib/wordByWordMeaning';
-import { getQcfFontFamily } from '../lib/mushafOfflineDb';
+import { cleanUthmanicText } from '../utils/cleanUthmanicText';
+
+export interface MushafAyahWordToken {
+  wordPosition: number;
+  textUthmani: string;
+  codeV2: string;
+  pageNumber: number;
+  useFallbackFont: boolean;
+}
+
+export interface MushafAyahEndToken {
+  codeV2: string;
+  pageNumber: number;
+  useFallbackFont: boolean;
+}
 
 export interface MushafWordLongPressTarget {
   pageNumber: number;
@@ -19,253 +75,730 @@ export interface MushafWordLongPressTarget {
   textUthmani: string;
   codeV2: string;
   useFallbackFont: boolean;
+  fullAyahArabic?: string;
+  ayahWords?: MushafAyahWordToken[];
+  ayahEndMarker?: MushafAyahEndToken;
   anchorX: number;
   anchorY: number;
 }
 
 export interface MushafWordMeaningPopoverProps {
   target: MushafWordLongPressTarget | null;
-  onOpenTafsir: (
-    pageNumber: number,
-    surahId: number,
-    ayahNumber: number
-  ) => void;
+  isNightMode?: boolean;
   onClose: () => void;
 }
 
-const POPOVER_WIDTH = 284;
-const POPOVER_ESTIMATED_HEIGHT = 248;
-const EDGE_MARGIN = 12;
-
-interface WordPopoverStrings {
+interface WordCardStrings {
   wordBadge: (pos: number, total: number) => string;
+  fullAyahHeading: string;
   meaningHeading: string;
-  transliterationLabel: string;
   contextHeading: string;
-  loadingLabel: string;
-  openTafsirBtn: string;
+  tafsirHeading: string;
+  allLanguagesOption: string;
 }
 
-const POPOVER_STRINGS: Record<AppLanguageCode, WordPopoverStrings> = {
+const CARD_STRINGS: Record<AppLanguageCode, WordCardStrings> = {
   id: {
     wordBadge: (pos, total) =>
       total > 0 ? `Kata ke-${pos} dari ${total}` : `Kata ke-${pos}`,
-    meaningHeading: 'Makna Kata',
-    transliterationLabel: 'Transliterasi',
+    fullAyahHeading: 'Ayat Utuh',
+    meaningHeading: 'Makna Kata Dipilih',
     contextHeading: 'Konteks Makna Ayat',
-    loadingLabel: 'Memuat makna kata...',
-    openTafsirBtn: 'Buka Tafsir Ayat Ini',
+    tafsirHeading: 'Pilihan Tafsir Ayat',
+    allLanguagesOption: 'Semua Bahasa',
   },
   en: {
     wordBadge: (pos, total) =>
       total > 0 ? `Word ${pos} of ${total}` : `Word #${pos}`,
-    meaningHeading: 'Word Meaning',
-    transliterationLabel: 'Transliteration',
+    fullAyahHeading: 'Complete Verse',
+    meaningHeading: 'Selected Word Meaning',
     contextHeading: 'Verse Context',
-    loadingLabel: 'Loading word meaning...',
-    openTafsirBtn: 'Open Verse Tafsir',
+    tafsirHeading: 'Verse Tafsir Options',
+    allLanguagesOption: 'All Languages',
   },
   ar: {
     wordBadge: (pos, total) =>
       total > 0 ? `الكلمة ${pos} من ${total}` : `الكلمة ${pos}`,
-    meaningHeading: 'معنى الكلمة',
-    transliterationLabel: 'النطق',
+    fullAyahHeading: 'نص الآية كاملاً',
+    meaningHeading: 'معنى الكلمة المختارة',
     contextHeading: 'سياق معنى الآية',
-    loadingLabel: 'جارٍ تحميل معنى الكلمة...',
-    openTafsirBtn: 'عرض تفسير هذه الآية',
+    tafsirHeading: 'اختيارات تفسير الآية',
+    allLanguagesOption: 'كل اللغات',
   },
   ff: {
     wordBadge: (pos, total) =>
       total > 0 ? `Konngol ${pos} nder ${total}` : `Konngol #${pos}`,
-    meaningHeading: 'Maanaa Konngol',
-    transliterationLabel: 'Tarjama Harfeere',
+    fullAyahHeading: 'Aaya Timmuɗo',
+    meaningHeading: 'Maanaa Konngol Suɓaangol',
     contextHeading: 'Maanaa Aaya',
-    loadingLabel: 'Ina loowa maanaa konngol...',
-    openTafsirBtn: 'Uddit Tafsiir Aaya O',
+    tafsirHeading: 'Suɓngooji Tafsiir Aaya',
+    allLanguagesOption: 'Ɗemɗe Fof',
   },
   fr: {
     wordBadge: (pos, total) =>
       total > 0 ? `Mot ${pos} sur ${total}` : `Mot n°${pos}`,
-    meaningHeading: 'Sens du Mot',
-    transliterationLabel: 'Translittération',
+    fullAyahHeading: 'Verset Complet',
+    meaningHeading: 'Sens du Mot Sélectionné',
     contextHeading: 'Contexte du Verset',
-    loadingLabel: 'Chargement du sens du mot...',
-    openTafsirBtn: 'Ouvrir le Tafsir du Verset',
+    tafsirHeading: 'Choix du Tafsir du Verset',
+    allLanguagesOption: 'Toutes les langues',
   },
   th: {
     wordBadge: (pos, total) =>
       total > 0 ? `คำที่ ${pos} จาก ${total}` : `คำที่ ${pos}`,
-    meaningHeading: 'ความหมายของคำ',
-    transliterationLabel: 'คำอ่าน',
+    fullAyahHeading: 'อายะฮ์ฉบับเต็ม',
+    meaningHeading: 'ความหมายของคำที่เลือก',
     contextHeading: 'บริบทความหมายของอายะฮ์',
-    loadingLabel: 'กำลังโหลดความหมายของคำ...',
-    openTafsirBtn: 'เปิดตัฟซีรอายะฮ์นี้',
+    tafsirHeading: 'ตัวเลือกตัฟซีรสำหรับอายะฮ์นี้',
+    allLanguagesOption: 'ทุกภาษา',
   },
   ms: {
     wordBadge: (pos, total) =>
       total > 0 ? `Perkataan ke-${pos} daripada ${total}` : `Perkataan ke-${pos}`,
-    meaningHeading: 'Makna Perkataan',
-    transliterationLabel: 'Transliterasi',
+    fullAyahHeading: 'Ayat Penuh',
+    meaningHeading: 'Makna Perkataan Dipilih',
     contextHeading: 'Konteks Makna Ayat',
-    loadingLabel: 'Memuatkan makna perkataan...',
-    openTafsirBtn: 'Buka Tafsir Ayat Ini',
+    tafsirHeading: 'Pilihan Tafsir Ayat',
+    allLanguagesOption: 'Semua Bahasa',
   },
   tl: {
     wordBadge: (pos, total) =>
       total > 0 ? `Salita ${pos} sa ${total}` : `Salita #${pos}`,
-    meaningHeading: 'Kahulugan ng Salita',
-    transliterationLabel: 'Transliterasyon',
+    fullAyahHeading: 'Buong Talata',
+    meaningHeading: 'Kahulugan ng Napiling Salita',
     contextHeading: 'Konteksto ng Talata',
-    loadingLabel: 'Niloload ang kahulugan ng salita...',
-    openTafsirBtn: 'Buksan ang Tafsir ng Talata',
+    tafsirHeading: 'Mga Pagpipilian ng Tafsir',
+    allLanguagesOption: 'Lahat ng Wika',
   },
   ja: {
     wordBadge: (pos, total) =>
       total > 0 ? `${total}語中 ${pos}語目` : `${pos}語目`,
-    meaningHeading: '単語の意味',
-    transliterationLabel: '発音表記',
+    fullAyahHeading: '節の全文',
+    meaningHeading: '選択した単語の意味',
     contextHeading: '節の文脈',
-    loadingLabel: '単語の意味を読み込み中...',
-    openTafsirBtn: 'この節のタフスィールを開く',
+    tafsirHeading: 'タフスィールの選択',
+    allLanguagesOption: 'すべての言語',
   },
   zh: {
     wordBadge: (pos, total) =>
       total > 0 ? `第 ${pos} / ${total} 词` : `第 ${pos} 词`,
-    meaningHeading: '词汇含义',
-    transliterationLabel: '音译',
+    fullAyahHeading: '完整经文',
+    meaningHeading: '所选词义',
     contextHeading: '经文背景释义',
-    loadingLabel: '正在加载词义...',
-    openTafsirBtn: '打开本节经文注释',
+    tafsirHeading: '经文注释选择',
+    allLanguagesOption: '所有语言',
   },
 };
 
+const FALLBACK_MUSHAF_FONT_STACK =
+  "'Amiri Quran', 'Amiri', 'Traditional Arabic', serif";
+
+// Quranic pause/waqf marks (ۖ ۗ ۘ ۙ ۚ ۛ ۜ) and combining annotations that belong to the preceding word
+const STANDALONE_WAQF_OR_MARK_REGEX =
+  /^[\u06D6-\u06ED\u0610-\u061A\u064B-\u065F\u0670\u06DD\u06DE\u06E9]+$/;
+
+function splitUthmaniWordsPreservingWaqf(rawText: string): string[] {
+  const cleaned = cleanUthmanicText(rawText);
+  if (!cleaned) return [];
+  const rawTokens = cleaned.split(/\s+/).filter(Boolean);
+  const merged: string[] = [];
+  for (const tok of rawTokens) {
+    if (STANDALONE_WAQF_OR_MARK_REGEX.test(tok) && merged.length > 0) {
+      merged[merged.length - 1] = `${merged[merged.length - 1]}\u00A0${tok}`;
+    } else {
+      merged.push(tok);
+    }
+  }
+  return merged;
+}
+
+function getWordTokenFontFamily(
+  pageNumber: number,
+  useFallbackFont: boolean
+): string {
+  if (useFallbackFont) return FALLBACK_MUSHAF_FONT_STACK;
+  return `'${getQcfFontFamily(pageNumber)}', 'Amiri Quran', 'Amiri', serif`;
+}
+
+function isQcfFontRegisteredInDocument(pageNumber: number): boolean {
+  if (typeof document === 'undefined' || !document.fonts) return false;
+  const family = getQcfFontFamily(pageNumber);
+  for (const face of document.fonts) {
+    if (
+      face.family.replace(/^['"]|['"]$/g, '') === family &&
+      face.status === 'loaded'
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+async function ensurePopoverQcfFont(pageNumber: number): Promise<boolean> {
+  if (isQcfFontRegisteredInDocument(pageNumber)) return true;
+  if (typeof window === 'undefined' || typeof FontFace === 'undefined') {
+    return false;
+  }
+
+  const family = getQcfFontFamily(pageNumber);
+
+  try {
+    const cachedBuffer = await readQcfFontFromIDB(pageNumber);
+    if (cachedBuffer) {
+      const face = new FontFace(family, cachedBuffer.slice(0), {
+        weight: '400',
+        style: 'normal',
+        display: 'block',
+      });
+      const loadedFace = await face.load();
+      document.fonts.add(loadedFace);
+      return true;
+    }
+  } catch {
+    // Fall through to network load if online
+  }
+
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return false;
+  }
+
+  for (const url of [getQcfFontUrl(pageNumber), getQcfFontFallbackUrl(pageNumber)]) {
+    try {
+      const face = new FontFace(family, `url('${url}') format('woff2')`, {
+        weight: '400',
+        style: 'normal',
+        display: 'block',
+      });
+      const loadedFace = await face.load();
+      document.fonts.add(loadedFace);
+      return true;
+    } catch {
+      // Try next CDN mirror
+    }
+  }
+  return false;
+}
+
+function buildPrioritizedKitabs(
+  appLanguage: AppLanguageCode
+): OfflineTafsirEditionMeta[] {
+  const defaultKey = getDefaultKitabForLanguage(appLanguage);
+  return [...OFFLINE_TAFSIR_EDITIONS].sort((a, b) => {
+    const rankA = a.key === defaultKey ? 0 : a.langCode === appLanguage ? 1 : 2;
+    const rankB = b.key === defaultKey ? 0 : b.langCode === appLanguage ? 1 : 2;
+    if (rankA !== rankB) return rankA - rankB;
+    return 0;
+  });
+}
+
 export const MushafWordMeaningPopover: React.FC<
   MushafWordMeaningPopoverProps
-> = ({ target, onOpenTafsir, onClose }) => {
+> = ({ target, isNightMode = false, onClose }) => {
   const { language, t } = useLanguage();
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<WordMeaningResult | null>(null);
+  const openedAtRef = useRef<number>(0);
 
+  // 1. Complete Ayah QCF V2 tokens (exact same font & glyphs as main Mushaf) + fallback text
+  const [ayahTokens, setAyahTokens] = useState<MushafAyahWordToken[]>([]);
+  const [ayahEndToken, setAyahEndToken] = useState<MushafAyahEndToken | null>(
+    null
+  );
+  const [fullAyahText, setFullAyahText] = useState<string>('');
+  const [ayahLoading, setAyahLoading] = useState<boolean>(false);
+
+  // 2. Active selected word inside "AYAT UTUH" & word meaning state
+  const [activeWordPos, setActiveWordPos] = useState<number>(1);
+  const [activeWordArabic, setActiveWordArabic] = useState<string>('');
+  const [wordLoading, setWordLoading] = useState<boolean>(false);
+  const [wordResult, setWordResult] = useState<WordMeaningResult | null>(null);
+
+  // 3. Verse Tafsir picker & content state
+  const prioritizedKitabs = useMemo(
+    () => buildPrioritizedKitabs(language),
+    [language]
+  );
+  const [tafsirLangFilter, setTafsirLangFilter] = useState<
+    'all' | OfflineTafsirLanguageCode
+  >('all');
+  const [selectedKitab, setSelectedKitab] = useState<MushafKitabKey>(() =>
+    getDefaultKitabForLanguage(language)
+  );
+  const [tafsirLoading, setTafsirLoading] = useState<boolean>(false);
+  const [tafsirError, setTafsirError] = useState<string | null>(null);
+  const [tafsirData, setTafsirData] = useState<MushafKitabTafsirResult | null>(
+    null
+  );
+  const [tafsirReloadNonce, setTafsirReloadNonce] = useState<number>(0);
+
+  const sortedAppLanguages = useMemo(
+    () =>
+      [...APP_LANGUAGES].sort((a, b) => {
+        if (a.code === language) return -1;
+        if (b.code === language) return 1;
+        return 0;
+      }),
+    [language]
+  );
+
+  const filteredKitabs = useMemo(() => {
+    if (tafsirLangFilter === 'all') return prioritizedKitabs;
+    return prioritizedKitabs.filter((k) => k.langCode === tafsirLangFilter);
+  }, [prioritizedKitabs, tafsirLangFilter]);
+
+  const activeKitabMeta = useMemo(
+    () =>
+      OFFLINE_TAFSIR_EDITIONS.find((k) => k.key === selectedKitab) ??
+      prioritizedKitabs[0],
+    [prioritizedKitabs, selectedKitab]
+  );
+
+  // Initialize active word & defaults whenever a new word is long-pressed
+  useEffect(() => {
+    if (!target) return;
+    openedAtRef.current = Date.now();
+    void tafsirOfflineManager.refreshStats();
+    setActiveWordPos(target.wordPosition);
+    setActiveWordArabic(target.textUthmani);
+    setWordResult(null);
+    setTafsirLangFilter('all');
+    setTafsirError(null);
+  }, [target]);
+
+  // Sync default Tafsir edition with app language
+  useEffect(() => {
+    if (!target) return;
+    setSelectedKitab(getDefaultKitabForLanguage(language));
+  }, [target, language]);
+
+  // Load 1) Exact QCF V2 word tokens (completing cross-page ayahs if needed) + fallback Unicode text
   useEffect(() => {
     if (!target) {
-      setResult(null);
-      setLoading(false);
+      setAyahTokens([]);
+      setAyahEndToken(null);
+      setFullAyahText('');
+      setAyahLoading(false);
       return;
     }
 
     const controller = new AbortController();
-    setLoading(true);
+
+    const initialTokens = target.ayahWords ? [...target.ayahWords] : [];
+    const initialEnd = target.ayahEndMarker ?? null;
+    setAyahTokens(initialTokens);
+    setAyahEndToken(initialEnd);
+
+    const syncCachedFull =
+      target.fullAyahArabic?.trim() ||
+      getCachedFullAyahArabicText(target.surahId, target.ayahNumber) ||
+      '';
+    setFullAyahText(syncCachedFull);
+    setAyahLoading(initialTokens.length === 0 && !syncCachedFull);
+
+    // Check if the ayah starts on the previous page or continues onto the next page
+    const minPos =
+      initialTokens.length > 0 ? initialTokens[0].wordPosition : 0;
+    const needsPrevPage =
+      (initialTokens.length === 0 || minPos > 1) && target.pageNumber > 1;
+    const needsNextPage = !initialEnd && target.pageNumber < 604;
+    const needsCurrentPage = initialTokens.length === 0;
+
+    const pagesToFetch: number[] = [];
+    if (needsCurrentPage) pagesToFetch.push(target.pageNumber);
+    if (needsPrevPage) pagesToFetch.push(target.pageNumber - 1);
+    if (needsNextPage) pagesToFetch.push(target.pageNumber + 1);
+
+    if (pagesToFetch.length > 0) {
+      Promise.all(
+        pagesToFetch.map(async (pNum) => {
+          try {
+            const [pData, qcfReady] = await Promise.all([
+              getOrFetchOfficialMushafPage(pNum, controller.signal),
+              ensurePopoverQcfFont(pNum),
+            ]);
+            return { pNum, pData, qcfReady };
+          } catch {
+            return null;
+          }
+        })
+      )
+        .then((results) => {
+          if (controller.signal.aborted) return;
+
+          const mergedMap = new Map<number, MushafAyahWordToken>();
+          for (const tk of initialTokens) {
+            mergedMap.set(tk.wordPosition, tk);
+          }
+          let mergedEnd: MushafAyahEndToken | null = initialEnd;
+
+          for (const res of results) {
+            if (!res) continue;
+            for (const slot of res.pData.lines) {
+              if (slot.kind !== 'text') continue;
+              for (const w of slot.words) {
+                if (
+                  w.surahId !== target.surahId ||
+                  w.ayahNumber !== target.ayahNumber
+                ) {
+                  continue;
+                }
+                if (w.charType === 'end') {
+                  if (!mergedEnd) {
+                    mergedEnd = {
+                      codeV2: w.codeV2,
+                      pageNumber: res.pNum,
+                      useFallbackFont: !res.qcfReady || !w.codeV2,
+                    };
+                  }
+                } else {
+                  mergedMap.set(w.wordPosition, {
+                    wordPosition: w.wordPosition,
+                    textUthmani: w.textUthmani.trim(),
+                    codeV2: w.codeV2,
+                    pageNumber: res.pNum,
+                    useFallbackFont: !res.qcfReady || !w.codeV2,
+                  });
+                }
+              }
+            }
+          }
+
+          const sortedTokens = Array.from(mergedMap.values()).sort(
+            (a, b) => a.wordPosition - b.wordPosition
+          );
+          if (sortedTokens.length > 0) {
+            setAyahTokens(sortedTokens);
+            setAyahEndToken(mergedEnd);
+            setAyahLoading(false);
+          }
+        })
+        .catch(() => {
+          // Handled by fallback resolver below
+        });
+    }
+
+    // Also ensure fallback full text is cached/resolved if QCF tokens are unavailable
+    if (initialTokens.length === 0) {
+      resolveFullAyahArabicText(
+        target.surahId,
+        target.ayahNumber,
+        target.pageNumber,
+        controller.signal
+      )
+        .then((resolvedText) => {
+          if (controller.signal.aborted) return;
+          const cleaned = resolvedText.trim();
+          if (cleaned) {
+            setFullAyahText(cleaned);
+          }
+          setAyahLoading(false);
+        })
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          setAyahLoading(false);
+        });
+    }
+
+    return () => {
+      controller.abort();
+    };
+  }, [target]);
+
+  // Load 2) Selected Word Meaning (updates smoothly when clicking any word in "AYAT UTUH" or switching language)
+  useEffect(() => {
+    if (!target) {
+      setWordResult(null);
+      setWordLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const fallbackWordList = fullAyahText
+      ? splitUthmaniWordsPreservingWaqf(fullAyahText)
+      : [];
+    const verseWordTotal =
+      ayahTokens.length > 0
+        ? ayahTokens.length
+        : fallbackWordList.length || target.verseWordCount;
+
+    let loadingTimer: number | null = null;
+    const isSameAyah =
+      wordResult?.surahId === target.surahId &&
+      wordResult?.ayahNumber === target.ayahNumber;
+
+    if (!isSameAyah) {
+      setWordLoading(true);
+    } else {
+      loadingTimer = window.setTimeout(() => {
+        if (!controller.signal.aborted) {
+          setWordLoading(true);
+        }
+      }, 120);
+    }
 
     resolveWordMeaningForLanguage({
       surahId: target.surahId,
       ayahNumber: target.ayahNumber,
-      wordPosition: target.wordPosition,
-      verseWordCount: target.verseWordCount,
-      arabicText: target.textUthmani,
+      wordPosition: activeWordPos,
+      verseWordCount: verseWordTotal,
+      arabicText: activeWordArabic || target.textUthmani,
       language,
       signal: controller.signal,
     })
       .then((res) => {
         if (controller.signal.aborted) return;
-        setResult(res);
-        setLoading(false);
+        if (loadingTimer !== null) {
+          window.clearTimeout(loadingTimer);
+          loadingTimer = null;
+        }
+        setWordResult(res);
+        setWordLoading(false);
       })
       .catch(() => {
         if (controller.signal.aborted) return;
-        setLoading(false);
+        if (loadingTimer !== null) {
+          window.clearTimeout(loadingTimer);
+          loadingTimer = null;
+        }
+        setWordLoading(false);
       });
 
     return () => {
+      if (loadingTimer !== null) {
+        window.clearTimeout(loadingTimer);
+      }
       controller.abort();
     };
-  }, [target, language]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target, activeWordPos, activeWordArabic, language]);
 
-  if (!target || typeof document === 'undefined') return null;
+  // Load 3) Selected Tafsir for this Ayah
+  useEffect(() => {
+    if (!target) {
+      setTafsirData(null);
+      setTafsirError(null);
+      setTafsirLoading(false);
+      return;
+    }
 
-  const viewportW = typeof window !== 'undefined' ? window.innerWidth : 390;
-  const viewportH = typeof window !== 'undefined' ? window.innerHeight : 844;
+    let cancelled = false;
+    const cached = getCachedKitabTafsir(
+      selectedKitab,
+      target.surahId,
+      target.ayahNumber
+    );
+    setTafsirError(null);
+    if (cached) {
+      setTafsirData(cached);
+      if (cached.isOffline) {
+        setTafsirLoading(false);
+        return;
+      }
+    } else {
+      setTafsirData(null);
+    }
 
-  const left = Math.max(
-    EDGE_MARGIN,
-    Math.min(
-      viewportW - POPOVER_WIDTH - EDGE_MARGIN,
-      Math.round(target.anchorX - POPOVER_WIDTH / 2)
-    )
+    setTafsirLoading(!cached);
+    fetchKitabTafsir(selectedKitab, target.surahId, target.ayahNumber)
+      .then((res) => {
+        if (cancelled) return;
+        setTafsirData(res);
+        setTafsirError(null);
+        setTafsirLoading(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        const message =
+          err instanceof Error && err.message.trim().length > 0
+            ? err.message
+            : t.tafsirDrawer.loadErrorFallback;
+        setTafsirError(message);
+        setTafsirLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    target,
+    selectedKitab,
+    tafsirReloadNonce,
+    t.tafsirDrawer.loadErrorFallback,
+  ]);
+
+  const handleBackdropClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      e.stopPropagation();
+      if (Date.now() - openedAtRef.current < 380) return;
+      onClose();
+    },
+    [onClose]
   );
 
-  const preferAboveTop = target.anchorY - POPOVER_ESTIMATED_HEIGHT - 16;
-  const preferBelowTop = target.anchorY + 20;
-  const top =
-    preferAboveTop >= EDGE_MARGIN
-      ? preferAboveTop
-      : Math.max(
-          EDGE_MARGIN,
-          Math.min(
-            viewportH - POPOVER_ESTIMATED_HEIGHT - EDGE_MARGIN,
-            preferBelowTop
-          )
-        );
+  const handleSelectLanguageFilter = (
+    nextLang: 'all' | OfflineTafsirLanguageCode
+  ) => {
+    setTafsirLangFilter(nextLang);
+    if (nextLang !== 'all') {
+      const firstForLang = prioritizedKitabs.find(
+        (k) => k.langCode === nextLang
+      );
+      if (firstForLang) {
+        setSelectedKitab(firstForLang.key);
+      }
+    } else {
+      setSelectedKitab(getDefaultKitabForLanguage(language));
+    }
+  };
+
+  const handleSelectWordByPosition = useCallback(
+    (wordPosition: number, wordUthmani: string) => {
+      setActiveWordPos(wordPosition);
+      setActiveWordArabic(wordUthmani);
+    },
+    []
+  );
+
+  if (!target || typeof document === 'undefined') return null;
 
   const surahDisplay =
     getSurahDisplayName(target.surahId) ||
     SURAH_BY_NUM[target.surahId]?.id ||
     `${t.card.surahPrefix} ${target.surahId}`;
 
-  const strings = POPOVER_STRINGS[language] ?? POPOVER_STRINGS.id;
+  const strings = CARD_STRINGS[language] ?? CARD_STRINGS.id;
   const langMeta =
     APP_LANGUAGES.find((item) => item.code === language) ?? APP_LANGUAGES[0];
 
-  const displayedArabicWord =
-    (result?.arabicText && result.arabicText.trim()) ||
-    (target.textUthmani && target.textUthmani.trim()) ||
-    target.codeV2;
+  // Fallback Unicode words (preserving attached waqf marks inside the word token)
+  const fallbackAyahWords = useMemo(
+    () => (fullAyahText ? splitUthmaniWordsPreservingWaqf(fullAyahText) : []),
+    [fullAyahText]
+  );
 
-  const useQcfGlyphForDisplay =
-    !result?.arabicText?.trim() &&
-    !target.textUthmani?.trim() &&
-    !target.useFallbackFont;
+  const hasStructuredQcfWords = ayahTokens.length > 0;
+  const effectiveWordCount = hasStructuredQcfWords
+    ? ayahTokens.length
+    : fallbackAyahWords.length > 0
+      ? fallbackAyahWords.length
+      : target.verseWordCount;
 
-  const qcfFontFamily = getQcfFontFamily(target.pageNumber);
+  const isInitialTargetWord = activeWordPos === target.wordPosition;
+  const activeWordResult =
+    wordResult &&
+    wordResult.surahId === target.surahId &&
+    wordResult.ayahNumber === target.ayahNumber &&
+    wordResult.wordPosition === activeWordPos
+      ? wordResult
+      : null;
+
+  // Match the active word token in QCF V2 so "Makna Kata Dipilih" uses the exact same Mushaf font
+  const activeQcfToken =
+    ayahTokens.find((tk) => tk.wordPosition === activeWordPos) ?? null;
+
+  const selectedWordDisplay = (() => {
+    if (activeQcfToken && !activeQcfToken.useFallbackFont && activeQcfToken.codeV2) {
+      return {
+        text: activeQcfToken.codeV2,
+        fontFamily: getWordTokenFontFamily(activeQcfToken.pageNumber, false),
+      };
+    }
+    if (isInitialTargetWord && !target.useFallbackFont && target.codeV2) {
+      return {
+        text: target.codeV2,
+        fontFamily: getWordTokenFontFamily(target.pageNumber, false),
+      };
+    }
+    const rawFallback =
+      (activeQcfToken?.textUthmani && activeQcfToken.textUthmani.trim()) ||
+      (activeWordArabic && activeWordArabic.trim()) ||
+      (activeWordResult?.arabicText && activeWordResult.arabicText.trim()) ||
+      (isInitialTargetWord && target.textUthmani?.trim()) ||
+      '';
+    return {
+      text: cleanUthmanicText(rawFallback),
+      fontFamily: FALLBACK_MUSHAF_FONT_STACK,
+    };
+  })();
+
+  const isOfflineTafsir =
+    Boolean(tafsirData?.isOffline) ||
+    tafsirOfflineManager.isSurahDownloaded(selectedKitab, target.surahId);
+
+  const getEmptyTafsirMessage = (edition: OfflineTafsirEditionMeta): string => {
+    if (edition.key === 'mukhtasar') return t.tafsirDrawer.customEmptyMukhtasar;
+    if (edition.key === 'tabari') return t.tafsirDrawer.customEmptyTabari;
+    if (edition.key === 'wahidi') return t.tafsirDrawer.customEmptyWahidi;
+    if (edition.key === 'ibn_ashur') return t.tafsirDrawer.customEmptyIbnAshur;
+    if (edition.key === 'ar_mukhtasar') {
+      return 'التفسير المختصر لهذه الآية غير متوفر حالياً.';
+    }
+    return t.tafsirDrawer.customEmptyGeneric(edition.shortTitle);
+  };
 
   return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label={`${strings.meaningHeading}: ${surahDisplay} ${t.detail.ayahLabel(target.ayahNumber)}`}
-      onClick={(e) => {
-        e.stopPropagation();
-        onClose();
-      }}
+      onClick={handleBackdropClick}
       onPointerDown={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
       onContextMenu={(e) => e.preventDefault()}
-      className="fixed inset-0 z-[73] bg-[#241C15]/18 backdrop-blur-[1px]"
+      className="fixed inset-0 z-[73] flex items-end sm:items-center justify-center bg-[#1A1215]/48 backdrop-blur-xs sm:p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
         onPointerDown={(e) => e.stopPropagation()}
-        style={{
-          left: `${left}px`,
-          top: `${top}px`,
-          width: `${POPOVER_WIDTH}px`,
-        }}
-        className="fixed rounded-2xl border border-[#D8CBB8] bg-[#FAF6EB]/98 backdrop-blur-xl p-3 shadow-[0_18px_44px_rgba(45,20,24,0.26),inset_0_1px_1.5px_rgba(255,255,255,0.92)] space-y-2.5"
+        className={`flex w-full max-w-xl max-h-[86dvh] flex-col rounded-t-3xl sm:rounded-3xl border overflow-hidden transition-colors ${
+          isNightMode
+            ? 'border-[#343944] bg-[#16181D] text-[#F0ECE1] shadow-[0_-12px_40px_rgba(0,0,0,0.6)]'
+            : 'border-[#D8CBB8] bg-[#FAF6EB] text-[#241C15] shadow-[0_-12px_40px_rgba(36,28,21,0.3)]'
+        }`}
       >
-        {/* Header: Surah & Ayah + Word Position + Close */}
-        <div className="flex items-start justify-between gap-2 border-b border-[#D8CBB8]/75 pb-2">
+        {/* Mobile grabber bar */}
+        <div
+          aria-hidden="true"
+          className="flex justify-center pt-2.5 pb-1 sm:hidden"
+        >
+          <span
+            className={`h-1 w-10 rounded-full ${
+              isNightMode ? 'bg-[#3C414E]' : 'bg-[#CDB89E]'
+            }`}
+          />
+        </div>
+
+        {/* Sticky Header: Surah · Ayah + Word Position + Easy Close */}
+        <div
+          className={`flex shrink-0 items-center justify-between gap-3 border-b px-4 sm:px-5 py-3 ${
+            isNightMode
+              ? 'border-[#2D323D] bg-[#1D2027]'
+              : 'border-[#D8CBB8]/80 bg-[#F3ECE0]'
+          }`}
+        >
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <p className="truncate text-xs font-bold text-[#4A1D24]">
-                {surahDisplay} · {t.detail.ayahLabel(target.ayahNumber)}
-              </p>
-            </div>
+            <p
+              className={`truncate text-sm sm:text-base font-bold ${
+                isNightMode ? 'text-[#F5E6C4]' : 'text-[#4A1D24]'
+              }`}
+            >
+              {surahDisplay} · {t.detail.ayahLabel(target.ayahNumber)}
+            </p>
             <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center rounded-md bg-[#EFE6D5] px-1.5 py-0.5 text-[10px] font-bold text-[#75581C] tabular-nums">
-                {strings.wordBadge(target.wordPosition, target.verseWordCount)}
+              <span
+                className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[10.5px] font-bold tabular-nums ${
+                  isNightMode
+                    ? 'bg-[#2C313D] text-[#E3BE72]'
+                    : 'bg-[#E9DFCD] text-[#75581C]'
+                }`}
+              >
+                {strings.wordBadge(activeWordPos, effectiveWordCount)}
               </span>
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#6B5A4D]">
-                <Globe className="h-2.5 w-2.5 text-[#8E6F2C]" />
+              <span
+                className={`inline-flex items-center gap-1 text-[10.5px] font-semibold ${
+                  isNightMode ? 'text-[#C8C0B0]' : 'text-[#6B5A4D]'
+                }`}
+              >
+                <Globe className="h-3 w-3 text-[#8E6F2C]" />
                 <span>{langMeta.nativeName}</span>
               </span>
             </div>
@@ -277,95 +810,530 @@ export const MushafWordMeaningPopover: React.FC<
               e.stopPropagation();
               onClose();
             }}
-            aria-label={t.longPressMenu.closeAria}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#EFE7D6] text-[#4A1D24] hover:bg-[#E5D9C2] transition-colors cursor-pointer"
+            aria-label={t.mushafReader.quickJumpCloseAria}
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors cursor-pointer active:scale-95 ${
+              isNightMode
+                ? 'border-[#3C414E] bg-[#252932] text-[#F0ECE1] hover:bg-[#313643]'
+                : 'border-[#D8CBB8] bg-white/85 text-[#4A1D24] hover:bg-[#EFE7D6]'
+            }`}
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-4.5 w-4.5" />
           </button>
         </div>
 
-        {/* Arabic Word Showcase */}
-        <div className="flex flex-col items-center justify-center rounded-xl border border-[#D8CBB8]/80 bg-[#FFFDFA] px-3 py-2.5 text-center shadow-2xs">
-          <span
-            dir="rtl"
-            lang="ar"
-            style={
-              useQcfGlyphForDisplay
-                ? {
-                    fontFamily: `'${qcfFontFamily}', 'Amiri Quran', 'Amiri', serif`,
-                  }
-                : undefined
-            }
-            className="font-arabic text-2xl sm:text-[26px] leading-[1.6] text-[#241C15] select-text"
+        {/* Scrollable Content in Strict Top-to-Bottom Order:
+            1) Full Ayah Text (Exact Main Mushaf QCF V2 Font) -> 2) Selected Word Meaning -> 3) Tafsir Options */}
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 py-3.5 space-y-3.5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
+          {/* 1. PALING ATAS: Teks Ayat Secara Utuh (Exact Same Font & Glyphs as Main Mushaf) */}
+          <section
+            aria-label={strings.fullAyahHeading}
+            className={`rounded-2xl border p-3.5 sm:p-4 space-y-2 ${
+              isNightMode
+                ? 'border-[#2D323D] bg-gradient-to-br from-[#212530] via-[#1C1F26] to-[#191C22]'
+                : 'border-[#D8CBB8] bg-gradient-to-br from-[#FFFDF8] via-[#FAF4E8] to-[#F3EAD8] shadow-2xs'
+            }`}
           >
-            {displayedArabicWord}
-          </span>
-          {result?.transliteration && (
-            <span className="mt-0.5 text-[11px] font-medium italic text-[#75581C]">
-              {result.transliteration}
-            </span>
-          )}
-        </div>
-
-        {/* Word Meaning in Active App Language */}
-        <div className="rounded-xl border border-[#D8CBB8]/70 bg-[#F3ECE0]/70 px-3 py-2 space-y-1">
-          <div className="flex items-center justify-between gap-1.5">
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#75581C]">
-              <Sparkles className="h-2.5 w-2.5 text-[#8E6F2C]" />
-              <span>{strings.meaningHeading}</span>
-            </span>
-          </div>
-
-          {loading ? (
-            <div className="space-y-1.5 py-1" aria-busy="true">
-              <div className="h-3 w-4/5 rounded bg-[#E5D9C3] animate-pulse" />
-              <div className="h-2.5 w-3/5 rounded bg-[#E5D9C3] animate-pulse" />
+            <div className="flex items-center justify-between gap-2">
+              <span
+                className={`text-[10.5px] font-bold uppercase tracking-wider ${
+                  isNightMode ? 'text-[#E3BE72]' : 'text-[#75581C]'
+                }`}
+              >
+                {strings.fullAyahHeading}
+              </span>
+              <span
+                className={`text-[10.5px] font-semibold tabular-nums ${
+                  isNightMode ? 'text-[#B5AEA0]' : 'text-[#6B5A4D]'
+                }`}
+              >
+                {t.mushafReader.pageShort(target.pageNumber)}
+              </span>
             </div>
-          ) : (
-            <p
-              dir={langMeta.dir}
-              lang={language}
-              className={`font-bold text-[#241C15] leading-snug ${
-                langMeta.dir === 'rtl'
-                  ? 'font-arabic text-right text-base'
-                  : 'text-left text-xs sm:text-[13px]'
+
+            {ayahLoading && !hasStructuredQcfWords && fallbackAyahWords.length === 0 ? (
+              <div className="space-y-2 py-2" aria-busy="true">
+                <div
+                  className={`h-4 w-full rounded animate-pulse ${
+                    isNightMode ? 'bg-[#2C313D]' : 'bg-[#EAE0D0]'
+                  }`}
+                />
+                <div
+                  className={`h-4 w-5/6 ms-auto rounded animate-pulse ${
+                    isNightMode ? 'bg-[#2C313D]' : 'bg-[#EAE0D0]'
+                  }`}
+                />
+              </div>
+            ) : hasStructuredQcfWords ? (
+              <p
+                dir="rtl"
+                lang="ar"
+                className={`text-[24px] sm:text-[27px] leading-[2.3] text-right ${
+                  isNightMode ? 'text-[#F3EFE6]' : 'text-[#241C15]'
+                }`}
+              >
+                {ayahTokens.map((token, idx) => {
+                  const isSelected = token.wordPosition === activeWordPos;
+                  const useFallback = token.useFallbackFont || !token.codeV2;
+                  const glyphText = useFallback
+                    ? cleanUthmanicText(token.textUthmani)
+                    : token.codeV2;
+                  const tokenFont = getWordTokenFontFamily(
+                    token.pageNumber,
+                    useFallback
+                  );
+
+                  return (
+                    <React.Fragment key={`qcf-w-${token.wordPosition}`}>
+                      <button
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelectWordByPosition(
+                            token.wordPosition,
+                            token.textUthmani
+                          );
+                        }}
+                        style={{ fontFamily: tokenFont }}
+                        className={`ayah-word-chip ${
+                          isNightMode
+                            ? 'ayah-word-chip--night'
+                            : 'ayah-word-chip--day'
+                        } ${
+                          isSelected
+                            ? isNightMode
+                              ? 'ayah-word-liquid-active ayah-word-liquid-active--night'
+                              : 'ayah-word-liquid-active ayah-word-liquid-active--day'
+                            : ''
+                        }`}
+                      >
+                        <span>{glyphText}</span>
+                      </button>
+                      {idx < ayahTokens.length - 1 ? ' ' : ''}
+                    </React.Fragment>
+                  );
+                })}{' '}
+                {ayahEndToken && !ayahEndToken.useFallbackFont && ayahEndToken.codeV2 ? (
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      fontFamily: getWordTokenFontFamily(
+                        ayahEndToken.pageNumber,
+                        false
+                      ),
+                    }}
+                    className={`mushaf-qcf-end inline-block align-baseline ${
+                      isNightMode ? 'text-[#D4B475]' : 'text-[#7C6335]'
+                    }`}
+                  >
+                    {ayahEndToken.codeV2}
+                  </span>
+                ) : (
+                  <span
+                    className={`font-arabic-quran text-[0.92em] ${
+                      isNightMode ? 'text-[#D4B475]' : 'text-[#7C6335]'
+                    }`}
+                  >
+                    ﴿{toArabicIndicDigits(target.ayahNumber)}﴾
+                  </span>
+                )}
+              </p>
+            ) : fallbackAyahWords.length > 0 ? (
+              <p
+                dir="rtl"
+                lang="ar"
+                className={`font-arabic-quran text-[23px] sm:text-[26px] leading-[2.3] text-right ${
+                  isNightMode ? 'text-[#F3EFE6]' : 'text-[#241C15]'
+                }`}
+              >
+                {fallbackAyahWords.map((w, idx) => {
+                  const wordPosition = idx + 1;
+                  const isSelected = wordPosition === activeWordPos;
+                  return (
+                    <React.Fragment key={`fallback-w-${idx}`}>
+                      <button
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelectWordByPosition(wordPosition, w);
+                        }}
+                        className={`ayah-word-chip ${
+                          isNightMode
+                            ? 'ayah-word-chip--night'
+                            : 'ayah-word-chip--day'
+                        } ${
+                          isSelected
+                            ? isNightMode
+                              ? 'ayah-word-liquid-active ayah-word-liquid-active--night'
+                              : 'ayah-word-liquid-active ayah-word-liquid-active--day'
+                            : ''
+                        }`}
+                      >
+                        <span>{w}</span>
+                      </button>
+                      {idx < fallbackAyahWords.length - 1 ? ' ' : ''}
+                    </React.Fragment>
+                  );
+                })}{' '}
+                <span
+                  className={`font-arabic-quran text-[0.92em] ${
+                    isNightMode ? 'text-[#D4B475]' : 'text-[#7C6335]'
+                  }`}
+                >
+                  ﴿{toArabicIndicDigits(target.ayahNumber)}﴾
+                </span>
+              </p>
+            ) : (
+              <p
+                dir="rtl"
+                lang="ar"
+                style={{ fontFamily: selectedWordDisplay.fontFamily }}
+                className={`text-[24px] leading-[2.1] text-right ${
+                  isNightMode ? 'text-[#F3EFE6]' : 'text-[#241C15]'
+                }`}
+              >
+                {selectedWordDisplay.text}{' '}
+                <span
+                  className={`font-arabic-quran text-[0.92em] ${
+                    isNightMode ? 'text-[#D4B475]' : 'text-[#7C6335]'
+                  }`}
+                >
+                  ﴿{toArabicIndicDigits(target.ayahNumber)}﴾
+                </span>
+              </p>
+            )}
+          </section>
+
+          {/* 2. DI BAWAH AYAT UTUH: Makna Kata yang Dipilih */}
+          <section
+            aria-label={strings.meaningHeading}
+            className={`rounded-2xl border p-3.5 sm:p-4 space-y-2.5 ${
+              isNightMode
+                ? 'border-[#3C414E] bg-[#20242D]'
+                : 'border-[#D8CBB8] bg-[#F4EDE0]/85 shadow-2xs'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span
+                className={`inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider ${
+                  isNightMode ? 'text-[#E3BE72]' : 'text-[#75581C]'
+                }`}
+              >
+                <Sparkles className="h-3 w-3 shrink-0" />
+                <span>{strings.meaningHeading}</span>
+              </span>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <div
+                className={`flex shrink-0 flex-col items-center justify-center rounded-xl border px-3.5 py-2 text-center ${
+                  isNightMode
+                    ? 'border-[#3C414E] bg-[#16181D]'
+                    : 'border-[#D8CBB8]/85 bg-[#FFFDFA]'
+                }`}
+              >
+                <span
+                  dir="rtl"
+                  lang="ar"
+                  style={{ fontFamily: selectedWordDisplay.fontFamily }}
+                  className={`mushaf-qcf-word text-[27px] leading-[1.75] select-text ${
+                    isNightMode ? 'text-[#F6ECFF]' : 'text-[#4C1D7A]'
+                  }`}
+                >
+                  {selectedWordDisplay.text}
+                </span>
+                {activeWordResult?.transliteration && (
+                  <span
+                    className={`text-[11px] font-medium italic ${
+                      isNightMode ? 'text-[#D4B475]' : 'text-[#75581C]'
+                    }`}
+                  >
+                    {activeWordResult.transliteration}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex-1 min-w-0 space-y-1">
+                {wordLoading || !activeWordResult ? (
+                  <div className="space-y-1.5 py-1" aria-busy="true">
+                    <div
+                      className={`h-3.5 w-4/5 rounded animate-pulse ${
+                        isNightMode ? 'bg-[#2C313D]' : 'bg-[#E5D9C3]'
+                      }`}
+                    />
+                    <div
+                      className={`h-3 w-3/5 rounded animate-pulse ${
+                        isNightMode ? 'bg-[#2C313D]' : 'bg-[#E5D9C3]'
+                      }`}
+                    />
+                  </div>
+                ) : (
+                  <p
+                    dir={langMeta.dir}
+                    lang={language}
+                    className={`font-bold leading-snug transition-opacity duration-200 ${
+                      isNightMode ? 'text-[#F3EFE6]' : 'text-[#241C15]'
+                    } ${
+                      langMeta.dir === 'rtl'
+                        ? 'font-arabic text-right text-lg'
+                        : 'text-left text-sm sm:text-[15px]'
+                    }`}
+                  >
+                    {activeWordResult.wordMeaning || '—'}
+                  </p>
+                )}
+
+                {!wordLoading &&
+                  activeWordResult?.ayahContextMeaning &&
+                  activeWordResult.isOfflineFallback && (
+                    <div
+                      className={`pt-1.5 mt-1 border-t ${
+                        isNightMode ? 'border-[#343944]' : 'border-[#D8CBB8]/65'
+                      }`}
+                    >
+                      <p
+                        className={`text-[10px] font-semibold mb-0.5 ${
+                          isNightMode ? 'text-[#E3BE72]' : 'text-[#75581C]'
+                        }`}
+                      >
+                        {strings.contextHeading}:
+                      </p>
+                      <p
+                        dir={langMeta.dir}
+                        lang={language}
+                        className={`text-[11.5px] leading-relaxed line-clamp-3 ${
+                          isNightMode ? 'text-[#C8C0B0]' : 'text-[#5B4C3E]'
+                        }`}
+                      >
+                        {activeWordResult.ayahContextMeaning}
+                      </p>
+                    </div>
+                  )}
+              </div>
+            </div>
+          </section>
+
+          {/* 3. DI BAWAH MAKNA KATA: Pilihan Tafsir Ayat */}
+          <section
+            aria-label={strings.tafsirHeading}
+            className={`rounded-2xl border overflow-hidden ${
+              isNightMode
+                ? 'border-[#2D323D] bg-[#1C1F26]'
+                : 'border-[#D8CBB8] bg-white/88 shadow-2xs'
+            }`}
+          >
+            {/* Tafsir Section Header + Language/Edition Selectors */}
+            <div
+              className={`border-b p-3 sm:p-3.5 space-y-2.5 ${
+                isNightMode
+                  ? 'border-[#2D323D] bg-[#20242D]'
+                  : 'border-[#D8CBB8]/70 bg-[#F7F1E4]'
               }`}
             >
-              {result?.wordMeaning || '—'}
-            </p>
-          )}
-
-          {!loading &&
-            result?.ayahContextMeaning &&
-            result.isOfflineFallback && (
-              <div className="pt-1.5 mt-1 border-t border-[#D8CBB8]/60">
-                <p className="text-[10px] font-semibold text-[#75581C] mb-0.5">
-                  {strings.contextHeading}:
-                </p>
-                <p
-                  dir={langMeta.dir}
-                  lang={language}
-                  className="text-[11px] leading-relaxed text-[#5B4C3E] line-clamp-3"
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span
+                  className={`inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider ${
+                    isNightMode ? 'text-[#E3BE72]' : 'text-[#75581C]'
+                  }`}
                 >
-                  {result.ayahContextMeaning}
-                </p>
-              </div>
-            )}
-        </div>
+                  <BookOpen className="h-3.5 w-3.5 shrink-0" />
+                  <span>{strings.tafsirHeading}</span>
+                </span>
 
-        {/* Shortcut to Open Full Mushaf Tafsir for this Ayah */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onOpenTafsir(target.pageNumber, target.surahId, target.ayahNumber);
-            onClose();
-          }}
-          className="flex w-full min-h-[36px] items-center justify-center gap-1.5 rounded-xl bg-[#4A1D24] px-3 py-1.5 text-xs font-bold text-[#FAF6EB] shadow-2xs hover:bg-[#3B161C] active:scale-[0.98] transition-all cursor-pointer"
-        >
-          <BookOpen className="h-3.5 w-3.5 shrink-0 text-[#E7DEC8]" />
-          <span>{strings.openTafsirBtn}</span>
-        </button>
+                {isOfflineTafsir && (
+                  <span
+                    className={`inline-flex items-center gap-1 text-[10.5px] font-semibold ${
+                      isNightMode ? 'text-[#8FD19E]' : 'text-[#1E5E33]'
+                    }`}
+                  >
+                    <CheckCircle2 className="h-3 w-3 shrink-0" />
+                    <span>{t.tafsirDrawer.savedOfflineBadge}</span>
+                  </span>
+                )}
+              </div>
+
+              {/* Compact Language Filter + Edition Picker */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="relative">
+                  <Globe className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8E6F2C]" />
+                  <select
+                    value={tafsirLangFilter}
+                    onChange={(e) =>
+                      handleSelectLanguageFilter(
+                        e.target.value as 'all' | OfflineTafsirLanguageCode
+                      )
+                    }
+                    aria-label={t.tafsirDrawer.langSelectAria}
+                    className={`w-full min-h-[36px] appearance-none rounded-xl border ps-8 pe-8 py-1 text-xs font-semibold focus:outline-none cursor-pointer ${
+                      isNightMode
+                        ? 'border-[#3C414E] bg-[#16181D] text-[#F0ECE1] focus:border-[#D4B475]'
+                        : 'border-[#D8CBB8] bg-white/95 text-[#4A1D24] focus:border-[#4A1D24]'
+                    }`}
+                  >
+                    <option value="all">{strings.allLanguagesOption}</option>
+                    {sortedAppLanguages.map((lang) => (
+                      <option key={lang.code} value={lang.code}>
+                        {lang.nativeName}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    className={`pointer-events-none absolute end-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 ${
+                      isNightMode ? 'text-[#D4B475]' : 'text-[#4A1D24]'
+                    }`}
+                  />
+                </div>
+
+                <div className="relative">
+                  <Layers className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8E6F2C]" />
+                  <select
+                    value={selectedKitab}
+                    onChange={(e) =>
+                      setSelectedKitab(e.target.value as MushafKitabKey)
+                    }
+                    aria-label={t.tafsirDrawer.editionSelectAria}
+                    className={`w-full min-h-[36px] appearance-none rounded-xl border ps-8 pe-8 py-1 text-xs font-semibold focus:outline-none cursor-pointer ${
+                      isNightMode
+                        ? 'border-[#3C414E] bg-[#16181D] text-[#F0ECE1] focus:border-[#D4B475]'
+                        : 'border-[#D8CBB8] bg-white/95 text-[#4A1D24] focus:border-[#4A1D24]'
+                    }`}
+                  >
+                    {filteredKitabs.map((k) => (
+                      <option key={k.key} value={k.key}>
+                        {k.shortTitle} ({k.langLabel})
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    className={`pointer-events-none absolute end-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 ${
+                      isNightMode ? 'text-[#D4B475]' : 'text-[#4A1D24]'
+                    }`}
+                  />
+                </div>
+              </div>
+
+              {/* Scrollable Quick Choice Pills for Tafsir Editions */}
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+                {filteredKitabs.map((k) => {
+                  const isActive = selectedKitab === k.key;
+                  return (
+                    <button
+                      key={k.key}
+                      type="button"
+                      onClick={() => setSelectedKitab(k.key)}
+                      className={`shrink-0 rounded-xl border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                        isActive
+                          ? isNightMode
+                            ? 'border-[#D4B475] bg-[#8E6F2C] text-[#FAF6EB]'
+                            : 'border-[#4A1D24] bg-[#4A1D24] text-[#FAF6EB]'
+                          : k.langCode === language
+                            ? isNightMode
+                              ? 'border-[#8E6F2C]/60 bg-[#272B36] text-[#F3EFE6] hover:bg-[#313644]'
+                              : 'border-[#9C7A3C] bg-[#EFE6D5] text-[#4A1D24] hover:bg-[#E7DAC2]'
+                            : isNightMode
+                              ? 'border-[#3C414E] bg-[#16181D] text-[#D8D1C2] hover:bg-[#252933]'
+                              : 'border-[#D8CBB8] bg-white/85 text-[#4A1D24] hover:bg-[#EFE7D6]'
+                      }`}
+                    >
+                      {k.shortTitle}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Tafsir Body */}
+            <div className="p-3.5 sm:p-4 space-y-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-1.5">
+                <p
+                  className={`text-xs font-bold ${
+                    isNightMode ? 'text-[#F3EFE6]' : 'text-[#4A1D24]'
+                  }`}
+                >
+                  {activeKitabMeta.title}
+                </p>
+                <span
+                  className={`text-[10.5px] font-medium ${
+                    isNightMode ? 'text-[#B5AEA0]' : 'text-[#6B5A4D]'
+                  }`}
+                >
+                  {activeKitabMeta.langLabel}
+                </span>
+              </div>
+
+              {tafsirLoading ? (
+                <div className="space-y-2 py-1" aria-busy="true">
+                  <div
+                    className={`h-3 w-full rounded animate-pulse ${
+                      isNightMode ? 'bg-[#2C313D]' : 'bg-[#EAE0D0]'
+                    }`}
+                  />
+                  <div
+                    className={`h-3 w-11/12 rounded animate-pulse ${
+                      isNightMode ? 'bg-[#2C313D]' : 'bg-[#EAE0D0]'
+                    }`}
+                  />
+                  <div
+                    className={`h-3 w-4/5 rounded animate-pulse ${
+                      isNightMode ? 'bg-[#2C313D]' : 'bg-[#EAE0D0]'
+                    }`}
+                  />
+                </div>
+              ) : tafsirError ? (
+                <div className="flex flex-col items-start gap-2.5 py-1">
+                  <div
+                    className={`flex items-start gap-2 text-xs ${
+                      isNightMode ? 'text-[#F09A9E]' : 'text-[#8B2635]'
+                    }`}
+                  >
+                    <WifiOff className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                    <p className="leading-relaxed">{tafsirError}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setTafsirReloadNonce((n) => n + 1)}
+                    className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold cursor-pointer ${
+                      isNightMode
+                        ? 'border-[#3C414E] bg-[#252932] text-[#F0ECE1] hover:bg-[#313643]'
+                        : 'border-[#D8CBB8] bg-[#FAF6EB] text-[#4A1D24] hover:bg-[#EFE7D6]'
+                    }`}
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    <span>{t.tafsirDrawer.retryBtn}</span>
+                  </button>
+                </div>
+              ) : tafsirData?.status === 'empty' ||
+                (tafsirData && tafsirData.paragraphs.length === 0) ? (
+                <p
+                  className={`text-xs sm:text-sm leading-relaxed italic ${
+                    isNightMode ? 'text-[#B5AEA0]' : 'text-[#6B5A4D]'
+                  }`}
+                >
+                  {getEmptyTafsirMessage(activeKitabMeta)}
+                </p>
+              ) : tafsirData ? (
+                <div
+                  dir={activeKitabMeta.dir}
+                  lang={activeKitabMeta.langCode}
+                  className={
+                    activeKitabMeta.dir === 'rtl'
+                      ? `font-arabic text-right text-[17px] sm:text-[18px] leading-[1.95] space-y-2.5 ${
+                          isNightMode ? 'text-[#F0ECE1]' : 'text-[#241C15]'
+                        }`
+                      : `text-left text-xs sm:text-sm leading-relaxed space-y-2 ${
+                          isNightMode ? 'text-[#E3DDD0]' : 'text-[#2F241D]'
+                        }`
+                  }
+                >
+                  {tafsirData.paragraphs.map((paragraph, pIdx) => (
+                    <p key={pIdx}>{paragraph}</p>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          </section>
+        </div>
       </div>
     </div>,
     document.body

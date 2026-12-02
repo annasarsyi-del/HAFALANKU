@@ -8,6 +8,7 @@ import {
   ListChecks,
   X,
 } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 import { PRO_PAYMENT_LINKS, useProAccess } from '../lib/proAccess';
 
 export interface ProUpgradeModalProps {
@@ -21,6 +22,7 @@ export const ProUpgradeModal: React.FC<ProUpgradeModalProps> = ({
   onClose,
   contextMessage,
 }) => {
+  const { t } = useLanguage();
   const { isPro, activateWithCode } = useProAccess();
   const [codeInput, setCodeInput] = useState('');
   const [feedback, setFeedback] = useState<{
@@ -36,7 +38,7 @@ export const ProUpgradeModal: React.FC<ProUpgradeModalProps> = ({
     if (ok) {
       setFeedback({
         type: 'success',
-        text: 'Kode Pro berhasil diaktifkan! Seluruh fitur Pro kini terbuka penuh.',
+        text: t.proModal.successMsg,
       });
       setCodeInput('');
       window.setTimeout(() => {
@@ -45,7 +47,7 @@ export const ProUpgradeModal: React.FC<ProUpgradeModalProps> = ({
     } else {
       setFeedback({
         type: 'error',
-        text: 'Kode aktivasi belum sesuai. Periksa kembali kode Anda.',
+        text: t.proModal.errorMsg,
       });
     }
   };
@@ -54,7 +56,7 @@ export const ProUpgradeModal: React.FC<ProUpgradeModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Upgrade ke Hafalanku Pro"
+      aria-label={t.proModal.dialogAria}
       onClick={onClose}
       className="fixed inset-0 z-[95] flex items-center justify-center bg-black/45 backdrop-blur-sm p-4"
     >
@@ -70,10 +72,10 @@ export const ProUpgradeModal: React.FC<ProUpgradeModalProps> = ({
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-bold text-[#4A1D24]">
-                Hafalanku Pro
+                {t.proModal.title}
               </h2>
               <p className="text-xs text-[#6B5A4D]">
-                Buka seluruh fitur hafalan & latihan 30 Juz penuh
+                {t.proModal.subtitle}
               </p>
             </div>
           </div>
@@ -81,7 +83,7 @@ export const ProUpgradeModal: React.FC<ProUpgradeModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup modal Pro"
+            aria-label={t.proModal.closeAria}
             className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EFE7D6] text-[#4A1D24] hover:bg-[#E4D8C1] transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
@@ -100,10 +102,10 @@ export const ProUpgradeModal: React.FC<ProUpgradeModalProps> = ({
             <ListChecks className="h-4 w-4 text-[#4A1D24] shrink-0 mt-0.5" />
             <div className="text-xs text-[#241C15]">
               <p className="font-bold text-[#4A1D24]">
-                Checklist Hafalan per Ayat 30 Juz Penuh (Juz 1–30)
+                {t.proModal.benefit1Title}
               </p>
               <p className="text-[#6B5A4D] mt-0.5">
-                Tandai progres Sudah Hafal & Sudah Lancar secara rinci dari tingkat Juz, Halaman, hingga setiap Ayat.
+                {t.proModal.benefit1Desc}
               </p>
             </div>
           </div>
@@ -112,10 +114,10 @@ export const ProUpgradeModal: React.FC<ProUpgradeModalProps> = ({
             <Eye className="h-4 w-4 text-[#4A1D24] shrink-0 mt-0.5" />
             <div className="text-xs text-[#241C15]">
               <p className="font-bold text-[#4A1D24]">
-                Mode Fokus & Uji Hafalan (Sembunyikan Ayat)
+                {t.proModal.benefit2Title}
               </p>
               <p className="text-[#6B5A4D] mt-0.5">
-                Latih kekuatan hafalan dengan menyembunyikan teks ayat atau menampilkan kata awal saja, lengkap dengan fitur intip per ayat.
+                {t.proModal.benefit2Desc}
               </p>
             </div>
           </div>
@@ -124,7 +126,7 @@ export const ProUpgradeModal: React.FC<ProUpgradeModalProps> = ({
         {/* External Payment Links: Trakteer & PayPal.Me */}
         <div className="space-y-2">
           <p className="text-xs font-bold text-[#4A1D24]">
-            Dukung & Dapatkan Kode Aktivasi Pro:
+            {t.proModal.supportTitle}
           </p>
           <div className="grid grid-cols-2 gap-2.5">
             <a
@@ -151,7 +153,7 @@ export const ProUpgradeModal: React.FC<ProUpgradeModalProps> = ({
         {/* Activation Code Input Form */}
         <form onSubmit={handleActivate} className="space-y-2 pt-1">
           <label className="block text-xs font-bold text-[#4A1D24]">
-            Punya Kode Aktivasi Pro?
+            {t.proModal.codeLabel}
           </label>
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
@@ -163,7 +165,7 @@ export const ProUpgradeModal: React.FC<ProUpgradeModalProps> = ({
                   setCodeInput(e.target.value);
                   if (feedback) setFeedback(null);
                 }}
-                placeholder="Masukkan kode aktivasi..."
+                placeholder={t.proModal.codePlaceholder}
                 className="w-full min-h-[40px] rounded-xl border border-[#D8CBB8] bg-white ps-8 pe-3 text-xs font-semibold text-[#241C15] placeholder:text-[#8C7B6E] focus:border-[#4A1D24] focus:outline-none"
               />
             </div>
@@ -171,7 +173,7 @@ export const ProUpgradeModal: React.FC<ProUpgradeModalProps> = ({
               type="submit"
               className="min-h-[40px] rounded-xl bg-[#4A1D24] px-4 text-xs font-bold text-[#FAF6EB] hover:bg-[#3A161C] transition-colors cursor-pointer whitespace-nowrap"
             >
-              Aktifkan
+              {t.proModal.activateBtn}
             </button>
           </div>
 
@@ -193,7 +195,7 @@ export const ProUpgradeModal: React.FC<ProUpgradeModalProps> = ({
           {isPro && !feedback && (
             <p className="text-[11px] font-semibold text-[#1E5E33] flex items-center gap-1 pt-0.5">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-              <span>Akses Pro saat ini aktif untuk seluruh fitur.</span>
+              <span>{t.proModal.alreadyActiveMsg}</span>
             </p>
           )}
         </form>

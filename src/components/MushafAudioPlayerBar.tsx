@@ -290,9 +290,9 @@ export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
       onPointerDown={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
-      className={`fixed inset-x-3 sm:inset-x-4 z-[52] mx-auto max-w-[520px] transition-all duration-200 ease-out ${
+      className={`fixed inset-x-2.5 sm:inset-x-4 z-[52] mx-auto max-w-[520px] transition-all duration-200 ease-out ${
         isChromeVisible
-          ? 'bottom-[calc(7.3rem+env(safe-area-inset-bottom,0px))]'
+          ? 'bottom-[calc(9.85rem+env(safe-area-inset-bottom,0px))]'
           : 'bottom-[calc(0.9rem+env(safe-area-inset-bottom,0px))]'
       }`}
     >

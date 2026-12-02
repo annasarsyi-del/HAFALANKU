@@ -551,7 +551,7 @@ export const OfflineMediaDownloadsSection: React.FC<
                                       surah.n
                                     )
                                   }
-                                  aria-label={`${t.longPressMenu.removeTag} ${getSurahDisplayName(surah.n) || surah.id}`}
+                                  aria-label={`${t.offlineMedia.deleteItemAria} ${getSurahDisplayName(surah.n) || surah.id}`}
                                   className="flex h-7 w-7 items-center justify-center rounded-lg text-[#8B1E24] hover:bg-[#8B1E24]/10 cursor-pointer"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
@@ -721,8 +721,8 @@ export const OfflineMediaDownloadsSection: React.FC<
                                       edition.key
                                     )
                                   }
-                                  aria-label={`${t.longPressMenu.removeTag} ${edition.shortTitle}`}
-                                  title={`${t.longPressMenu.removeTag} ${edition.shortTitle}`}
+                                  aria-label={`${t.offlineMedia.deleteItemAria} ${edition.shortTitle}`}
+                                  title={`${t.offlineMedia.deleteItemAria} ${edition.shortTitle}`}
                                   className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#8B1E24] hover:bg-[#8B1E24]/10 cursor-pointer"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
@@ -946,7 +946,7 @@ export const OfflineMediaDownloadsSection: React.FC<
                                   );
                                 }
                               }}
-                              aria-label={`${t.longPressMenu.removeTag} ${displaySurahName}`}
+                              aria-label={`${t.offlineMedia.deleteItemAria} ${displaySurahName}`}
                               className="flex h-7 w-7 items-center justify-center rounded-lg text-[#8B1E24] hover:bg-[#8B1E24]/10 cursor-pointer"
                             >
                               <Trash2 className="h-3.5 w-3.5" />

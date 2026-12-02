@@ -3,6 +3,7 @@ import { BookOpen, FileText, Pause, Play, Volume2 } from 'lucide-react';
 import { ALL_PAGES } from '../data/mushaf';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { MushafPage, PageProgress } from '../types/quran';
+import { QcfAyahText } from './QcfAyahText';
 
 interface JuzProgressSummary {
   juzNumber: number;
@@ -120,13 +121,14 @@ export const ProgressTabView: React.FC<ProgressTabViewProps> = ({
         className="rounded-3xl border border-[#CDB89E]/60 bg-[#F5EFE2] p-5 sm:p-6 shadow-[0_6px_24px_rgba(74,29,36,0.06)] space-y-4"
       >
         <div className="mx-auto max-w-2xl text-center space-y-1.5">
-          <h1
-            dir="rtl"
-            lang="ar"
-            className="font-arabic text-xl sm:text-2xl font-bold leading-relaxed text-[#4A1D24]"
-          >
-            إِنَّا نَحْنُ نَزَّلْنَا الذِّكْرَ وَإِنَّا لَهُ لَحَافِظُونَ
-          </h1>
+          <QcfAyahText
+            as="h1"
+            surahId={15}
+            ayahNumber={9}
+            pageNumber={262}
+            fallbackText="إِنَّا نَحْنُ نَزَّلْنَا الذِّكْرَ وَإِنَّا لَهُ لَحَافِظُونَ"
+            className="text-[24px] sm:text-[29px] leading-[1.85] text-[#4A1D24]"
+          />
           <p className="text-xs sm:text-sm font-medium leading-relaxed text-[#4A3B40]">
             {t.splash.ayahTranslation}{' '}
             <span className="font-semibold text-[#8E6F2C]">
