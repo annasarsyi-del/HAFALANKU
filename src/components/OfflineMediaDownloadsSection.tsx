@@ -43,6 +43,7 @@ interface OfflineMediaDownloadsSectionProps {
   isOnline: boolean;
   isDrawerOpen: boolean;
   forcedTab?: 'murottal' | 'tafsir' | null;
+  singleMode?: 'murottal' | 'tafsir';
   userEmail?: string | null;
   onRequirePro?: (contextMessage?: string) => void;
 }
@@ -52,18 +53,29 @@ const POPULAR_SURAHS = [1, 18, 36, 55, 56, 67];
 
 export const OfflineMediaDownloadsSection: React.FC<
   OfflineMediaDownloadsSectionProps
-> = ({ isOnline, isDrawerOpen, forcedTab = null, userEmail, onRequirePro }) => {
+> = ({
+  isOnline,
+  isDrawerOpen,
+  forcedTab = null,
+  singleMode,
+  userEmail,
+  onRequirePro,
+}) => {
   const { t } = useLanguage();
   const { canAccessFeature } = useProAccess(userEmail);
   const [activeTab, setActiveTab] = useState<'murottal' | 'tafsir'>(
-    forcedTab ?? 'murottal'
+    singleMode ?? forcedTab ?? 'murottal'
   );
 
   useEffect(() => {
-    if (forcedTab) {
+    if (singleMode) {
+      setActiveTab(singleMode);
+    } else if (forcedTab) {
       setActiveTab(forcedTab);
     }
-  }, [forcedTab]);
+  }, [forcedTab, singleMode]);
+
+  const effectiveTab = singleMode ?? activeTab;
 
   // Murottal offline state
   const [murottalState, setMurottalState] = useState<MurottalOfflineSnapshot>(
@@ -202,57 +214,78 @@ export const OfflineMediaDownloadsSection: React.FC<
     murottalState.totalBytes + tafsirState.totalBytes;
 
   return (
-    <section aria-label={t.offlineMedia.sectionTitle} className="space-y-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-bold text-[#8C6D33]">
-          {t.offlineMedia.sectionTitle}
-        </h3>
-        <span className="text-[11px] font-semibold text-[#6A5A5F] tabular-nums">
-          {t.offlineMedia.totalStorage(formatStorageSize(totalOfflineMediaBytes))}
-        </span>
-      </div>
-
-      <div className="rounded-2xl border border-[#CDB89E]/70 bg-white/85 p-3.5 shadow-xs space-y-3">
-        {/* Segmented Switch: Murottal | Tafsir */}
-        <div
-          role="tablist"
-          aria-label={t.offlineMedia.sectionTitle}
-          className="grid grid-cols-2 gap-1 rounded-xl bg-[#EAE0D0] p-1"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'murottal'}
-            onClick={() => setActiveTab('murottal')}
-            className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-              activeTab === 'murottal'
-                ? 'bg-[#4A0E17] text-[#FAF6EE] shadow-xs'
-                : 'text-[#4A0E17]/80 hover:bg-white/60'
-            }`}
-          >
-            <Volume2 className="h-3.5 w-3.5 shrink-0" />
-            <span>{t.offlineMedia.tabMurottal}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'tafsir'}
-            onClick={() => setActiveTab('tafsir')}
-            className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-              activeTab === 'tafsir'
-                ? 'bg-[#4A0E17] text-[#FAF6EE] shadow-xs'
-                : 'text-[#4A0E17]/80 hover:bg-white/60'
-            }`}
-          >
-            <BookOpen className="h-3.5 w-3.5 shrink-0" />
-            <span>{t.offlineMedia.tabTafsir}</span>
-          </button>
+    <section
+      aria-label={
+        singleMode === 'murottal'
+          ? t.offlineMedia.tabMurottal
+          : singleMode === 'tafsir'
+          ? t.offlineMedia.tabTafsir
+          : t.offlineMedia.sectionTitle
+      }
+      className={singleMode ? '' : 'space-y-2.5'}
+    >
+      {!singleMode && (
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-xs font-bold text-[#8C6D33]">
+            {t.offlineMedia.sectionTitle}
+          </h3>
+          <span className="text-[11px] font-semibold text-[#6A5A5F] tabular-nums">
+            {t.offlineMedia.totalStorage(
+              formatStorageSize(totalOfflineMediaBytes)
+            )}
+          </span>
         </div>
+      )}
+
+      <div
+        className={
+          singleMode
+            ? 'rounded-2xl border border-[#CDB89E]/70 bg-[#FAF6EE]/85 backdrop-blur-xl p-3.5 shadow-xs space-y-3'
+            : 'rounded-2xl border border-[#CDB89E]/70 bg-white/85 p-3.5 shadow-xs space-y-3'
+        }
+      >
+        {/* Segmented Switch: Murottal | Tafsir (hidden when singleMode is set) */}
+        {!singleMode && (
+          <div
+            role="tablist"
+            aria-label={t.offlineMedia.sectionTitle}
+            className="grid grid-cols-2 gap-1 rounded-xl bg-[#EAE0D0] p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={effectiveTab === 'murottal'}
+              onClick={() => setActiveTab('murottal')}
+              className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                effectiveTab === 'murottal'
+                  ? 'bg-[#4A0E17] text-[#FAF6EE] shadow-xs'
+                  : 'text-[#4A0E17]/80 hover:bg-white/60'
+              }`}
+            >
+              <Volume2 className="h-3.5 w-3.5 shrink-0" />
+              <span>{t.offlineMedia.tabMurottal}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={effectiveTab === 'tafsir'}
+              onClick={() => setActiveTab('tafsir')}
+              className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                effectiveTab === 'tafsir'
+                  ? 'bg-[#4A0E17] text-[#FAF6EE] shadow-xs'
+                  : 'text-[#4A0E17]/80 hover:bg-white/60'
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5 shrink-0" />
+              <span>{t.offlineMedia.tabTafsir}</span>
+            </button>
+          </div>
+        )}
 
         {/* =================================================================
          * TAB 1: MUROTTAL AUDIO OFFLINE
          * ================================================================= */}
-        {activeTab === 'murottal' ? (
+        {effectiveTab === 'murottal' ? (
           <div className="space-y-3">
             {/* Summary Row */}
             <div className="flex items-center justify-between gap-2 text-xs">
