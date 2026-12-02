@@ -15,6 +15,7 @@ import { DailyReminderModal } from './components/DailyReminderModal';
 import { DailyReminderToast } from './components/DailyReminderToast';
 import { EdgeMenuDrawer } from './components/EdgeMenuDrawer';
 import { FloatingBottomNav } from './components/FloatingBottomNav';
+import { FullScreenOnboardingPage } from './components/FullScreenOnboardingPage';
 import { HomeScreenTutorialModal } from './components/HomeScreenTutorialModal';
 import { LanguageSelector } from './components/LanguageSelector';
 import { LiquidGlassMushafReader } from './components/LiquidGlassMushafReader';
@@ -561,21 +562,28 @@ export default function App() {
     };
   }, []);
 
+  // Ensure first-run full-screen onboarding opens whenever splash is dismissed and onboarding has not completed yet
+  useEffect(() => {
+    if (!showSplash && !onboarding.hasCompleted && !onboarding.isActive) {
+      onboarding.startFirstRunIfNeeded();
+    }
+  }, [
+    showSplash,
+    onboarding.hasCompleted,
+    onboarding.isActive,
+    onboarding.startFirstRunIfNeeded,
+  ]);
+
   const commitSplashDismiss = useCallback(() => {
     if (splashDismissTimerRef.current !== null) {
       window.clearTimeout(splashDismissTimerRef.current);
       splashDismissTimerRef.current = null;
     }
-    const startedOnboarding = onboarding.startFirstRunIfNeeded();
-    if (startedOnboarding) {
-      pushNav({
-        showSplash: false,
-        showEdgeMenu: false,
-      });
-      setShowInstallTutorialModal(true);
-    } else {
-      pushNav({ showSplash: false });
-    }
+    onboarding.startFirstRunIfNeeded();
+    pushNav({
+      showSplash: false,
+      showEdgeMenu: false,
+    });
     setIsSplashSlidingUp(false);
   }, [onboarding, pushNav]);
 
@@ -604,20 +612,15 @@ export default function App() {
   const handleAdvanceFromStep1ToStep2 = useCallback(() => {
     setShowInstallTutorialModal(false);
     onboarding.goToStep(2);
-    replaceNav({
-      showSplash: false,
-      showShowcase: false,
-      showEdgeMenu: true,
-    });
-  }, [onboarding, replaceNav]);
+  }, [onboarding]);
 
   const handleStartOnboardingReplay = useCallback(() => {
+    setShowInstallTutorialModal(false);
     onboarding.startReplay();
     replaceNav({
       showEdgeMenu: false,
       showShowcase: false,
     });
-    setShowInstallTutorialModal(true);
   }, [onboarding, replaceNav]);
 
   const handleOnboardingNext = useCallback(() => {
@@ -957,9 +960,9 @@ export default function App() {
               replaceNav({ showEdgeMenu: false });
               setShowInstallTutorialModal(true);
             }}
-            onboardingActive={onboarding.isActive}
+            onboardingActive={false}
             onboardingStep={onboarding.step}
-            onboardingLocked={onboarding.isLocked}
+            onboardingLocked={false}
             onboardingReplayMode={onboarding.isReplayMode}
             onboardingStatus={onboarding.status}
             onboardingCanAdvance={onboarding.canAdvanceFromStep(onboarding.step)}
@@ -1132,28 +1135,28 @@ export default function App() {
       />
 
       <HomeScreenTutorialModal
-        isOpen={
-          showInstallTutorialModal ||
-          (onboarding.isActive && onboarding.step === 1)
-        }
+        isOpen={showInstallTutorialModal}
         onClose={() => {
-          if (onboarding.isActive && onboarding.step === 1) {
-            if (onboarding.isReplayMode) {
-              onboarding.exitReplay();
-              setShowInstallTutorialModal(false);
-            } else {
-              handleAdvanceFromStep1ToStep2();
-            }
-            return;
-          }
           setShowInstallTutorialModal(false);
         }}
-        onboardingStepMode={onboarding.isActive && onboarding.step === 1}
-        onboardingLocked={onboarding.isLocked}
-        onboardingReplayMode={onboarding.isReplayMode}
-        onOnboardingNext={handleAdvanceFromStep1ToStep2}
-        onOnboardingFinish={handleCompleteOnboarding}
-        onOnboardingExitReplay={onboarding.exitReplay}
+      />
+
+      <FullScreenOnboardingPage
+        isOpen={onboarding.isActive && !showSplash}
+        user={user}
+        authReady={authReady}
+        authLoading={authLoading}
+        isReplayMode={onboarding.isReplayMode}
+        status={onboarding.status}
+        mushafSnapshot={onboarding.mushafSnapshot}
+        tafsirSnapshot={onboarding.tafsirSnapshot}
+        murottalSnapshot={onboarding.murottalSnapshot}
+        isTilawahPlaying={isTilawahPlaying}
+        onToggleTilawah={handleToggleTilawah}
+        onConfirmHomeScreen={onboarding.confirmHomeScreenStep}
+        onSignIn={signInWithGoogle}
+        onCompleteOnboarding={handleCompleteOnboarding}
+        onExitReplay={onboarding.exitReplay}
       />
 
       {/* Subtle Left-Edge Swipe Back Visual Indicator */}

@@ -8,29 +8,31 @@ import {
   murottalOfflineManager,
   tafsirOfflineManager,
   type MurottalOfflineSnapshot,
+  type OfflineTafsirEditionKey,
   type TafsirOfflineSnapshot,
 } from '../lib/offlineMediaDb';
 
-export type OnboardingStep = 1 | 2 | 3 | 4 | 5 | 6;
+export type OnboardingStep = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
-const ONBOARDING_COMPLETED_KEY = 'hafalanku_onboarding_completed_v1';
+const ONBOARDING_COMPLETED_KEY = 'hafalanku_onboarding_7steps_v1';
+const STEP1_CONFIRMED_KEY = 'hafalanku_onboarding_step1_confirmed_v1';
 
-function readOnboardingCompleted(): boolean {
-  if (typeof window === 'undefined') return true;
+function readBooleanStorage(key: string, fallback = false): boolean {
+  if (typeof window === 'undefined') return fallback;
   try {
-    return window.localStorage.getItem(ONBOARDING_COMPLETED_KEY) === 'true';
+    return window.localStorage.getItem(key) === 'true';
   } catch {
-    return false;
+    return fallback;
   }
 }
 
-function writeOnboardingCompleted(completed: boolean): void {
+function writeBooleanStorage(key: string, value: boolean): void {
   if (typeof window === 'undefined') return;
   try {
-    if (completed) {
-      window.localStorage.setItem(ONBOARDING_COMPLETED_KEY, 'true');
+    if (value) {
+      window.localStorage.setItem(key, 'true');
     } else {
-      window.localStorage.removeItem(ONBOARDING_COMPLETED_KEY);
+      window.localStorage.removeItem(key);
     }
   } catch {
     // Ignore storage quota errors
@@ -38,9 +40,17 @@ function writeOnboardingCompleted(completed: boolean): void {
 }
 
 export interface OnboardingStepStatus {
+  /** Legacy compatibility fields */
   step1Done: boolean;
   step2Done: boolean;
   step3Done: boolean;
+  /** 7-Step explicit readiness fields */
+  homeScreenConfirmed: boolean;
+  gmailSignedIn: boolean;
+  mushafComplete: boolean;
+  fullTafsirComplete: boolean;
+  completeTafsirEditions: OfflineTafsirEditionKey[];
+  maxTafsirSurahCount: number;
   mushafDownloadedPages: number;
   mushafTotalPages: number;
   tafsirSavedPackages: number;
@@ -49,7 +59,10 @@ export interface OnboardingStepStatus {
 
 export function useOnboardingTour(user: User | null) {
   const [hasCompleted, setHasCompleted] = useState<boolean>(() =>
-    readOnboardingCompleted()
+    readBooleanStorage(ONBOARDING_COMPLETED_KEY, false)
+  );
+  const [step1Confirmed, setStep1Confirmed] = useState<boolean>(() =>
+    readBooleanStorage(STEP1_CONFIRMED_KEY, false)
   );
   const [isActive, setIsActive] = useState<boolean>(false);
   const [isReplayMode, setIsReplayMode] = useState<boolean>(false);
@@ -82,17 +95,37 @@ export function useOnboardingTour(user: User | null) {
     };
   }, []);
 
-  const step1Done = Boolean(user);
-  const step2Done =
+  const gmailSignedIn = Boolean(user);
+  const mushafComplete =
     mushafSnapshot.status === 'completed' ||
     (mushafSnapshot.totalPages > 0 &&
       mushafSnapshot.downloadedPages >= mushafSnapshot.totalPages);
-  const step3Done = tafsirSnapshot.totalPackages >= 1;
+
+  const completeTafsirEditions = (
+    Object.entries(tafsirSnapshot.downloadedByKitab) as [
+      OfflineTafsirEditionKey,
+      number[],
+    ][]
+  )
+    .filter(([, surahs]) => surahs.length >= 114)
+    .map(([kitab]) => kitab);
+
+  const maxTafsirSurahCount = (
+    Object.values(tafsirSnapshot.downloadedByKitab) as number[][]
+  ).reduce((max, surahs) => Math.max(max, surahs.length), 0);
+
+  const fullTafsirComplete = completeTafsirEditions.length >= 1;
 
   const status: OnboardingStepStatus = {
-    step1Done,
-    step2Done,
-    step3Done,
+    step1Done: gmailSignedIn,
+    step2Done: mushafComplete,
+    step3Done: fullTafsirComplete,
+    homeScreenConfirmed: step1Confirmed,
+    gmailSignedIn,
+    mushafComplete,
+    fullTafsirComplete,
+    completeTafsirEditions,
+    maxTafsirSurahCount,
     mushafDownloadedPages: mushafSnapshot.downloadedPages,
     mushafTotalPages: mushafSnapshot.totalPages,
     tafsirSavedPackages: tafsirSnapshot.totalPackages,
@@ -101,29 +134,42 @@ export function useOnboardingTour(user: User | null) {
 
   const isLocked = isActive && !isReplayMode;
 
+  const confirmHomeScreenStep = useCallback((confirmed = true) => {
+    writeBooleanStorage(STEP1_CONFIRMED_KEY, confirmed);
+    setStep1Confirmed(confirmed);
+  }, []);
+
   const canAdvanceFromStep = useCallback(
     (targetStep: OnboardingStep): boolean => {
       if (isReplayMode) return true;
       switch (targetStep) {
         case 1:
-          return true;
+          return step1Confirmed;
         case 2:
-          return step1Done;
+          return gmailSignedIn;
         case 3:
-          return step2Done;
+          return true;
         case 4:
-          return step3Done;
+          return mushafComplete;
         case 5:
+          return fullTafsirComplete;
         case 6:
+        case 7:
           return true;
       }
     },
-    [isReplayMode, step1Done, step2Done, step3Done]
+    [
+      isReplayMode,
+      step1Confirmed,
+      gmailSignedIn,
+      mushafComplete,
+      fullTafsirComplete,
+    ]
   );
 
   /**
    * Starts first-run onboarding right after the user dismisses the Splash Screen
-   * if they have not completed onboarding yet. Always begins at Step 1 (Home Screen Install Tutorial).
+   * if they have not completed onboarding yet.
    */
   const startFirstRunIfNeeded = useCallback((): boolean => {
     if (hasCompleted) return false;
@@ -135,8 +181,7 @@ export function useOnboardingTour(user: User | null) {
   }, [hasCompleted]);
 
   /**
-   * Lets returning users replay the 6-step guide from inside the Edge Menu.
-   * Replay mode is non-locking so users can close or step freely anytime.
+   * Lets returning users replay the full-screen 7-step guide from inside the Edge Menu.
    */
   const startReplay = useCallback(() => {
     setIsReplayMode(true);
@@ -149,7 +194,7 @@ export function useOnboardingTour(user: User | null) {
   }, []);
 
   const completeOnboarding = useCallback(() => {
-    writeOnboardingCompleted(true);
+    writeBooleanStorage(ONBOARDING_COMPLETED_KEY, true);
     setHasCompleted(true);
     setIsActive(false);
     setIsReplayMode(false);
@@ -168,6 +213,10 @@ export function useOnboardingTour(user: User | null) {
     isLocked,
     step,
     status,
+    mushafSnapshot,
+    tafsirSnapshot,
+    murottalSnapshot,
+    confirmHomeScreenStep,
     canAdvanceFromStep,
     startFirstRunIfNeeded,
     startReplay,
