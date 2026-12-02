@@ -2374,6 +2374,7 @@ export const LiquidGlassMushafReader: React.FC<
 
   const handleLongPressWord = useCallback(
     (target: MushafWordLongPressTarget) => {
+      if (!target || !target.surahId || !target.ayahNumber) return;
       lastLongPressTsRef.current = Date.now();
       setIsPageJumpPopoverOpen(false);
       setIsTestModePopoverOpen(false);
@@ -2382,10 +2383,11 @@ export const LiquidGlassMushafReader: React.FC<
       // synchronously from loaded/cached Mushaf pages so AYAT UTUH matches the main Mushaf 1:1
       const tokenMap = new Map<number, MushafAyahWordToken>();
       let ayahEndMarker: MushafAyahEndToken | undefined;
+      const safePage = Math.max(1, Math.min(604, Number(target.pageNumber) || 1));
       const candidatePages = [
-        target.pageNumber,
-        ...(target.pageNumber < 604 ? [target.pageNumber + 1] : []),
-        ...(target.pageNumber > 1 ? [target.pageNumber - 1] : []),
+        safePage,
+        ...(safePage < 604 ? [safePage + 1] : []),
+        ...(safePage > 1 ? [safePage - 1] : []),
       ];
       for (const pNum of candidatePages) {
         const pData =
@@ -2393,32 +2395,36 @@ export const LiquidGlassMushafReader: React.FC<
           (leftLoaded.data?.pageNumber === pNum ? leftLoaded.data : null) ??
           pageCache.get(pNum) ??
           null;
-        if (!pData) continue;
+        if (!pData || !Array.isArray(pData.lines)) continue;
         const pageQcfLoaded = loadedQcfFonts.has(getQcfFontFamily(pNum));
         for (const slot of pData.lines) {
-          if (slot.kind !== 'text') continue;
+          if (slot.kind !== 'text' || !Array.isArray(slot.words)) continue;
           for (const w of slot.words) {
             if (
+              !w ||
               w.surahId !== target.surahId ||
               w.ayahNumber !== target.ayahNumber
             ) {
               continue;
             }
+            const safeCodeV2 = typeof w.codeV2 === 'string' ? w.codeV2 : '';
+            const safeUthmani =
+              typeof w.textUthmani === 'string' ? w.textUthmani.trim() : '';
             if (w.charType === 'end') {
               if (!ayahEndMarker) {
                 ayahEndMarker = {
-                  codeV2: w.codeV2,
+                  codeV2: safeCodeV2,
                   pageNumber: pNum,
-                  useFallbackFont: !pageQcfLoaded || !w.codeV2,
+                  useFallbackFont: !pageQcfLoaded || !safeCodeV2,
                 };
               }
             } else {
               tokenMap.set(w.wordPosition, {
                 wordPosition: w.wordPosition,
-                textUthmani: w.textUthmani.trim(),
-                codeV2: w.codeV2,
+                textUthmani: safeUthmani,
+                codeV2: safeCodeV2,
                 pageNumber: pNum,
-                useFallbackFont: !pageQcfLoaded || !w.codeV2,
+                useFallbackFont: !pageQcfLoaded || !safeCodeV2,
               });
             }
           }
@@ -2441,6 +2447,11 @@ export const LiquidGlassMushafReader: React.FC<
 
       setWordMeaningTarget({
         ...target,
+        pageNumber: safePage,
+        wordPosition: Math.max(1, Number(target.wordPosition) || 1),
+        verseWordCount: Math.max(0, Number(target.verseWordCount) || 0),
+        textUthmani: typeof target.textUthmani === 'string' ? target.textUthmani : '',
+        codeV2: typeof target.codeV2 === 'string' ? target.codeV2 : '',
         fullAyahArabic,
         ayahWords,
         ayahEndMarker,

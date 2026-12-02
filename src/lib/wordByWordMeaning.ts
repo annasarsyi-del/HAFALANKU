@@ -606,7 +606,12 @@ function readVerseWbwFromStorage(cacheKey: string): CachedVerseWordsEntry | null
     const raw = window.localStorage.getItem(`${WBW_STORAGE_PREFIX}${cacheKey}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CachedVerseWordsEntry;
-    if (parsed && typeof parsed.wordsByPos === 'object') {
+    if (
+      parsed &&
+      parsed.wordsByPos !== null &&
+      typeof parsed.wordsByPos === 'object' &&
+      !Array.isArray(parsed.wordsByPos)
+    ) {
       return parsed;
     }
     return null;
@@ -713,6 +718,9 @@ function lookupLexiconMeaning(
   arabicText: string,
   language: AppLanguageCode
 ): { meaning: string | null; transliteration: string | null } {
+  if (typeof arabicText !== 'string' || !arabicText) {
+    return { meaning: null, transliteration: null };
+  }
   const normalized = normalizeArabicSearch(arabicText).replace(/\s+/g, '');
   if (!normalized) return { meaning: null, transliteration: null };
 
@@ -754,7 +762,8 @@ export async function resolveWordMeaningForLanguage(params: {
     signal,
   } = params;
 
-  const lexiconHit = lookupLexiconMeaning(arabicText, language);
+  const safeArabicInput = typeof arabicText === 'string' ? arabicText : '';
+  const lexiconHit = lookupLexiconMeaning(safeArabicInput, language);
   const wbwLang = QURAN_COM_WBW_LANG_MAP[language] ?? 'en';
 
   // 1. Fetch word-by-word entry from Quran.com API v4 (or local cache) AND active-language ayah tafsir in parallel
@@ -764,13 +773,18 @@ export async function resolveWordMeaningForLanguage(params: {
     fetchKitabTafsir(defaultKitab, surahId, ayahNumber, signal).catch(() => null),
   ]);
 
-  const apiWord = wbwEntry?.wordsByPos[wordPosition];
-  const resolvedArabic = (arabicText || apiWord?.arabicText || '').trim();
+  const apiWord = wbwEntry?.wordsByPos?.[wordPosition];
+  const resolvedArabic = (safeArabicInput || apiWord?.arabicText || '').trim();
   const resolvedTransliteration =
-    apiWord?.transliteration || lexiconHit.transliteration || '';
+    (typeof apiWord?.transliteration === 'string' ? apiWord.transliteration : '') ||
+    lexiconHit.transliteration ||
+    '';
 
   const ayahContextMeaning =
-    ayahTafsirRes && ayahTafsirRes.paragraphs.length > 0
+    ayahTafsirRes &&
+    Array.isArray(ayahTafsirRes.paragraphs) &&
+    ayahTafsirRes.paragraphs.length > 0 &&
+    typeof ayahTafsirRes.paragraphs[0] === 'string'
       ? ayahTafsirRes.paragraphs[0]
       : undefined;
 

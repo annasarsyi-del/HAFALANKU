@@ -124,11 +124,11 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
       orientation: 'portrait',
     },
     {
-      id: 'audio-tilawah',
+      id: 'mutasyabihat',
       num: '03',
-      title: t.showcase.card3Title,
-      desc: t.showcase.card3Desc,
-      gifSrc: '/assets/showcase/audio-tilawah.gif',
+      title: t.showcase.card9Title,
+      desc: t.showcase.card9Desc,
+      gifSrc: '/assets/showcase/mutasyabihat.gif',
       orientation: 'portrait',
     },
     {
@@ -140,8 +140,24 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
       orientation: 'portrait',
     },
     {
-      id: 'tikrar-mandiri',
+      id: 'cari-ayat',
       num: '05',
+      title: t.showcase.card10Title,
+      desc: t.showcase.card10Desc,
+      gifSrc: '/assets/showcase/cari-ayat.gif',
+      orientation: 'portrait',
+    },
+    {
+      id: 'audio-tilawah',
+      num: '06',
+      title: t.showcase.card3Title,
+      desc: t.showcase.card3Desc,
+      gifSrc: '/assets/showcase/audio-tilawah.gif',
+      orientation: 'portrait',
+    },
+    {
+      id: 'tikrar-mandiri',
+      num: '07',
       title: t.showcase.card5Title,
       desc: t.showcase.card5Desc,
       gifSrc: '/assets/showcase/tikrar-mandiri.gif',
@@ -149,7 +165,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
     },
     {
       id: 'ceklist-status',
-      num: '06',
+      num: '08',
       title: t.showcase.card6Title,
       desc: t.showcase.card6Desc,
       gifSrc: '/assets/showcase/ceklist-status.gif',
@@ -157,7 +173,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
     },
     {
       id: 'progress-dashboard',
-      num: '07',
+      num: '09',
       title: t.showcase.card7Title,
       desc: t.showcase.card7Desc,
       gifSrc: '/assets/showcase/progress-dashboard.gif',
@@ -165,7 +181,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
     },
     {
       id: 'offline-doa-bahasa',
-      num: '08',
+      num: '10',
       title: t.showcase.card8Title,
       desc: t.showcase.card8Desc,
       gifSrc: '/assets/showcase/offline-doa-bahasa.gif',
@@ -646,7 +662,8 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
             <div className="flex items-start justify-between gap-3 border-b border-[#D8CBB8]/80 px-4 py-3.5 sm:px-6">
               <div className="min-w-0 space-y-0.5">
                 <p className="text-[11px] font-bold text-[#2D6A4F] tabular-nums">
-                  {activeLightboxFeature.num} / 0{features.length} ·{' '}
+                  {activeLightboxFeature.num} /{' '}
+                  {String(features.length).padStart(2, '0')} ·{' '}
                   <span className="text-[#9C7A3C]">{t.showcase.liveGifBadge}</span>
                 </p>
                 <h3 className="text-sm sm:text-base font-bold text-[#4A1D24] truncate">

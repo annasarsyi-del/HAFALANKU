@@ -198,6 +198,7 @@ const STANDALONE_WAQF_OR_MARK_REGEX =
   /^[\u06D6-\u06ED\u0610-\u061A\u064B-\u065F\u0670\u06DD\u06DE\u06E9]+$/;
 
 function splitUthmaniWordsPreservingWaqf(rawText: string): string[] {
+  if (typeof rawText !== 'string' || !rawText) return [];
   const cleaned = cleanUthmanicText(rawText);
   if (!cleaned) return [];
   const rawTokens = cleaned.split(/\s+/).filter(Boolean);
@@ -216,20 +217,25 @@ function getWordTokenFontFamily(
   pageNumber: number,
   useFallbackFont: boolean
 ): string {
-  if (useFallbackFont) return FALLBACK_MUSHAF_FONT_STACK;
+  if (useFallbackFont || !pageNumber) return FALLBACK_MUSHAF_FONT_STACK;
   return `'${getQcfFontFamily(pageNumber)}', 'Amiri Quran', 'Amiri', serif`;
 }
 
 function isQcfFontRegisteredInDocument(pageNumber: number): boolean {
   if (typeof document === 'undefined' || !document.fonts) return false;
-  const family = getQcfFontFamily(pageNumber);
-  for (const face of document.fonts) {
-    if (
-      face.family.replace(/^['"]|['"]$/g, '') === family &&
-      face.status === 'loaded'
-    ) {
-      return true;
+  try {
+    const family = getQcfFontFamily(pageNumber);
+    for (const face of document.fonts) {
+      if (
+        (face?.family ?? '').replace(/^['"]|['"]$/g, '') === family &&
+        face?.status === 'loaded'
+      ) {
+        return true;
+      }
     }
+  } catch {
+    // Older Safari/iOS WebViews may restrict FontFaceSet iteration
+    return false;
   }
   return false;
 }
@@ -291,7 +297,173 @@ function buildPrioritizedKitabs(
   });
 }
 
-export const MushafWordMeaningPopover: React.FC<
+const FALLBACK_KITAB_META: OfflineTafsirEditionMeta =
+  OFFLINE_TAFSIR_EDITIONS[0] ?? {
+    key: 'mukhtasar',
+    group: 'primary',
+    title: 'Al-Mukhtashar fi Tafsir Al-Qur’an',
+    shortTitle: 'Al-Mukhtashar',
+    langCode: 'id',
+    langLabel: 'Indonesia',
+    dir: 'ltr',
+    quranEncKey: 'indonesian_mokhtasar',
+    description: 'Tafsir ringkas Al-Qur’an',
+  };
+
+const ERROR_FALLBACK_COPY: Record<
+  AppLanguageCode,
+  { title: string; body: string; close: string }
+> = {
+  id: {
+    title: 'Detail kata belum dapat ditampilkan',
+    body: 'Terjadi kendala saat memuat data kata atau ayat ini. Silakan tutup lalu coba lagi.',
+    close: 'Tutup',
+  },
+  en: {
+    title: 'Unable to display word details',
+    body: 'Something went wrong while loading this word or verse. Please close and try again.',
+    close: 'Close',
+  },
+  ar: {
+    title: 'تعذّر عرض تفاصيل الكلمة',
+    body: 'حدث خطأ أثناء تحميل بيانات هذه الكلمة أو الآية. يُرجى الإغلاق والمحاولة مجددًا.',
+    close: 'إغلاق',
+  },
+  ff: {
+    title: 'Horiima hollirde detal konngol',
+    body: 'Caɗeele ngarii e loowgol konngol walla aaya oo. Tiiɗno uddu ndeen eto kadi.',
+    close: 'Uddu',
+  },
+  fr: {
+    title: 'Impossible d’afficher les détails du mot',
+    body: 'Une erreur est survenue lors du chargement de ce mot ou verset. Veuillez fermer et réessayer.',
+    close: 'Fermer',
+  },
+  th: {
+    title: 'ไม่สามารถแสดงรายละเอียดคำนี้ได้',
+    body: 'เกิดข้อขัดข้องระหว่างโหลดข้อมูลคำหรืออายะฮ์นี้ กรุณาปิดแล้วลองใหม่อีกครั้ง',
+    close: 'ปิด',
+  },
+  ms: {
+    title: 'Butiran perkataan tidak dapat dipaparkan',
+    body: 'Ralat berlaku semasa memuatkan data perkataan atau ayat ini. Sila tutup dan cuba lagi.',
+    close: 'Tutup',
+  },
+  tl: {
+    title: 'Hindi maipakita ang detalye ng salita',
+    body: 'Nagkaroon ng problema habang nilo-load ang salitang ito. Mangyaring isara at subukang muli.',
+    close: 'Isara',
+  },
+  ja: {
+    title: '単語の詳細を表示できませんでした',
+    body: 'この単語または節の読み込み中に問題が発生しました。閉じてからもう一度お試しください。',
+    close: '閉じる',
+  },
+  zh: {
+    title: '无法显示词义详情',
+    body: '加载该单词或经文数据时出现异常。请关闭后重试。',
+    close: '关闭',
+  },
+};
+
+interface WordPopoverErrorBoundaryProps {
+  resetKey: string;
+  isNightMode: boolean;
+  language: AppLanguageCode;
+  onClose: () => void;
+  children: React.ReactNode;
+}
+
+interface WordPopoverErrorBoundaryState {
+  hasError: boolean;
+}
+
+class WordPopoverErrorBoundary extends React.Component<
+  WordPopoverErrorBoundaryProps,
+  WordPopoverErrorBoundaryState
+> {
+  constructor(props: WordPopoverErrorBoundaryProps) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError(): WordPopoverErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidUpdate(prevProps: WordPopoverErrorBoundaryProps) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false });
+    }
+  }
+
+  render() {
+    if (!this.state.hasError) {
+      return this.props.children;
+    }
+
+    if (typeof document === 'undefined') return null;
+
+    const { isNightMode, language, onClose } = this.props;
+    const copy = ERROR_FALLBACK_COPY[language] ?? ERROR_FALLBACK_COPY.id;
+
+    return createPortal(
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={copy.title}
+        onClick={(e) => {
+          e.stopPropagation();
+          onClose();
+        }}
+        onPointerDown={(e) => e.stopPropagation()}
+        className="fixed inset-0 z-[73] flex items-center justify-center bg-[#1A1215]/48 p-4 backdrop-blur-xs"
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className={`w-full max-w-sm rounded-3xl border p-5 text-center space-y-3 shadow-2xl ${
+            isNightMode
+              ? 'border-[#343944] bg-[#16181D] text-[#F0ECE1]'
+              : 'border-[#D8CBB8] bg-[#FAF6EB] text-[#241C15]'
+          }`}
+        >
+          <p
+            className={`text-sm font-bold ${
+              isNightMode ? 'text-[#F5E6C4]' : 'text-[#4A1D24]'
+            }`}
+          >
+            {copy.title}
+          </p>
+          <p
+            className={`text-xs leading-relaxed ${
+              isNightMode ? 'text-[#C8C0B0]' : 'text-[#5B4C3E]'
+            }`}
+          >
+            {copy.body}
+          </p>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              this.setState({ hasError: false });
+              onClose();
+            }}
+            className={`inline-flex min-h-[38px] items-center justify-center rounded-full px-5 text-xs font-bold cursor-pointer transition-colors ${
+              isNightMode
+                ? 'bg-[#8E6F2C] text-[#FAF6EB] hover:bg-[#A68335]'
+                : 'bg-[#4A1D24] text-[#FAF6EB] hover:bg-[#3A161C]'
+            }`}
+          >
+            {copy.close}
+          </button>
+        </div>
+      </div>,
+      document.body
+    );
+  }
+}
+
+const MushafWordMeaningPopoverContent: React.FC<
   MushafWordMeaningPopoverProps
 > = ({ target, isNightMode = false, onClose }) => {
   const { language, t } = useLanguage();
@@ -347,7 +519,8 @@ export const MushafWordMeaningPopover: React.FC<
   const activeKitabMeta = useMemo(
     () =>
       OFFLINE_TAFSIR_EDITIONS.find((k) => k.key === selectedKitab) ??
-      prioritizedKitabs[0],
+      prioritizedKitabs[0] ??
+      FALLBACK_KITAB_META,
     [prioritizedKitabs, selectedKitab]
   );
 
@@ -356,8 +529,8 @@ export const MushafWordMeaningPopover: React.FC<
     if (!target) return;
     openedAtRef.current = Date.now();
     void tafsirOfflineManager.refreshStats();
-    setActiveWordPos(target.wordPosition);
-    setActiveWordArabic(target.textUthmani);
+    setActiveWordPos(Math.max(1, Number(target.wordPosition) || 1));
+    setActiveWordArabic(typeof target.textUthmani === 'string' ? target.textUthmani : '');
     setWordResult(null);
     setTafsirLangFilter('all');
     setTafsirError(null);
@@ -430,31 +603,35 @@ export const MushafWordMeaningPopover: React.FC<
           let mergedEnd: MushafAyahEndToken | null = initialEnd;
 
           for (const res of results) {
-            if (!res) continue;
+            if (!res?.pData || !Array.isArray(res.pData.lines)) continue;
             for (const slot of res.pData.lines) {
-              if (slot.kind !== 'text') continue;
+              if (slot.kind !== 'text' || !Array.isArray(slot.words)) continue;
               for (const w of slot.words) {
                 if (
+                  !w ||
                   w.surahId !== target.surahId ||
                   w.ayahNumber !== target.ayahNumber
                 ) {
                   continue;
                 }
+                const safeCodeV2 = typeof w.codeV2 === 'string' ? w.codeV2 : '';
+                const safeUthmani =
+                  typeof w.textUthmani === 'string' ? w.textUthmani.trim() : '';
                 if (w.charType === 'end') {
                   if (!mergedEnd) {
                     mergedEnd = {
-                      codeV2: w.codeV2,
+                      codeV2: safeCodeV2,
                       pageNumber: res.pNum,
-                      useFallbackFont: !res.qcfReady || !w.codeV2,
+                      useFallbackFont: !res.qcfReady || !safeCodeV2,
                     };
                   }
                 } else {
                   mergedMap.set(w.wordPosition, {
                     wordPosition: w.wordPosition,
-                    textUthmani: w.textUthmani.trim(),
-                    codeV2: w.codeV2,
+                    textUthmani: safeUthmani,
+                    codeV2: safeCodeV2,
                     pageNumber: res.pNum,
-                    useFallbackFont: !res.qcfReady || !w.codeV2,
+                    useFallbackFont: !res.qcfReady || !safeCodeV2,
                   });
                 }
               }
@@ -657,6 +834,12 @@ export const MushafWordMeaningPopover: React.FC<
     []
   );
 
+  // Fallback Unicode words (preserving attached waqf marks inside the word token)
+  const fallbackAyahWords = useMemo(
+    () => (fullAyahText ? splitUthmaniWordsPreservingWaqf(fullAyahText) : []),
+    [fullAyahText]
+  );
+
   if (!target || typeof document === 'undefined') return null;
 
   const surahDisplay =
@@ -667,12 +850,6 @@ export const MushafWordMeaningPopover: React.FC<
   const strings = CARD_STRINGS[language] ?? CARD_STRINGS.id;
   const langMeta =
     APP_LANGUAGES.find((item) => item.code === language) ?? APP_LANGUAGES[0];
-
-  // Fallback Unicode words (preserving attached waqf marks inside the word token)
-  const fallbackAyahWords = useMemo(
-    () => (fullAyahText ? splitUthmaniWordsPreservingWaqf(fullAyahText) : []),
-    [fullAyahText]
-  );
 
   const hasStructuredQcfWords = ayahTokens.length > 0;
   const effectiveWordCount = hasStructuredQcfWords
@@ -1304,7 +1481,9 @@ export const MushafWordMeaningPopover: React.FC<
                   </button>
                 </div>
               ) : tafsirData?.status === 'empty' ||
-                (tafsirData && tafsirData.paragraphs.length === 0) ? (
+                (tafsirData &&
+                  (!Array.isArray(tafsirData.paragraphs) ||
+                    tafsirData.paragraphs.length === 0)) ? (
                 <p
                   className={`text-xs sm:text-sm leading-relaxed italic ${
                     isNightMode ? 'text-[#B5AEA0]' : 'text-[#6B5A4D]'
@@ -1312,7 +1491,7 @@ export const MushafWordMeaningPopover: React.FC<
                 >
                   {getEmptyTafsirMessage(activeKitabMeta)}
                 </p>
-              ) : tafsirData ? (
+              ) : tafsirData && Array.isArray(tafsirData.paragraphs) ? (
                 <div
                   dir={activeKitabMeta.dir}
                   lang={activeKitabMeta.langCode}
@@ -1337,5 +1516,29 @@ export const MushafWordMeaningPopover: React.FC<
       </div>
     </div>,
     document.body
+  );
+};
+
+export const MushafWordMeaningPopover: React.FC<
+  MushafWordMeaningPopoverProps
+> = ({ target, isNightMode = false, onClose }) => {
+  const { language } = useLanguage();
+  if (!target) return null;
+
+  const resetKey = `${target.pageNumber}-${target.surahId}-${target.ayahNumber}-${target.wordPosition}`;
+
+  return (
+    <WordPopoverErrorBoundary
+      resetKey={resetKey}
+      isNightMode={isNightMode}
+      language={language}
+      onClose={onClose}
+    >
+      <MushafWordMeaningPopoverContent
+        target={target}
+        isNightMode={isNightMode}
+        onClose={onClose}
+      />
+    </WordPopoverErrorBoundary>
   );
 };

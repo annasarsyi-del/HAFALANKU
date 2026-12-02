@@ -600,6 +600,10 @@ export interface Translations {
     card7Desc: string;
     card8Title: string;
     card8Desc: string;
+    card9Title: string;
+    card9Desc: string;
+    card10Title: string;
+    card10Desc: string;
     liveGifBadge: string;
     tapToZoomHint: string;
     previewTapToFlip: string;

@@ -594,28 +594,42 @@ export const ffLocale: Translations = {
     heroBadge: 'Mushaf Durngol · Juz 30',
     heroHeadline: 'Durno Al-Qur’aana e deeƴre e tiiɗnaare.',
     heroSubline:
-      'HAFALANKU ina hawri Mushaf Madiina gori 15, ƴeewto durngol, tilawa aayaaji, tafsir e ɗemɗe 10, e binndol yahrugol.',
+      'HAFALANKU ina hawri Mushaf Madiina gori 15 (QCF V2), duddorgol kelle 1–604 e innde suura, Mbayka Jamma, Ƴeewto Durngol, Aayaaji Nannduɗi (Mutasyabihat), Maanaa Helmere e Tafsir 4, Njiylawu Aaya, e Yahrugol Juz 30 e mbayka Liquid Glass iOS.',
     heroCta: 'Fuɗɗo Durnaade',
     playHeroAudio: 'Tar Al-Hijr: 9',
     pauseHeroAudio: 'Dartin Al-Hijr: 9',
-    featuresTitle: 'Gonal Mawngal HAFALANKU',
-    featuresSubtitle: 'Mahaa ngam hakkille laaɓɗo tawa alaa jiɓru.',
-    card1Title: 'Mushaf Gori 15 (QCF V2) & Waylude Kelle 3D',
-    card1Desc: 'Kelle ɗiɗi Mushaf Madiina e waylude yaawnde, online walla offline.',
-    card2Title: 'Mbayka Ƴeewto Durngol',
-    card2Desc: 'Suuɗ aayaaji walla hollir fuɗɗoode tan e Mushaf ngam ƴeewtaade hoore maa.',
-    card3Title: 'Tilawa Aayaaji, Qaari’en & Duttagol',
-    card3Desc: 'Heɗo Qaari’en mawɓe gila e suura/aaya haa e aaya e duttagol 1–10× walla ∞.',
-    card4Title: 'Tafsir 4 & Firo e Ɗemɗe 10',
-    card4Desc: 'Ñoƴƴu limoore aaya ngam udditde Al-Mukhtasar, At-Tabari, Al-Wahidi, Ibn Ashur e ɗemɗe 10.',
-    card5Title: 'Limoore Tikrar Hoore Mum',
-    card5Desc: 'Limoore duttagol ñalnde kala e butoŋ dow ekran gila 10× haa 100×.',
-    card6Title: 'Doggol Juz, Kelle & Binndi',
-    card6Desc: 'Maantin kelle e aayaaji durnaaɗe walla newiiɗe e Juz 30 kala.',
+    featuresTitle: 'Doweede Gonal 10 HAFALANKU',
+    featuresSubtitle: 'Natal goonga mbayka kesa app oo—ngam hakkille laaɓɗo tawa alaa jiɓru.',
+    card1Title: 'Mushaf Madiina (QCF V2), Slide Bar 1–604 & Mbayka Jamma',
+    card1Desc:
+      'Kelle 604 Mushaf Madiina (hello 1 walla 2) e hoore suura kaligrafi, waylude kelle goonga, butoŋaaji Liquid Glass iOS, duddorgol 1–604 kollitoowo suura e juz, e Mbayka Jamma.',
+    card2Title: 'Mbayka Ƴeewto Durngol (Fuɗɗoode & Suuɗde Fof)',
+    card2Desc:
+      'Suuɗ aayaaji fof walla hollir fuɗɗoode tan e dow Mushaf, meeɗ ngam ƴeewtaade taro maa.',
+    card3Title: 'Tilawa Aayaaji, Qaari’en Winndere & Duttagol Jaajol',
+    card3Desc:
+      'Heɗo Qaari’en mawɓe gila e suura/aaya haa e aaya e duttagol 1–10× walla ∞ e aawtagol ojoo offline.',
+    card4Title: 'Ñoƴƴu ko Juuti Helmere: Maanaa Helmere, Aaya Timmuɗo & Tafsir 4',
+    card4Desc:
+      'Ñoƴƴu ko juuti helmere kala e Mushaf ngam yiyde Aaya Timmuɗo e binndol Mushaf Madiina, maanaa helmere e ɗemɗe 10, e Tafsir Al-Mukhtasar, At-Tabari, Al-Wahidi e Ibn Ashur.',
+    card5Title: 'Limoore Tikrar Hoore Mum Dow Ekran',
+    card5Desc:
+      'Limoore duttagol ñalnde kala e butoŋ dow ekran gila 10× haa 100× e butoŋ +1.',
+    card6Title: 'Doggol Durngol & Newaare Juz 30 (Hello & Aaya)',
+    card6Desc:
+      'Maantin kelle e aayaaji durnaaɗe walla newiiɗe (Juz 30 alaa njoɓdi + ƴeewndo balɗe 30) e binndi keeriiɗi.',
     card7Title: 'Natal Yahrugol Juz 30 & Maantol',
-    card7Desc: 'Ƴeew yahrugol durngol, newaare e kelle maantinaaɗe e wakkati kala.',
-    card8Title: 'Duwaa, Ɗemɗe 10, Offline & Ciftinoore',
-    card8Desc: 'Duwaaji durngol, ɗemɗe 10, aawtagol offline e ciftinoore ñalnde kala.',
+    card7Desc:
+      'Ƴeew yahrugol durngol, newaare, natal Juz kala e kelle maantinaaɗe e Google cloud sync.',
+    card8Title: 'Duwaa, Ɗemɗe 10, Offline Timmuɗo & Ciftinoore',
+    card8Desc:
+      'Duwaaji Al-Qur’aana e binndol Mushaf Madiina, ɗemɗe 10, aawtagol offline (kelle 604, ojoo, tafsir) e ciftinoore ñalnde kala.',
+    card9Title: 'Maantinol Aayaaji Nannduɗi (Al-Jadwal Adz-Dzahabi)',
+    card9Desc:
+      'Hurmin mbayka Mutasyabihat ngam maantinde aayaaji nannduɗi e annoore puurpur, meeɗ ngam ƴeewde ceertugol mum en e diwde e hello nanndungo.',
+    card10Title: 'Njiylawu Aaya & Helmere, Diwgol Jaawngol & Kabaaru Suura',
+    card10Desc:
+      'Yiylo aaya e Aarabeere walla firo e dow bar les, diw yaawde e Suura/Juz, meeɗ hoore suura ngam kabaaru Makkiyah/Madaniyah.',
     liveGifBadge: 'Natal App Goonga · GIF',
     tapToZoomHint: 'Meeɗ ngam mawninde',
     previewTapToFlip: 'Dirtin ngam waylude hello',

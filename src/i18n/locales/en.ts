@@ -609,36 +609,42 @@ export const enLocale: Translations = {
     heroBadge: 'Modern Memorization Mushaf · 30 Juz',
     heroHeadline: 'Memorize the Qur’an with Focus, Calm, and Consistency.',
     heroSubline:
-      'HAFALANKU combines a 15-line Madinah Mushaf, interactive memorization test modes, verse-range murottal audio, 10-language tafsir, and page-by-page progress tracking.',
+      'HAFALANKU unites an authentic 15-line Madinah Mushaf (QCF V2), precision 1–604 page slider with live Surah pill, Night Mode, Memory Test, Mutashabihat highlights, Long-Press Word Meaning & 4 Classical Tafsirs, Instant Verse Search, Range Murottal, and 30-Juz tracking in refined Liquid Glass iOS design.',
     heroCta: 'Start Memorizing',
     playHeroAudio: 'Play QS. Al-Hijr: 9',
     pauseHeroAudio: 'Pause QS. Al-Hijr: 9',
-    featuresTitle: 'Key Features of HAFALANKU',
-    featuresSubtitle: 'Crafted to keep your memorization distraction-free.',
-    card1Title: '15-Line Mushaf (QCF V2) & 3D Page Flip',
+    featuresTitle: 'Complete Guide: 10 Key Features',
+    featuresSubtitle: 'Live previews of the latest app experience—crafted for calm, distraction-free Hifz.',
+    card1Title: 'Madinah Mushaf (QCF V2), 1–604 Slider & Night Mode',
     card1Desc:
-      'Authentic two-page Madinah Mushaf spread with unified Basmalah calligraphy and realistic left-to-right swipe page turning, ready online or offline.',
-    card2Title: 'Memorization Test Mode (Opening & Hide All)',
+      'Authentic 604-page 1/2-page Madinah spread with ornate Surah calligraphy headers, realistic page flip, soft Liquid Glass iOS controls, precision 1–604 slide bar with real-time Surah & Juz badge, and eye-friendly Night Mode.',
+    card2Title: 'Memorization Test Mode (Opening Words & Full Hide)',
     card2Desc:
-      'Strengthen recall with Opening Words or Full Hide directly on the Mushaf, then tap any blurred verse to peek and verify.',
-    card3Title: 'Verse-Range Murottal, Qaris & Repeat',
+      'Strengthen recall with Opening Words or Full Hide directly on the Mushaf, then tap any blurred verse to peek and verify immediately.',
+    card3Title: 'Verse-Range Murottal, World Qaris & Auto-Repeat',
     card3Desc:
-      'Play Legendary & Contemporary reciters across any From–To Surah/Ayah range with Range Repeat (1–10× / ∞) and Ayah Repeat (1–10×).',
-    card4Title: '4 Classical Tafsirs & 10-Language Core Meanings',
+      'Play Legendary & Contemporary reciters across any From–To Surah/Ayah range with Range Repeat (1–10× / ∞), Ayah Repeat (1–10×), and offline audio downloads.',
+    card4Title: 'Long-Press Any Word: Word Meaning, Complete Verse & 4 Tafsirs',
     card4Desc:
-      'Long-press any verse medallion in the Mushaf to read Al-Mukhtasar, At-Tabari, Al-Wahidi, Ibn Ashur, and 10-language core translations with edition filtering.',
+      'Long-press any word on the Mushaf to inspect the exact QCF V2 Madinah Complete Verse with purple-gold Liquid Glass word highlight, word-by-word meanings in 10 languages, and Al-Mukhtasar, At-Tabari, Al-Wahidi & Ibn Ashur tafsirs.',
     card5Title: 'Floating Self-Tikrar Counter',
     card5Desc:
-      'Count daily repetitions (tikrar) from an edge-docked floating button with targets from 10× to 100× and a tactile +1 round button.',
-    card6Title: 'Juz & Verse Checklist + Mutashabihat Notes',
+      'Count daily repetitions (tikrar) from an edge-docked floating counter with targets from 10× to 100× and a tactile +1 round button.',
+    card6Title: '30-Juz Memorization & Fluency Checklist (Page & Verse)',
     card6Desc:
-      'Track Memorized and Fluent status per page or individual verse across all 30 Juz, complete with personal mutashabihat notes and filters.',
+      'Mark Memorized and Fluent status directly from the Mushaf or Checklist per page or verse (Juz 30 free + 30-day full trial), with personal notes and status filters.',
     card7Title: '30-Juz Progress Dashboard & Bookmarks',
     card7Desc:
-      'Monitor overall memorization and fluency percentages, Juz progress meters, and saved bookmarks in real time.',
-    card8Title: 'Duas, 10 Languages, Offline Packs & Reminders',
+      'Monitor overall memorization and fluency percentages, per-Juz charts, and saved bookmarks in real time with Google cloud sync.',
+    card8Title: 'Memorizer Duas, 10 Languages, Full Offline & Reminders',
     card8Desc:
-      'Curated memorizer prayers, 10-language interface selector, offline Mushaf/Murottal/Tafsir downloads, cloud sync, and daily review reminders.',
+      'Curated Quranic duas in authentic Madinah calligraphy, 10-language interface, complete offline downloads (604 pages, audio & tafsirs), cloud sync, and daily review reminders.',
+    card9Title: 'Mutashabihat Verse Highlights (Al-Jadwal Adh-Dhahabi)',
+    card9Desc:
+      'Toggle Mutashabihat mode from the bottom bar to illuminate similar verses with a soft purple glow—tap any highlighted verse to compare subtle word differences and jump to parallel pages.',
+    card10Title: 'Instant Verse & Word Search, Quick Jump & Surah Info',
+    card10Desc:
+      'Search Arabic phrases, translations, or keywords from the bottom bar magnifier, jump swiftly by Surah or Juz, and tap Surah banners to explore Makkiyah/Madaniyah & naming history.',
     liveGifBadge: 'Live App Capture · GIF',
     tapToZoomHint: 'Tap preview to enlarge',
     previewTapToFlip: 'Swipe left-to-right to flip page',

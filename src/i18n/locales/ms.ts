@@ -609,36 +609,42 @@ export const msLocale: Translations = {
     heroBadge: 'Mushaf Hafalan Moden · 30 Juzuk',
     heroHeadline: 'Menghafal Al-Qur’an Lebih Terarah, Tenang dan Konsisten.',
     heroSubline:
-      'HAFALANKU menggabungkan Mushaf Madinah 15 Baris, mod uji hafalan interaktif, audio murottal julat ayat, tafsir 10 bahasa, serta catatan kemajuan setiap halaman.',
+      'HAFALANKU menyatukan Mushaf Madinah 15 Baris (QCF V2), Slide Bar 1–604 masa nyata, Mod Malam, Uji Hafalan, Sorotan Mutasyabihat, Makna Per Kata & Tafsir 4 Kitab, Cari Ayat, Murottal Julat dan Kemajuan 30 Juzuk dalam gaya Liquid Glass iOS.',
     heroCta: 'Mula Menghafal',
     playHeroAudio: 'Main QS. Al-Hijr: 9',
     pauseHeroAudio: 'Jeda QS. Al-Hijr: 9',
-    featuresTitle: 'Ciri Utama HAFALANKU',
-    featuresSubtitle: 'Direka untuk mengekalkan fokus hafalan tanpa gangguan.',
-    card1Title: 'Mushaf 15 Baris (QCF V2) & Selak Halaman 3D',
+    featuresTitle: 'Panduan Lengkap 10 Ciri Utama HAFALANKU',
+    featuresSubtitle: 'Paparan langsung versi terkini aplikasi—tenang dan fokus tanpa gangguan.',
+    card1Title: 'Mushaf Madinah (QCF V2), Slide Bar 1–604 & Mod Malam',
     card1Desc:
-      'Paparan Mushaf Madinah dua halaman dengan kaligrafi Basmalah seragam dan gerak usap kiri ke kanan yang realistik, dalam atau luar talian.',
+      'Mushaf Madinah 604 halaman 1/2 halaman (landskap) dengan kaligrafi kepala surah, selak halaman realistik, bar kawalan Liquid Glass iOS, Slide Bar 1–604 dengan nama surah masa nyata serta Mod Malam mesra mata.',
     card2Title: 'Mod Uji Hafalan (Awal Ayat & Sembunyi Penuh)',
     card2Desc:
-      'Latih kekuatan ingatan dengan mod Awal Ayat atau Sembunyi Penuh di atas Mushaf, lalu ketik untuk mengintai bacaan.',
-    card3Title: 'Murottal Julat Ayat, Qari & Ulangan',
+      'Latih kekuatan ingatan dengan mod Awal Ayat atau Sembunyi Penuh terus di atas Mushaf, lalu ketik ayat yang dikaburkan untuk menyemak bacaan.',
+    card3Title: 'Murottal Julat Ayat, Qari Dunia & Ulang Automatik',
     card3Desc:
-      'Dengar Qari Legendaris & Kontemporari mengikut julat Dari–Hingga Surah/Ayat dengan Ulang Pilihan (1–10× / ∞) dan Ulang Ayat (1–10×).',
-    card4Title: 'Tafsir 4 Kitab & Terjemah Teras 10 Bahasa',
+      'Dengar Qari Legendaris & Kontemporari mengikut julat Dari–Hingga Surah/Ayat bersama Ulang Pilihan (1–10× / ∞), Ulang Ayat (1–10×) dan muat turun luar talian.',
+    card4Title: 'Tekan Lama Kata: Makna Per Kata, Ayat Utuh & Tafsir 4 Kitab',
     card4Desc:
-      'Tekan lama nombor ayat untuk membuka Tafsir Al-Mukhtashar, Ath-Thabari, Al-Wahidi, Ibnu ’Asyur serta terjemah 10 bahasa.',
+      'Tekan lama mana-mana perkataan di Mushaf untuk melihat Ayat Utuh berfon Mushaf Madinah dengan sorotan ungu keemasan, makna kata dalam 10 bahasa serta Tafsir Al-Mukhtashar, Ath-Thabari, Al-Wahidi dan Ibnu ’Asyur.',
     card5Title: 'Tikrar Kendiri & Pembilang Terapung',
     card5Desc:
-      'Rekod ulangan (tikrar) harian melalui butang terapung di tepi skrin dengan sasaran 10× hingga 100×.',
-    card6Title: 'Senarai Juzuk, Halaman & Nota Mutasyabihat',
+      'Rekod ulangan (tikrar) harian melalui butang terapung di tepi skrin dengan sasaran 10× hingga 100× dan butang +1 pusingan.',
+    card6Title: 'Senarai Semak Hafalan & Kelancaran 30 Juzuk',
     card6Desc:
-      'Tandakan Sudah Hafal dan Sudah Lancar bagi setiap halaman dan ayat untuk 30 Juzuk bersama nota mutasyabihat.',
-    card7Title: 'Papan Kemajuan 30 Juzuk & Penanda',
+      'Tandakan Sudah Hafal dan Sudah Lancar bagi setiap halaman dan ayat (Juzuk 30 percuma + percubaan penuh 30 hari) bersama nota peribadi dan penapis status.',
+    card7Title: 'Papan Kemajuan 30 Juzuk & Senarai Penanda',
     card7Desc:
-      'Pantau peratusan hafalan, kelancaran, graf setiap Juzuk dan senarai penanda halaman secara langsung.',
+      'Pantau peratusan hafalan, kelancaran, graf setiap Juzuk dan penanda halaman secara langsung dengan segerak awan Google.',
     card8Title: 'Doa Hafalan, 10 Bahasa, Luar Talian & Peringatan',
     card8Desc:
-      'Himpunan doa penghafal, antara muka 10 bahasa, muat turun luar talian Mushaf/Audio/Tafsir dan peringatan harian.',
+      'Himpunan doa penghafal berfon Mushaf Madinah, antara muka 10 bahasa, muat turun luar talian penuh (604 halaman, Audio, Tafsir) dan peringatan murajaah harian.',
+    card9Title: 'Sorotan Ayat Mutasyabihat (Al-Jadwal Adz-Dzahabi)',
+    card9Desc:
+      'Aktifkan mod Mutasyabihat dari bar bawah untuk menyerlahkan ayat serupa dengan cahaya ungu lembut—ketik ayat untuk membandingkan perbezaan dan lompat ke halaman sepadan.',
+    card10Title: 'Cari Ayat & Kata Pantas, Lompat Cepat & Info Surah',
+    card10Desc:
+      'Cari potongan ayat Arab, terjemahan atau kata kunci dari bar bawah, lompat pantas mengikut Surah/Juzuk dan ketik nama surah untuk info Makkiyah/Madaniyah.',
     liveGifBadge: 'Paparan Asli App · GIF',
     tapToZoomHint: 'Ketik gambar untuk besarkan',
     previewTapToFlip: 'Usap kiri ke kanan untuk selak halaman',

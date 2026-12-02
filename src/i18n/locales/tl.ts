@@ -596,28 +596,42 @@ export const tlLocale: Translations = {
     heroBadge: 'Modernong Mushaf sa Pagsasaulo · 30 Juz',
     heroHeadline: 'Isaulo ang Qur’an nang may Pokus, Kapayapaan, at Pagpapatuloy.',
     heroSubline:
-      'Pinagsasama ng HAFALANKU ang 15-linyang Madinah Mushaf, interactive na pagsusulit, audio playback bawat saklaw ng talata, tafsir sa 10 wika, at pagsubaybay sa bawat pahina.',
+      'Pinagsasama ng HAFALANKU ang 15-linyang Madinah Mushaf (QCF V2), eksaktong 1–604 page slider na may live na pangalan ng Surah, Night Mode, Memory Test, Mutashabihat highlights, Long-Press Word Meaning at 4 Tafsir, Instant Search, at 30-Juz tracking sa Liquid Glass iOS style.',
     heroCta: 'Magsimula Ngayon',
     playHeroAudio: 'Patugtugin Al-Hijr: 9',
     pauseHeroAudio: 'I-pause Al-Hijr: 9',
-    featuresTitle: 'Mga Pangunahing Tampok ng HAFALANKU',
-    featuresSubtitle: 'Ginawa upang mapanatili ang pokus nang walang istorbo.',
-    card1Title: '15-Linyang Mushaf (QCF V2) & 3D Page Flip',
-    card1Desc: 'Dalawang-pahinang Mushaf na madaling i-swipe pakaliwa-pakanan, online man o offline.',
-    card2Title: 'Mode ng Pagsubok sa Pagsasaulo',
-    card2Desc: 'Itago ang mga talata o ipakita lamang ang simula sa Mushaf, saka i-tap upang silipin.',
-    card3Title: 'Saklaw ng Murottal, Qari & Pag-uulit',
-    card3Desc: 'Makinig sa kilalang Qari mula Mula–Hanggang Surah/Ayat na may Ulit ng Saklaw (1–10× / ∞) at Ulit ng Talata (1–10×).',
-    card4Title: '4 Klasikong Tafsir & Salin sa 10 Wika',
-    card4Desc: 'Pindutin nang matagal ang numero ng talata upang basahin ang Al-Mukhtasar, At-Tabari, Al-Wahidi, Ibn Ashur at 10 wika.',
+    featuresTitle: 'Kumpletong Gabay: 10 Tampok ng HAFALANKU',
+    featuresSubtitle: 'Tunay na kuha ng pinakabagong disenyo—payapa at nakapokus.',
+    card1Title: 'Madinah Mushaf (QCF V2), 1–604 Slider & Night Mode',
+    card1Desc:
+      '604-pahinang 1/2-pahinang Madinah Mushaf na may kaligrapiya ng Surah, swabeng paglipat ng pahina, Liquid Glass iOS controls, 1–604 slider na may live na Surah at Juz badge, at Night Mode.',
+    card2Title: 'Mode ng Pagsubok sa Pagsasaulo (Simula & Buong Pagtago)',
+    card2Desc:
+      'Itago ang mga talata o ipakita lamang ang simula nang direkta sa Mushaf, saka i-tap upang silipin at suriin.',
+    card3Title: 'Saklaw ng Murottal, Mga Qari & Kusang Pag-uulit',
+    card3Desc:
+      'Makinig sa kilalang Qari mula Mula–Hanggang Surah/Ayat na may Ulit ng Saklaw (1–10× / ∞), Ulit ng Talata (1–10×), at offline audio download.',
+    card4Title: 'Pindutin nang Matagal ang Salita: Kahulugan, Buong Talata & 4 Tafsir',
+    card4Desc:
+      'Pindutin nang matagal ang alinmang salita upang makita ang Buong Talata sa eksaktong Madinah font na may lilang-gintong highlight, kahulugan bawat salita sa 10 wika, at 4 klasikong Tafsir.',
     card5Title: 'Lumulutang na Tikrar Counter',
-    card5Desc: 'Itala ang pang-araw-araw na pag-uulit mula 10× hanggang 100× gamit ang floating button.',
-    card6Title: 'Checklist ng Juz, Pahina & Mga Tala',
-    card6Desc: 'Markahan ang mga pahina at talatang kabisado o matatas sa lahat ng 30 Juz na may tala.',
+    card5Desc:
+      'Itala ang pang-araw-araw na pag-uulit mula 10× hanggang 100× gamit ang lumulutang na counter sa gilid.',
+    card6Title: 'Checklist ng 30 Juz: Kabisado & Matatas (Pahina at Talata)',
+    card6Desc:
+      'Markahan ang mga pahina at talatang kabisado o matatas (libreng Juz 30 + 30-araw na buong Pro trial) na may personal na tala at filter.',
     card7Title: 'Dashboard ng 30 Juz & Mga Bookmark',
-    card7Desc: 'Subaybayan ang porsyento ng pagsasaulo, tsart bawat Juz, at mga naka-bookmark na pahina.',
-    card8Title: 'Mga Dua, 10 Wika, Offline & Paalala',
-    card8Desc: 'Mga panalangin ng tagapagsaulo, 10 wika, offline download ng Mushaf/Audio/Tafsir, at araw-araw na paalala.',
+    card7Desc:
+      'Subaybayan ang porsyento ng pagsasaulo, tsart bawat Juz, at mga bookmark nang real-time gamit ang Google cloud sync.',
+    card8Title: 'Mga Dua, 10 Wika, Buong Offline & Araw-araw na Paalala',
+    card8Desc:
+      'Mga dua sa eksaktong Madinah font, 10 wika, kumpletong offline download (604 pahina, Audio, Tafsir), at araw-araw na paalala.',
+    card9Title: 'Highlight ng Magkakatulad na Talata (Al-Jadwal Adh-Dhahabi)',
+    card9Desc:
+      'I-on ang Mutashabihat sa ibabang bar upang magliwanag ng lila ang magkakatulad na talata—i-tap upang ikumpara ang pagkakaiba at lumipat sa katulad na pahina.',
+    card10Title: 'Mabilisang Paghahanap ng Talata, Quick Jump & Info ng Surah',
+    card10Desc:
+      'Maghanap ng talatang Arabo o kahulugan mula sa ibabang bar, mabilis na lumipat ayon sa Surah/Juz, at i-tap ang pangalan ng Surah para sa detalye nito.',
     liveGifBadge: 'Tunay na Kuha ng App · GIF',
     tapToZoomHint: 'I-tap upang palakihin',
     previewTapToFlip: 'I-swipe upang ilipat ang pahina',

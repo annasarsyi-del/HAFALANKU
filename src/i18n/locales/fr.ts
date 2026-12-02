@@ -598,36 +598,42 @@ export const frLocale: Translations = {
     heroBadge: 'Moushaf de mémorisation · 30 Juz',
     heroHeadline: 'Mémorisez le Coran avec sérénité et constance.',
     heroSubline:
-      'HAFALANKU réunit un Moushaf de Médine à 15 lignes, un mode test interactif, un lecteur audio par plage de versets, le tafsir en 10 langues et le suivi page par page.',
+      'HAFALANKU réunit un Moushaf de Médine 15 lignes (QCF V2), un curseur précis 1–604 avec nom de sourate en direct, le Mode Nuit, le Test de Mémoire, les Versets Similaires (Mutashabihat), le sens mot à mot & 4 Tafsirs, la recherche rapide et le suivi des 30 Juz en style Liquid Glass iOS.',
     heroCta: 'Commencer',
     playHeroAudio: 'Écouter Al-Hijr : 9',
     pauseHeroAudio: 'Pause Al-Hijr : 9',
-    featuresTitle: 'Fonctionnalités clés de HAFALANKU',
-    featuresSubtitle: 'Conçu pour une mémorisation sans distraction.',
-    card1Title: 'Moushaf 15 lignes (QCF V2) & feuilletage 3D',
+    featuresTitle: 'Guide complet : 10 fonctionnalités clés',
+    featuresSubtitle: 'Captures réelles des dernières nouveautés pour une mémorisation sereine.',
+    card1Title: 'Moushaf de Médine (QCF V2), Curseur 1–604 & Mode Nuit',
     card1Desc:
-      'Double page de Médine fluide au geste gauche-droite, avec calligraphie unifiée et lecture en ligne ou hors ligne.',
-    card2Title: 'Mode Test de mémorisation',
+      'Double ou simple page de Médine (604 pages) avec bandeaux calligraphiés, feuilletage réaliste, barres Liquid Glass iOS, curseur précis 1–604 affichant sourate et Juz en direct, et Mode Nuit apaisant.',
+    card2Title: 'Mode Test de mémorisation (Débuts & Masquage complet)',
     card2Desc:
-      'Masquez les versets ou ne gardez que les débuts directement sur le Moushaf puis touchez pour vérifier.',
-    card3Title: 'Audio par plage, récitateurs & répétition',
+      'Masquez les versets ou ne gardez que les premiers mots directement sur le Moushaf, puis touchez un verset flouté pour vérifier.',
+    card3Title: 'Audio par plage, grands récitateurs & boucle auto',
     card3Desc:
-      'Écoutez les grands récitateurs sur une plage De–À avec répétition de plage (1–10× / ∞) et de verset (1–10×).',
-    card4Title: '4 Tafsirs classiques & 10 langues',
+      'Écoutez les récitateurs classiques et contemporains sur une plage De–À avec répétition de plage (1–10× / ∞), de verset (1–10×) et écoute hors ligne.',
+    card4Title: 'Appui long sur un mot : Sens mot à mot, Verset complet & 4 Tafsirs',
     card4Desc:
-      'Appuyez longuement sur un numéro de verset pour ouvrir Al-Mukhtasar, At-Tabari, Al-Wahidi, Ibn Ashur et 10 langues.',
+      'Appuyez longuement sur n’importe quel mot pour voir le verset complet en police de Médine avec surbrillance violet-or, le sens mot à mot en 10 langues et 4 Tafsirs classiques (Al-Mukhtasar, At-Tabari, Al-Wahidi, Ibn Achour).',
     card5Title: 'Compteur Tikrar flottant',
     card5Desc:
-      'Suivez vos répétitions quotidiennes depuis le bouton flottant avec objectifs de 10× à 100×.',
-    card6Title: 'Liste par Juz, versets & notes',
+      'Suivez vos répétitions quotidiennes depuis le bouton flottant sur le bord de l’écran avec objectifs de 10× à 100×.',
+    card6Title: 'Liste 30 Juz : Mémorisé & Maîtrisé (Page & Verset)',
     card6Desc:
-      'Marquez vos pages et versets mémorisés ou maîtrisés dans les 30 Juz avec notes personnelles.',
-    card7Title: 'Tableau de bord 30 Juz & signets',
+      'Marquez vos pages et versets mémorisés ou maîtrisés (Juz 30 gratuit + essai complet 30 jours) avec notes personnelles et filtres.',
+    card7Title: 'Tableau de bord 30 Juz & Signets',
     card7Desc:
-      'Suivez vos statistiques de mémorisation, graphiques par Juz et signets en temps réel.',
-    card8Title: 'Invocations, 10 langues, hors ligne & rappel',
+      'Suivez vos statistiques de mémorisation, graphiques par Juz et pages marquées en temps réel avec synchro cloud Google.',
+    card8Title: 'Invocations, 10 langues, Mode Hors Ligne & Rappel',
     card8Desc:
-      'Invocations du mémorisateur, interface 10 langues, téléchargements hors ligne et rappel quotidien.',
+      'Invocations coraniques en calligraphie de Médine, interface 10 langues, téléchargement hors ligne complet (604 pages, audio, tafsirs) et rappel quotidien.',
+    card9Title: 'Surbrillance des Versets Similaires (Al-Jadwal Adh-Dhahabi)',
+    card9Desc:
+      'Activez le mode Mutashabihat depuis la barre inférieure pour illuminer les versets similaires d’un halo violet doux et comparer leurs différences exactes.',
+    card10Title: 'Recherche rapide de versets, Saut rapide & Infos Sourate',
+    card10Desc:
+      'Recherchez un mot arabe ou une traduction depuis la loupe en bas, sautez par Sourate/Juz et touchez l’en-tête d’une sourate pour son histoire.',
     liveGifBadge: 'Capture réelle · GIF',
     tapToZoomHint: 'Touchez pour agrandir',
     previewTapToFlip: 'Glissez pour tourner la page',
