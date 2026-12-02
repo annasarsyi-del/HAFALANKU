@@ -616,6 +616,11 @@ export interface Translations {
     previewStatusMem: string;
     previewStatusFlu: string;
     previewReminderLabel: string;
+    proGuideTitle: string;
+    proGuideSummary: string;
+    proGuideItems: [string, string, string, string, string];
+    gifFallbackHint: string;
+    quickNavLabel: string;
     footerCta: string;
   };
   onboarding: {

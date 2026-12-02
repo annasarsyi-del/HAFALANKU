@@ -591,49 +591,49 @@ export const tlLocale: Translations = {
   showcase: {
     backBtn: 'Bumalik',
     backAria: 'Bumalik sa app',
-    headerTitle: 'Video ng mga Tampok ng App',
-    closeAria: 'Isara',
+    headerTitle: 'Kumpletong Gabay',
+    closeAria: 'Isara ang kumpletong gabay',
     heroBadge: 'Modernong Mushaf sa Pagsasaulo · 30 Juz',
     heroHeadline: 'Isaulo ang Qur’an nang may Pokus, Kapayapaan, at Pagpapatuloy.',
     heroSubline:
-      'Pinagsasama ng HAFALANKU ang 15-linyang Madinah Mushaf (QCF V2), eksaktong 1–604 page slider na may live na pangalan ng Surah, Night Mode, Memory Test, Mutashabihat highlights, Long-Press Word Meaning at 4 Tafsir, Instant Search, at 30-Juz tracking sa Liquid Glass iOS style.',
+      'Pinagsasama ng HAFALANKU ang 15-linyang Madinah Mushaf (QCF V2, 604 pahina), 1–604 page slider na may live na Surah, Night Mode, Memory Test, Mutashabihat highlights, Long-Press Word Meaning at 4 Tafsir, Search, Murottal, Tikrar at 30-Juz tracking sa Liquid Glass iOS style.',
     heroCta: 'Magsimula Ngayon',
     playHeroAudio: 'Patugtugin Al-Hijr: 9',
     pauseHeroAudio: 'I-pause Al-Hijr: 9',
     featuresTitle: 'Kumpletong Gabay: 10 Tampok ng HAFALANKU',
-    featuresSubtitle: 'Tunay na kuha ng pinakabagong disenyo—payapa at nakapokus.',
-    card1Title: 'Madinah Mushaf (QCF V2), 1–604 Slider & Night Mode',
+    featuresSubtitle: 'Tunay na animasyong GIF mula sa pinakabagong app—malinaw at madaling sundan.',
+    card1Title: '15-Linyang Madinah Mushaf (QCF V2), 1–604 Slider & Night Mode',
     card1Desc:
-      '604-pahinang 1/2-pahinang Madinah Mushaf na may kaligrapiya ng Surah, swabeng paglipat ng pahina, Liquid Glass iOS controls, 1–604 slider na may live na Surah at Juz badge, at Night Mode.',
+      '604-pahinang 1/2-pahinang Madinah Mushaf na may gitnang kahon at dekorasyong kaligrapiya ng Surah ayon sa tema, banayad na Liquid Glass iOS sa itaas/ibabang bar, 1–604 slider na may live na pangalan ng Surah habang ini-drag, at Night Mode.',
     card2Title: 'Mode ng Pagsubok sa Pagsasaulo (Simula & Buong Pagtago)',
     card2Desc:
-      'Itago ang mga talata o ipakita lamang ang simula nang direkta sa Mushaf, saka i-tap upang silipin at suriin.',
+      'Itago nang buo ang mga talata o ipakita ang simula lamang nang direkta sa Mushaf, saka i-tap upang silipin at suriin.',
     card3Title: 'Saklaw ng Murottal, Mga Qari & Kusang Pag-uulit',
     card3Desc:
-      'Makinig sa kilalang Qari mula Mula–Hanggang Surah/Ayat na may Ulit ng Saklaw (1–10× / ∞), Ulit ng Talata (1–10×), at offline audio download.',
-    card4Title: 'Pindutin nang Matagal ang Salita: Kahulugan, Buong Talata & 4 Tafsir',
+      'Pumili ng kilalang Qari sa mundo, ulitin ang saklaw ng talata 1–10× / ∞ o bawat talata, at mag-download ng offline audio.',
+    card4Title: 'Pindutin nang Matagal ang Salita & 4 Tafsir (Madinah Font)',
     card4Desc:
-      'Pindutin nang matagal ang alinmang salita upang makita ang Buong Talata sa eksaktong Madinah font na may lilang-gintong highlight, kahulugan bawat salita sa 10 wika, at 4 klasikong Tafsir.',
+      'Pindutin nang matagal ang alinmang salita upang makita ang Buong Talata sa eksaktong Madinah QCF V2 font—kasama ang tanda ng waqf sa salita, lilang Liquid Glass iOS highlight, pindutin ang ibang salita sa loob ng card, kahulugan sa 10 wika, at Tafsir Al-Mukhtasar, At-Tabari, Al-Wahidi at Ibn Ashur.',
     card5Title: 'Lumulutang na Tikrar Counter',
     card5Desc:
       'Itala ang pang-araw-araw na pag-uulit mula 10× hanggang 100× gamit ang lumulutang na counter sa gilid.',
-    card6Title: 'Checklist ng 30 Juz: Kabisado & Matatas (Pahina at Talata)',
+    card6Title: 'Checklist ng 30 Juz, 30-Araw na Pagsubok & 5 Pro Feature',
     card6Desc:
-      'Markahan ang mga pahina at talatang kabisado o matatas (libreng Juz 30 + 30-araw na buong Pro trial) na may personal na tala at filter.',
+      'Markahan ang Kabisado/Matatas bawat pahina at talata. Libre ang Juz 30; may 30-araw na buong pagsubok bago limitahan ang 5 Pro feature (Pagtago ng Talata, Ayat Mutasyabihat, Checklist Juz 2–29, Paalala na may abiso, at Murottal bukod kay Mishary Alafasy).',
     card7Title: 'Dashboard ng 30 Juz & Mga Bookmark',
     card7Desc:
-      'Subaybayan ang porsyento ng pagsasaulo, tsart bawat Juz, at mga bookmark nang real-time gamit ang Google cloud sync.',
+      'Subaybayan ang porsyento ng pagsasaulo, tsart bawat Juz, at mga bookmark nang real-time gamit ang Google sync.',
     card8Title: 'Mga Dua, 10 Wika, Buong Offline & Araw-araw na Paalala',
     card8Desc:
-      'Mga dua sa eksaktong Madinah font, 10 wika, kumpletong offline download (604 pahina, Audio, Tafsir), at araw-araw na paalala.',
+      'Mga dua sa eksaktong Madinah font, 10 wika, kumpletong offline download (604 pahina, Audio, Tafsir), Google sync, at araw-araw na paalala.',
     card9Title: 'Highlight ng Magkakatulad na Talata (Al-Jadwal Adh-Dhahabi)',
     card9Desc:
-      'I-on ang Mutashabihat sa ibabang bar upang magliwanag ng lila ang magkakatulad na talata—i-tap upang ikumpara ang pagkakaiba at lumipat sa katulad na pahina.',
-    card10Title: 'Mabilisang Paghahanap ng Talata, Quick Jump & Info ng Surah',
+      'I-on ang Mutashabihat sa ibabang bar upang magliwanag ng lila ang magkakatulad na talata (sanggunian: «الجدول الذهبي - مركز تفسير للدراسات القرآنية»)—i-tap upang ikumpara at lumipat sa katulad na pahina.',
+    card10Title: 'Paghahanap ng Talata, Quick Jump & Kasaysayan ng Surah',
     card10Desc:
-      'Maghanap ng talatang Arabo o kahulugan mula sa ibabang bar, mabilis na lumipat ayon sa Surah/Juz, at i-tap ang pangalan ng Surah para sa detalye nito.',
-    liveGifBadge: 'Tunay na Kuha ng App · GIF',
-    tapToZoomHint: 'I-tap upang palakihin',
+      'Maghanap ng salitang Arabo o kahulugan mula sa ibabang bar, buksan ang Quick Jump, at i-tap ang ulo ng Surah para sa kasaysayan ng pangalan nito.',
+    liveGifBadge: 'Tunay na Kuha · GIF',
+    tapToZoomHint: 'I-tap ang GIF upang palakihin',
     previewTapToFlip: 'I-swipe upang ilipat ang pahina',
     previewFlippedHint: 'Bukas na · P. 2–3',
     previewTestNormal: 'Normal',
@@ -644,6 +644,18 @@ export const tlLocale: Translations = {
     previewStatusMem: 'Kabisado',
     previewStatusFlu: 'Matatas',
     previewReminderLabel: 'Paalala · 05:30',
+    proGuideTitle: 'Libreng Juz 30, 30-Araw na Pagsubok & 5 Pro Feature',
+    proGuideSummary:
+      'Mananatiling libre ang Juz 30. May 30-araw na buong pagsubok ang lahat; pagkatapos nito, ang 5 tampok na ito ay para sa Pro:',
+    proGuideItems: [
+      'Pagtago ng Talata (Mode ng Pagsubok)',
+      'Highlight ng Ayat Mutasyabihat',
+      'Checklist ng Juz 2–29',
+      'Paalala sa Pagsasaulo na may abiso',
+      'Murottal ng ibang Qari bukod kay Mishary Alafasy',
+    ],
+    gifFallbackHint: 'Preview ng animasyong gabay',
+    quickNavLabel: 'Lumipat sa seksyon ng gabay',
     footerCta: 'Buksan ang Mushaf Ngayon',
   },
   onboarding: {
@@ -683,13 +695,13 @@ export const tlLocale: Translations = {
       count > 0
         ? `${count} pakete ng surah audio ang naka-save.`
         : 'Hindi kailangan ngayon — maaari kang mag-download kahit kailan.',
-    step6Title: 'Video ng mga Tampok ng App',
+    step6Title: 'Kumpletong Gabay & Video',
     step6Desc:
-      'Suriin ang 8 pangunahing tampok na may totoong GIF ng app, pagkatapos ay pindutin ang Tapusin upang simulang gamitin ang app.',
+      'Suriin ang lahat ng 10 pinakabagong tampok na may GIF at video ng app, pagkatapos ay pindutin ang Tapusin upang magsimula.',
     step6FinishBtn: 'Tapusin & Simulang Gamitin ang App',
   },
   misc: {
-    aboutAppBtn: 'Video ng mga Tampok ng App',
+    aboutAppBtn: 'Kumpletong Gabay & Video',
     backToTopAria: 'Bumalik sa itaas',
     closeAlertAria: 'Isara ang babala',
     quotaSyncError: 'Naabot ang pang-araw-araw na quota ng Firestore. Naka-save sa device ang mga pagbabago.',

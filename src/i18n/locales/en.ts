@@ -604,49 +604,49 @@ export const enLocale: Translations = {
   showcase: {
     backBtn: 'Back',
     backAria: 'Back to application',
-    headerTitle: 'App Features Video',
-    closeAria: 'Close about screen',
+    headerTitle: 'Complete Guide',
+    closeAria: 'Close complete guide',
     heroBadge: 'Modern Memorization Mushaf · 30 Juz',
     heroHeadline: 'Memorize the Qur’an with Focus, Calm, and Consistency.',
     heroSubline:
-      'HAFALANKU unites an authentic 15-line Madinah Mushaf (QCF V2), precision 1–604 page slider with live Surah pill, Night Mode, Memory Test, Mutashabihat highlights, Long-Press Word Meaning & 4 Classical Tafsirs, Instant Verse Search, Range Murottal, and 30-Juz tracking in refined Liquid Glass iOS design.',
+      'HAFALANKU unites an authentic 15-line Madinah Mushaf (QCF V2, 604 pages), precision 1–604 page slider with live Surah pill, Night Mode, Memory Test, Mutashabihat highlights, Long-Press Word Meaning & 4 Classical Tafsirs, Verse Search, Range Murottal, Tikrar, and 30-Juz tracking in Liquid Glass iOS design.',
     heroCta: 'Start Memorizing',
     playHeroAudio: 'Play QS. Al-Hijr: 9',
     pauseHeroAudio: 'Pause QS. Al-Hijr: 9',
     featuresTitle: 'Complete Guide: 10 Key Features',
-    featuresSubtitle: 'Live previews of the latest app experience—crafted for calm, distraction-free Hifz.',
-    card1Title: 'Madinah Mushaf (QCF V2), 1–604 Slider & Night Mode',
+    featuresSubtitle: 'Live animated GIF guides from the latest app—crafted for calm, distraction-free Hifz.',
+    card1Title: '15-Line Madinah Mushaf (QCF V2), 1–604 Slider & Night Mode',
     card1Desc:
-      'Authentic 604-page 1/2-page Madinah spread with ornate Surah calligraphy headers, realistic page flip, soft Liquid Glass iOS controls, precision 1–604 slide bar with real-time Surah & Juz badge, and eye-friendly Night Mode.',
+      'Authentic 604-page 1/2-page Madinah spread with themed center-boxed ornate Surah calligraphy headers, soft Liquid Glass iOS press & tab transitions across top/bottom bars, precision 1–604 slider showing live Surah names while scrubbing, and eye-friendly Night Mode.',
     card2Title: 'Memorization Test Mode (Opening Words & Full Hide)',
     card2Desc:
-      'Strengthen recall with Opening Words or Full Hide directly on the Mushaf, then tap any blurred verse to peek and verify immediately.',
+      'Hide verses completely or show only opening words directly on the Mushaf, then tap any blurred verse to peek and verify your recitation instantly.',
     card3Title: 'Verse-Range Murottal, World Qaris & Auto-Repeat',
     card3Desc:
-      'Play Legendary & Contemporary reciters across any From–To Surah/Ayah range with Range Repeat (1–10× / ∞), Ayah Repeat (1–10×), and offline audio downloads.',
-    card4Title: 'Long-Press Any Word: Word Meaning, Complete Verse & 4 Tafsirs',
+      'Choose world-renowned Legendary & Contemporary reciters, play any From–To Surah/Ayah range with Range Repeat (1–10× / ∞) and Ayah Repeat, plus full offline audio downloads.',
+    card4Title: 'Long-Press Any Word & 4 Classical Tafsirs (Madinah Font)',
     card4Desc:
-      'Long-press any word on the Mushaf to inspect the exact QCF V2 Madinah Complete Verse with purple-gold Liquid Glass word highlight, word-by-word meanings in 10 languages, and Al-Mukhtasar, At-Tabari, Al-Wahidi & Ibn Ashur tafsirs.',
+      'Long-press any word on the Mushaf to view the Complete Verse in the exact same Madinah QCF V2 font—with waqf marks merged into words, soft purple Liquid Glass iOS highlight, tap-another-word lookup inside the card, 10-language word meanings, and Al-Mukhtasar, At-Tabari, Al-Wahidi & Ibn Ashur tafsirs.',
     card5Title: 'Floating Self-Tikrar Counter',
     card5Desc:
-      'Count daily repetitions (tikrar) from an edge-docked floating counter with targets from 10× to 100× and a tactile +1 round button.',
-    card6Title: '30-Juz Memorization & Fluency Checklist (Page & Verse)',
+      'Track daily repetition counts (tikrar) from an edge-docked floating counter with targets from 10× to 100× and a tactile +1 round button.',
+    card6Title: '30-Juz Checklist, 30-Day Full Trial & 5 Pro Features',
     card6Desc:
-      'Mark Memorized and Fluent status directly from the Mushaf or Checklist per page or verse (Juz 30 free + 30-day full trial), with personal notes and status filters.',
+      'Mark Memorized & Fluent status per page or verse. Juz 30 is free forever; new users receive a full 30-day trial before 5 Pro features require upgrade (Hide Verses, Mutashabihat Highlights, Juz 2–29 Checklist, Notification-linked Reminders, and Qaris beyond Mishary Alafasy).',
     card7Title: '30-Juz Progress Dashboard & Bookmarks',
     card7Desc:
-      'Monitor overall memorization and fluency percentages, per-Juz charts, and saved bookmarks in real time with Google cloud sync.',
-    card8Title: 'Memorizer Duas, 10 Languages, Full Offline & Reminders',
+      'Monitor overall memorization and fluency percentages, per-Juz progress charts, and saved bookmarks in real time with Google cloud sync.',
+    card8Title: 'Memorizer Duas, 10 Languages, Full Offline & Daily Reminders',
     card8Desc:
-      'Curated Quranic duas in authentic Madinah calligraphy, 10-language interface, complete offline downloads (604 pages, audio & tafsirs), cloud sync, and daily review reminders.',
+      'Curated Quranic duas in authentic Madinah calligraphy, 10-language UI, complete offline downloads (604 pages, audio & tafsirs), Google sync, and daily review reminders.',
     card9Title: 'Mutashabihat Verse Highlights (Al-Jadwal Adh-Dhahabi)',
     card9Desc:
-      'Toggle Mutashabihat mode from the bottom bar to illuminate similar verses with a soft purple glow—tap any highlighted verse to compare subtle word differences and jump to parallel pages.',
-    card10Title: 'Instant Verse & Word Search, Quick Jump & Surah Info',
+      'Toggle Mutashabihat mode from the bottom bar to illuminate similar verses with a soft purple glow (referenced from «الجدول الذهبي - مركز تفسير للدراسات القرآنية»)—tap any highlighted verse to compare subtle word differences and jump to parallel pages.',
+    card10Title: 'Verse Search, Quick Jump & Surah Naming History',
     card10Desc:
-      'Search Arabic phrases, translations, or keywords from the bottom bar magnifier, jump swiftly by Surah or Juz, and tap Surah banners to explore Makkiyah/Madaniyah & naming history.',
+      'Search Arabic words or translations directly from the bottom bar magnifier, open the Quick Jump modal by Surah/Juz, and tap Surah headers to read naming history & Makkiyah/Madaniyah details.',
     liveGifBadge: 'Live App Capture · GIF',
-    tapToZoomHint: 'Tap preview to enlarge',
+    tapToZoomHint: 'Tap GIF to enlarge',
     previewTapToFlip: 'Swipe left-to-right to flip page',
     previewFlippedHint: 'Spread open · p. 2–3',
     previewTestNormal: 'Normal',
@@ -657,6 +657,18 @@ export const enLocale: Translations = {
     previewStatusMem: 'Memorized',
     previewStatusFlu: 'Fluent',
     previewReminderLabel: 'Review Reminder · 05:30',
+    proGuideTitle: 'Free Juz 30, 30-Day Full Trial & 5 Pro Features',
+    proGuideSummary:
+      'Juz 30 stays free forever. Every account receives a full 30-day trial of all features; afterward, these 5 features belong to Pro:',
+    proGuideItems: [
+      'Hide Verses (Memorization Test Mode)',
+      'Mutashabihat Similar Verse Highlights',
+      'Juz 2–29 Memorization Checklist',
+      'Notification-linked Daily Reminders',
+      'Murottal Qaris beyond Mishary Alafasy',
+    ],
+    gifFallbackHint: 'Animated feature guide preview',
+    quickNavLabel: 'Jump to guide section',
     footerCta: 'Open Mushaf & Checklist Now',
   },
   onboarding: {
@@ -696,13 +708,13 @@ export const enLocale: Translations = {
       count > 0
         ? `${count} murottal surah package(s) saved.`
         : 'Not required now — you can always download audio later.',
-    step6Title: 'App Features Video',
+    step6Title: 'Complete Guide & Video',
     step6Desc:
-      'Explore all 8 core features with live app previews, then tap Finish to start using the app.',
+      'Explore all 10 latest features with animated GIF previews and the feature video, then tap Finish to start using the app.',
     step6FinishBtn: 'Finish & Start Using App',
   },
   misc: {
-    aboutAppBtn: 'App Features Video',
+    aboutAppBtn: 'Complete Guide & Video',
     backToTopAria: 'Back to top',
     closeAlertAria: 'Dismiss alert',
     quotaSyncError:

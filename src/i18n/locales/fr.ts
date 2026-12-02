@@ -593,49 +593,49 @@ export const frLocale: Translations = {
   showcase: {
     backBtn: 'Retour',
     backAria: 'Retour à l’application',
-    headerTitle: 'Vidéo des Fonctionnalités',
-    closeAria: 'Fermer',
+    headerTitle: 'Guide complet',
+    closeAria: 'Fermer le guide complet',
     heroBadge: 'Moushaf de mémorisation · 30 Juz',
     heroHeadline: 'Mémorisez le Coran avec sérénité et constance.',
     heroSubline:
-      'HAFALANKU réunit un Moushaf de Médine 15 lignes (QCF V2), un curseur précis 1–604 avec nom de sourate en direct, le Mode Nuit, le Test de Mémoire, les Versets Similaires (Mutashabihat), le sens mot à mot & 4 Tafsirs, la recherche rapide et le suivi des 30 Juz en style Liquid Glass iOS.',
+      'HAFALANKU réunit un Moushaf de Médine 15 lignes (QCF V2, 604 pages), un curseur précis 1–604 avec sourate en direct, le Mode Nuit, le Test de Mémoire, les Versets Similaires (Mutashabihat), le sens mot à mot & 4 Tafsirs, la recherche rapide, l’audio par plage et le suivi des 30 Juz en style Liquid Glass iOS.',
     heroCta: 'Commencer',
     playHeroAudio: 'Écouter Al-Hijr : 9',
     pauseHeroAudio: 'Pause Al-Hijr : 9',
     featuresTitle: 'Guide complet : 10 fonctionnalités clés',
-    featuresSubtitle: 'Captures réelles des dernières nouveautés pour une mémorisation sereine.',
-    card1Title: 'Moushaf de Médine (QCF V2), Curseur 1–604 & Mode Nuit',
+    featuresSubtitle: 'Animations GIF réelles des dernières nouveautés pour une prise en main immédiate.',
+    card1Title: 'Moushaf de Médine 15 lignes (QCF V2), Curseur 1–604 & Mode Nuit',
     card1Desc:
-      'Double ou simple page de Médine (604 pages) avec bandeaux calligraphiés, feuilletage réaliste, barres Liquid Glass iOS, curseur précis 1–604 affichant sourate et Juz en direct, et Mode Nuit apaisant.',
+      'Affichage 1 ou 2 pages (604 pages) avec bandeaux de sourates calligraphiés à cadre central et ornements adaptés au thème, transitions douces Liquid Glass iOS sur les barres supérieure et inférieure, curseur 1–604 affichant la sourate en direct et Mode Nuit.',
     card2Title: 'Mode Test de mémorisation (Débuts & Masquage complet)',
     card2Desc:
-      'Masquez les versets ou ne gardez que les premiers mots directement sur le Moushaf, puis touchez un verset flouté pour vérifier.',
+      'Masquez entièrement les versets ou affichez uniquement les premiers mots directement sur le Moushaf, puis touchez un verset pour vérifier.',
     card3Title: 'Audio par plage, grands récitateurs & boucle auto',
     card3Desc:
-      'Écoutez les récitateurs classiques et contemporains sur une plage De–À avec répétition de plage (1–10× / ∞), de verset (1–10×) et écoute hors ligne.',
-    card4Title: 'Appui long sur un mot : Sens mot à mot, Verset complet & 4 Tafsirs',
+      'Choisissez parmi des récitateurs de renom, répétez une plage de versets 1–10× / ∞ ou verset par verset, avec téléchargement audio hors ligne.',
+    card4Title: 'Appui long sur un mot & 4 Tafsirs (Police de Médine)',
     card4Desc:
-      'Appuyez longuement sur n’importe quel mot pour voir le verset complet en police de Médine avec surbrillance violet-or, le sens mot à mot en 10 langues et 4 Tafsirs classiques (Al-Mukhtasar, At-Tabari, Al-Wahidi, Ibn Achour).',
+      'Appuyez longuement sur un mot pour voir le verset complet dans la même police de Médine QCF V2—signes de waqf intégrés au mot, surbrillance violette Liquid Glass iOS, clic sur un autre mot directement dans la carte, sens mot à mot en 10 langues et Tafsirs Al-Mukhtasar, At-Tabari, Al-Wahidi & Ibn Achour.',
     card5Title: 'Compteur Tikrar flottant',
     card5Desc:
-      'Suivez vos répétitions quotidiennes depuis le bouton flottant sur le bord de l’écran avec objectifs de 10× à 100×.',
-    card6Title: 'Liste 30 Juz : Mémorisé & Maîtrisé (Page & Verset)',
+      'Enregistrez vos répétitions quotidiennes depuis le compteur flottant sur le bord de l’écran (objectifs 10× à 100×).',
+    card6Title: 'Liste 30 Juz, Essai 30 jours & 5 fonctions Pro',
     card6Desc:
-      'Marquez vos pages et versets mémorisés ou maîtrisés (Juz 30 gratuit + essai complet 30 jours) avec notes personnelles et filtres.',
+      'Suivez Mémorisé/Maîtrisé par page et verset. Le Juz 30 est gratuit ; essai complet de 30 jours puis 5 fonctions Pro (Masquage des versets, Versets Mutashabihat, Liste Juz 2–29, Rappel avec notifications et récitateurs autres que Mishary Alafasy).',
     card7Title: 'Tableau de bord 30 Juz & Signets',
     card7Desc:
-      'Suivez vos statistiques de mémorisation, graphiques par Juz et pages marquées en temps réel avec synchro cloud Google.',
-    card8Title: 'Invocations, 10 langues, Mode Hors Ligne & Rappel',
+      'Suivez vos statistiques de mémorisation, graphiques par Juz et pages marquées en temps réel avec synchronisation Google.',
+    card8Title: 'Invocations, 10 langues, Hors ligne complet & Rappel quotidien',
     card8Desc:
-      'Invocations coraniques en calligraphie de Médine, interface 10 langues, téléchargement hors ligne complet (604 pages, audio, tafsirs) et rappel quotidien.',
+      'Invocations coraniques en police de Médine, interface 10 langues, téléchargement hors ligne complet (604 pages, audio, tafsirs), synchro Google et rappel quotidien.',
     card9Title: 'Surbrillance des Versets Similaires (Al-Jadwal Adh-Dhahabi)',
     card9Desc:
-      'Activez le mode Mutashabihat depuis la barre inférieure pour illuminer les versets similaires d’un halo violet doux et comparer leurs différences exactes.',
-    card10Title: 'Recherche rapide de versets, Saut rapide & Infos Sourate',
+      'Activez le mode Mutashabihat depuis la barre inférieure pour illuminer les versets similaires d’un halo violet doux (référence «الجدول الذهبي - مركز تفسير للدراسات القرآنية») afin de comparer les nuances et sauter aux pages parallèles.',
+    card10Title: 'Recherche de versets, Saut rapide & Histoire des sourates',
     card10Desc:
-      'Recherchez un mot arabe ou une traduction depuis la loupe en bas, sautez par Sourate/Juz et touchez l’en-tête d’une sourate pour son histoire.',
+      'Recherchez un mot arabe ou une traduction depuis la barre inférieure, utilisez le Saut rapide et touchez l’en-tête d’une sourate pour son histoire.',
     liveGifBadge: 'Capture réelle · GIF',
-    tapToZoomHint: 'Touchez pour agrandir',
+    tapToZoomHint: 'Touchez le GIF pour agrandir',
     previewTapToFlip: 'Glissez pour tourner la page',
     previewFlippedHint: 'Ouvert · p. 2–3',
     previewTestNormal: 'Normal',
@@ -646,6 +646,18 @@ export const frLocale: Translations = {
     previewStatusMem: 'Mémorisé',
     previewStatusFlu: 'Maîtrisé',
     previewReminderLabel: 'Rappel · 05:30',
+    proGuideTitle: 'Juz 30 gratuit, Essai complet 30 jours & 5 fonctions Pro',
+    proGuideSummary:
+      'Le Juz 30 reste gratuit. Chaque compte bénéficie de 30 jours d’essai complet ; ensuite, ces 5 fonctions relèvent du mode Pro :',
+    proGuideItems: [
+      'Masquage des versets (Mode Test)',
+      'Surbrillance des versets Mutashabihat',
+      'Liste de suivi Juz 2–29',
+      'Rappel de révision relié aux notifications',
+      'Récitateurs autres que Mishary Alafasy',
+    ],
+    gifFallbackHint: 'Aperçu animé du guide',
+    quickNavLabel: 'Aller à une section du guide',
     footerCta: 'Ouvrir le Moushaf maintenant',
   },
   onboarding: {
@@ -686,13 +698,13 @@ export const frLocale: Translations = {
       count > 0
         ? `${count} sourate(s) audio enregistrée(s).`
         : 'Non obligatoire — vous pourrez télécharger l’audio plus tard.',
-    step6Title: 'Vidéo des Fonctionnalités',
+    step6Title: 'Guide complet & Vidéo',
     step6Desc:
-      'Parcourez les 8 fonctions clés avec leurs aperçus GIF réels puis appuyez sur Terminer pour ouvrir l’application.',
+      'Parcourez les 10 fonctions clés avec leurs aperçus GIF réels et la vidéo, puis appuyez sur Terminer pour ouvrir l’application.',
     step6FinishBtn: 'Terminer & Ouvrir l’application',
   },
   misc: {
-    aboutAppBtn: 'Vidéo des Fonctionnalités',
+    aboutAppBtn: 'Guide complet & Vidéo',
     backToTopAria: 'Haut de page',
     closeAlertAria: 'Fermer l’alerte',
     quotaSyncError:

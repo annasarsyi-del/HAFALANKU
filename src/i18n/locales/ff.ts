@@ -589,49 +589,49 @@ export const ffLocale: Translations = {
   showcase: {
     backBtn: 'Rutto',
     backAria: 'Rutto to app',
-    headerTitle: 'Wideyoo Gonal Jaaɓnirgal',
-    closeAria: 'Uddu',
+    headerTitle: 'Doweede Timmunde',
+    closeAria: 'Uddu doweede timmunde',
     heroBadge: 'Mushaf Durngol · Juz 30',
     heroHeadline: 'Durno Al-Qur’aana e deeƴre e tiiɗnaare.',
     heroSubline:
-      'HAFALANKU ina hawri Mushaf Madiina gori 15 (QCF V2), duddorgol kelle 1–604 e innde suura, Mbayka Jamma, Ƴeewto Durngol, Aayaaji Nannduɗi (Mutasyabihat), Maanaa Helmere e Tafsir 4, Njiylawu Aaya, e Yahrugol Juz 30 e mbayka Liquid Glass iOS.',
+      'HAFALANKU ina hawri Mushaf Madiina gori 15 (QCF V2, kelle 604), duddorgol kelle 1–604 e innde suura, Mbayka Jamma, Ƴeewto Durngol, Aayaaji Nannduɗi (Mutasyabihat), Maanaa Helmere e Tafsir 4, Njiylawu Aaya, Tilawa e Yahrugol Juz 30 e mbayka Liquid Glass iOS.',
     heroCta: 'Fuɗɗo Durnaade',
     playHeroAudio: 'Tar Al-Hijr: 9',
     pauseHeroAudio: 'Dartin Al-Hijr: 9',
-    featuresTitle: 'Doweede Gonal 10 HAFALANKU',
-    featuresSubtitle: 'Natal goonga mbayka kesa app oo—ngam hakkille laaɓɗo tawa alaa jiɓru.',
-    card1Title: 'Mushaf Madiina (QCF V2), Slide Bar 1–604 & Mbayka Jamma',
+    featuresTitle: 'Doweede Timmunde Gonal 10 HAFALANKU',
+    featuresSubtitle: 'Natal GIF goonga mbayka kesa app oo—laaɓngal ngam janngude ko yaawi.',
+    card1Title: 'Mushaf Madiina gori 15 (QCF V2), Slide Bar 1–604 & Mbayka Jamma',
     card1Desc:
-      'Kelle 604 Mushaf Madiina (hello 1 walla 2) e hoore suura kaligrafi, waylude kelle goonga, butoŋaaji Liquid Glass iOS, duddorgol 1–604 kollitoowo suura e juz, e Mbayka Jamma.',
+      'Kelle 604 Mushaf Madiina (hello 1 walla 2) e hoore suura kaligrafi kuubɗo e mbayka, butoŋaaji Liquid Glass iOS ɗeeraaɗi dow e les, duddorgol 1–604 kollitoowo innde suura e saanga mum, e Mbayka Jamma.',
     card2Title: 'Mbayka Ƴeewto Durngol (Fuɗɗoode & Suuɗde Fof)',
     card2Desc:
       'Suuɗ aayaaji fof walla hollir fuɗɗoode tan e dow Mushaf, meeɗ ngam ƴeewtaade taro maa.',
     card3Title: 'Tilawa Aayaaji, Qaari’en Winndere & Duttagol Jaajol',
     card3Desc:
-      'Heɗo Qaari’en mawɓe gila e suura/aaya haa e aaya e duttagol 1–10× walla ∞ e aawtagol ojoo offline.',
-    card4Title: 'Ñoƴƴu ko Juuti Helmere: Maanaa Helmere, Aaya Timmuɗo & Tafsir 4',
+      'Suɓo Qaari’en winndere, dutto aayaaji 1–10× walla ∞ gila e suura/aaya haa e aaya e aawtagol ojoo offline.',
+    card4Title: 'Ñoƴƴu ko Juuti Helmere & Tafsir 4 (Binndol Mushaf Madiina)',
     card4Desc:
-      'Ñoƴƴu ko juuti helmere kala e Mushaf ngam yiyde Aaya Timmuɗo e binndol Mushaf Madiina, maanaa helmere e ɗemɗe 10, e Tafsir Al-Mukhtasar, At-Tabari, Al-Wahidi e Ibn Ashur.',
-    card5Title: 'Limoore Tikrar Hoore Mum Dow Ekran',
+      'Ñoƴƴu ko juuti helmere kala e Mushaf ngam yiyde Aaya Timmuɗo e binndol Mushaf Madiina QCF V2 gootol—maantooje waqfu hawruɗe e helmere, jalbinol puurpur Liquid Glass iOS, meeɗ helmere woɗnde e kartal hee, maanaa helmere e ɗemɗe 10, e Tafsir Al-Mukhtasar, At-Tabari, Al-Wahidi e Ibn Ashur.',
+    card5Title: 'Limoore Tikrar Dow Ekran',
     card5Desc:
-      'Limoore duttagol ñalnde kala e butoŋ dow ekran gila 10× haa 100× e butoŋ +1.',
-    card6Title: 'Doggol Durngol & Newaare Juz 30 (Hello & Aaya)',
+      'Winndu limoore duttagol ñalnde kala e limoore dow ekran gila 10× haa 100× e butoŋ +1.',
+    card6Title: 'Doggol Juz 30, Ƴeewndo Balɗe 30 & Gonal 5 Pro',
     card6Desc:
-      'Maantin kelle e aayaaji durnaaɗe walla newiiɗe (Juz 30 alaa njoɓdi + ƴeewndo balɗe 30) e binndi keeriiɗi.',
+      'Maantin kelle e aayaaji durnaaɗe walla newiiɗe. Juz 30 alaa njoɓdi abada; ƴeewndo timmungo balɗe 30 ko adii keeri gonal 5 Pro (Suuɗde Aaya, Aayaaji Mutasyabihat, Doggol Juz 2–29, Ciftinoore jokkondirnde e tintinooru, e Qaari’en woɗɓe so wonaa Mishary Alafasy).',
     card7Title: 'Natal Yahrugol Juz 30 & Maantol',
     card7Desc:
       'Ƴeew yahrugol durngol, newaare, natal Juz kala e kelle maantinaaɗe e Google cloud sync.',
-    card8Title: 'Duwaa, Ɗemɗe 10, Offline Timmuɗo & Ciftinoore',
+    card8Title: 'Duwaa, Ɗemɗe 10, Offline Timmuɗo & Ciftinoore Ñalnde Kala',
     card8Desc:
-      'Duwaaji Al-Qur’aana e binndol Mushaf Madiina, ɗemɗe 10, aawtagol offline (kelle 604, ojoo, tafsir) e ciftinoore ñalnde kala.',
+      'Duwaaji Al-Qur’aana e binndol Mushaf Madiina, ɗemɗe 10, aawtagol offline timmuɗo (kelle 604, ojoo, tafsir), Google sync e ciftinoore ñalnde kala.',
     card9Title: 'Maantinol Aayaaji Nannduɗi (Al-Jadwal Adz-Dzahabi)',
     card9Desc:
-      'Hurmin mbayka Mutasyabihat ngam maantinde aayaaji nannduɗi e annoore puurpur, meeɗ ngam ƴeewde ceertugol mum en e diwde e hello nanndungo.',
-    card10Title: 'Njiylawu Aaya & Helmere, Diwgol Jaawngol & Kabaaru Suura',
+      'Hurmin mbayka Mutasyabihat e bar les ngam maantinde aayaaji nannduɗi e annoore puurpur (tuugnorgal «الجدول الذهبي - مركز تفسير للدراسات القرآنية»)—meeɗ ngam ƴeewde ceertugol e diwde e hello nanndungo.',
+    card10Title: 'Njiylawu Aaya, Diwgol Jaawngol & Daartol Innde Suura',
     card10Desc:
-      'Yiylo aaya e Aarabeere walla firo e dow bar les, diw yaawde e Suura/Juz, meeɗ hoore suura ngam kabaaru Makkiyah/Madaniyah.',
-    liveGifBadge: 'Natal App Goonga · GIF',
-    tapToZoomHint: 'Meeɗ ngam mawninde',
+      'Yiylo helmere Aarabeere walla maanaa e bar les, uddit Diwgol Jaawngol e Suura/Juz, meeɗ hoore suura ngam daartol innde suura.',
+    liveGifBadge: 'Natal Goonga · GIF',
+    tapToZoomHint: 'Meeɗ GIF ngam mawninde',
     previewTapToFlip: 'Dirtin ngam waylude hello',
     previewFlippedHint: 'Udditii · Hel. 2–3',
     previewTestNormal: 'Woowaaɗo',
@@ -642,6 +642,18 @@ export const ffLocale: Translations = {
     previewStatusMem: 'Durnaa',
     previewStatusFlu: 'Newii',
     previewReminderLabel: 'Ciftinoore · 05:30',
+    proGuideTitle: 'Juz 30 Alaa Njoɓdi, Ƴeewndo Balɗe 30 & Gonal 5 Pro',
+    proGuideSummary:
+      'Juz 30 alaa njoɓdi abada. Huutortooɗo kala ina heɓa ƴeewndo balɗe 30 timmuɗo; caggal ɗuum gonal 5 ɗii ko Pro:',
+    proGuideItems: [
+      'Suuɗde Aayaaji (Mbayka Ƴeewto Durngol)',
+      'Maantinol Aayaaji Mutasyabihat',
+      'Doggol Durngol Juz 2–29',
+      'Ciftinoore Durngol jokkondirnde e tintinooru',
+      'Tilawa Qaari’en so wonaa Mishary Alafasy',
+    ],
+    gifFallbackHint: 'Natal doweede app',
+    quickNavLabel: 'Diw to feccere doweede',
     footerCta: 'Uddit Mushaf Jooni',
   },
   onboarding: {
@@ -679,13 +691,13 @@ export const ffLocale: Translations = {
       count > 0
         ? `Suraaji odiyo ${count} danndaama.`
         : 'Wonaa waajibi jooni — aɗa waawi aawtaade ɗum yeeso.',
-    step6Title: 'Wideyoo Gonal Jaaɓnirgal',
+    step6Title: 'Doweede Timmunde & Wideyoo',
     step6Desc:
-      'Ƴeew gonal 8 mawɗi e nate GIF app oo, rewi heen meeɗ Timmin ngam fuɗɗaade huutoraade app.',
+      'Ƴeew gonal 10 kese e nate GIF goonga e wideyoo, rewi heen meeɗ Timmin ngam fuɗɗaade huutoraade app.',
     step6FinishBtn: 'Timmin & Fuɗɗo App',
   },
   misc: {
-    aboutAppBtn: 'Wideyoo Gonal Jaaɓnirgal',
+    aboutAppBtn: 'Doweede Timmunde & Wideyoo',
     backToTopAria: 'Rutto dow',
     closeAlertAria: 'Uddu tintinooru',
     quotaSyncError:

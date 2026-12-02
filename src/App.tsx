@@ -712,7 +712,6 @@ export default function App() {
               </div>
 
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <LanguageSelector variant="compact" />
                 <PWAInstallButton />
 
                 {/* Edge Button at Top-Right Corner: Account Data, Language, Log Out & Daily Reminder */}

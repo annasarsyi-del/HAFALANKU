@@ -607,50 +607,50 @@ export const idLocale: Translations = {
   showcase: {
     backBtn: 'Kembali',
     backAria: 'Kembali ke aplikasi',
-    headerTitle: 'Video Fitur Aplikasi',
-    closeAria: 'Tutup video fitur aplikasi',
+    headerTitle: 'Panduan Lengkap',
+    closeAria: 'Tutup panduan lengkap',
     heroBadge: 'Mushaf Hafalan Modern · 30 Juz',
     heroHeadline: 'Menghafal Al-Qur’an Lebih Terarah, Tenang, dan Konsisten.',
     heroSubline:
-      'HAFALANKU menyatukan Mushaf Madinah 15 Baris (QCF V2), Slide Bar 1–604 real-time, Mode Malam, Uji Hafalan, Sorotan Mutasyabihat, Makna Per Kata & Tafsir 4 Kitab, Cari Ayat, Murottal Rentang, serta Progres 30 Juz dalam gaya Liquid Glass iOS.',
+      'HAFALANKU menyatukan Mushaf Madinah 15 Baris (QCF V2, 604 hal.), Slide Bar 1–604 real-time, Mode Malam, Uji Hafalan, Sorotan Mutasyabihat, Tekan Lama Kata & Tafsir 4 Kitab, Cari Ayat, Murottal Rentang, Tikrar, serta Ceklist 30 Juz dalam gaya Liquid Glass iOS.',
     heroCta: 'Mulai Menghafal',
     playHeroAudio: 'Putar QS. Al-Hijr: 9',
     pauseHeroAudio: 'Jeda QS. Al-Hijr: 9',
     featuresTitle: 'Panduan Lengkap 10 Fitur HAFALANKU',
     featuresSubtitle:
-      'Cuplikan langsung tampilan terbaru aplikasi—dirancang tenang dan fokus tanpa gangguan.',
-    card1Title: 'Mushaf Madinah (QCF V2), Slide Bar 1–604 & Mode Malam',
+      'Cuplikan animasi GIF langsung dari tampilan terbaru aplikasi—dirancang tenang, presisi, dan mudah dipahami.',
+    card1Title: 'Mushaf Madinah 15 Baris (QCF V2), Slide Bar 1–604 & Mode Malam',
     card1Desc:
-      'Mushaf standar Madinah 604 halaman 1/2 halaman (landscape) dengan kaligrafi kepala surat & efek balik halaman realistis, bar kontrol Liquid Glass iOS, Slide Bar 1–604 presisi dengan info nama surat real-time, dan Mode Malam ramah mata.',
+      'Tampilan 1/2 halaman (landscape) 604 halaman standar Madinah dengan kaligrafi kepala surat berkotak tengah & ornamen memanjang sesuai tema, efek Liquid Glass iOS lembut saat klik/berpindah pada kontrol atas/bawah, Slide Bar 1–604 dengan info surat real-time saat digeser, dan Mode Malam ramah mata.',
     card2Title: 'Mode Uji Hafalan (Awal Ayat & Sembunyikan Penuh)',
     card2Desc:
-      'Latih kekuatan ingatan dengan mode Awal Ayat atau Sembunyikan Penuh langsung di atas Mushaf, lalu ketuk ayat yang diburamkan untuk mengintip dan memeriksa bacaan.',
+      'Latih kekuatan hafalan dengan menyembunyikan ayat secara penuh atau menampilkan awal ayat langsung di atas Mushaf, lalu ketuk ayat yang diburamkan untuk mengintip dan memeriksa bacaan seketika.',
     card3Title: 'Murottal Rentang Ayat, Qari Dunia & Ulangi Otomatis',
     card3Desc:
-      'Putar murottal dari Qari Legendaris & Kontemporer berdasarkan rentang Dari–Sampai Surat/Ayat, lengkap dengan Ulangi Pilihan (1–10× / ∞), Ulangi Ayat (1–10×), dan unduhan audio offline.',
-    card4Title: 'Tekan Lama Kata: Makna Per Kata, Ayat Utuh & Tafsir 4 Kitab',
+      'Pilih Qari dunia (Legendaris & Kontemporer), putar berdasarkan rentang Dari–Sampai Surat/Ayat, ulangi rentang ayat 1–10× / ∞ maupun per ayat, lengkap dengan unduhan audio offline.',
+    card4Title: 'Tekan Lama Kata & Tafsir 4 Kitab (Font Mushaf Madinah)',
     card4Desc:
-      'Tekan lama kata mana pun di Mushaf untuk melihat teks Ayat Utuh berfont Mushaf Madinah persis dengan sorotan Liquid Glass ungu keemasan, makna kata dalam 10 bahasa, serta Tafsir Al-Mukhtashar, Ath-Thabari, Al-Wahidi, dan Ibnu ’Asyur.',
-    card5Title: 'Tikrar Mandiri & Penghitung Mengambang',
+      'Tekan lama kata mana pun di Mushaf untuk melihat Ayat Utuh berfont Mushaf Madinah yang sama persis dengan halaman mushaf—tanda wakaf menyatu pada kata, highlight ungu Liquid Glass iOS, klik kata lain langsung di dalam kartu, makna per kata 10 bahasa, serta Tafsir Al-Mukhtashar, Ath-Thabari, Al-Wahidi, dan Ibnu ’Asyur.',
+    card5Title: 'Penghitung Tikrar Mengambang',
     card5Desc:
-      'Catat jumlah pengulangan (tikrar) harian melalui tombol melayang di tepi layar dengan target 10× hingga 100× dan tombol +1 putaran yang praktis.',
-    card6Title: 'Ceklist Hafalan & Kelancaran 30 Juz (Per Halaman & Ayat)',
+      'Catat jumlah pengulangan hafalan (tikrar) harian melalui penghitung mengambang di tepi layar dengan pilihan target 10× hingga 100× dan tombol +1 putaran yang praktis.',
+    card6Title: 'Ceklist 30 Juz, Masa Coba 30 Hari & 5 Fitur Pro',
     card6Desc:
-      'Tandai status Sudah Hafal dan Sudah Lancar langsung dari Mushaf atau Daftar Cek per halaman maupun per ayat (Juz 30 gratis + masa coba 30 hari penuh), lengkap dengan catatan pribadi dan filter status.',
+      'Catat status Sudah Hafal & Sudah Lancar per halaman maupun per ayat. Juz 30 gratis selamanya; pengguna baru mendapat masa uji coba penuh 30 hari sebelum pembatasan 5 fitur Pro (Sembunyikan Ayat, Ayat Mutasyabihat, Checklist Juz 2–29, Pengingat Hafalan terhubung notifikasi, dan Murottal selain Mishary Alafasy).',
     card7Title: 'Dashboard Capaian 30 Juz & Daftar Markah',
     card7Desc:
-      'Pantau persentase hafalan, kelancaran, grafik per Juz, dan daftar halaman bermarkah secara real-time dengan sinkronisasi cloud Google agar setoran harian tetap konsisten.',
-    card8Title: 'Doa Penghafal, 10 Bahasa Dunia, Offline & Pengingat',
+      'Pantau persentase hafalan, kelancaran, grafik progres per Juz, dan daftar halaman bermarkah secara real-time dengan sinkronisasi Google agar murajaah tetap konsisten.',
+    card8Title: 'Doa Penghafal, 10 Bahasa, Offline Penuh & Pengingat Harian',
     card8Desc:
-      'Kumpulan doa penghafal Al-Qur’an berfont Mushaf Madinah, antarmuka 10 bahasa dunia, unduhan offline lengkap (604 halaman, Murottal, Tafsir), sinkronisasi cloud, serta pengingat murajaah harian.',
+      'Kumpulan doa penghafal Al-Qur’an berfont Mushaf Madinah, antarmuka 10 bahasa dunia, unduhan offline penuh (604 halaman, Murottal, Tafsir), sinkronisasi Google, serta pengingat murajaah harian.',
     card9Title: 'Sorotan Ayat Mutasyabihat (Al-Jadwal Adz-Dzahabi)',
     card9Desc:
-      'Aktifkan mode Mutasyabihat dari bar bawah untuk menyorot ayat-ayat mirip dengan pendaran ungu lembut langsung di Mushaf—ketuk ayat untuk membandingkan perbedaan lafaz dan melompat ke halaman paralel.',
-    card10Title: 'Cari Ayat & Kata Kilat, Lompat Cepat & Info Surat',
+      'Aktifkan mode Mutasyabihat dari bar bawah untuk menyorot ayat-ayat mirip dengan pendaran ungu lembut (rujukan «الجدول الذهبي - مركز تفسير للدراسات القرآنية»)—ketuk ayat untuk membandingkan perbedaan lafaz dan melompat ke halaman paralel.',
+    card10Title: 'Cari Ayat, Lompat Cepat & Info Surat',
     card10Desc:
-      'Cari potongan ayat Arab, terjemahan, atau kata kunci langsung dari kaca pembesar di bar bawah, lompat cepat per Surat/Juz, serta ketuk nama surat untuk melihat riwayat penamaan & status Makkiyah/Madaniyah.',
-    liveGifBadge: 'Tampilan Asli App · GIF',
-    tapToZoomHint: 'Ketuk gambar untuk memperbesar',
+      'Cari potongan kata Arab atau arti langsung dari kaca pembesar di bar bawah, buka modal Lompat Cepat per Surat/Juz, dan ketuk kepala surat untuk membaca sejarah penamaan surat & info Makkiyah/Madaniyah.',
+    liveGifBadge: 'Cuplikan Asli · GIF',
+    tapToZoomHint: 'Ketuk GIF untuk memperbesar',
     previewTapToFlip: 'Usap kiri ke kanan untuk balik halaman',
     previewFlippedHint: 'Halaman terbuka · Hal. 2–3',
     previewTestNormal: 'Normal',
@@ -661,6 +661,18 @@ export const idLocale: Translations = {
     previewStatusMem: 'Hafal',
     previewStatusFlu: 'Lancar',
     previewReminderLabel: 'Pengingat Setor · 05:30',
+    proGuideTitle: 'Akses Gratis Juz 30, Masa Coba 30 Hari & 5 Fitur Pro',
+    proGuideSummary:
+      'Juz 30 gratis penuh. Semua pengguna menikmati masa uji coba penuh selama 30 hari; setelahnya 5 fitur berikut termasuk dalam paket Pro:',
+    proGuideItems: [
+      'Sembunyikan Ayat (Mode Uji Hafalan)',
+      'Sorotan Ayat Mutasyabihat',
+      'Checklist Juz 2–29',
+      'Pengingat Hafalan terhubung notifikasi',
+      'Murottal Qari selain Mishary Alafasy',
+    ],
+    gifFallbackHint: 'Pratinjau animasi panduan',
+    quickNavLabel: 'Lompat ke bagian panduan',
     footerCta: 'Buka Mushaf & Ceklist Sekarang',
   },
   onboarding: {
@@ -700,13 +712,13 @@ export const idLocale: Translations = {
       count > 0
         ? `${count} paket surat murottal sudah tersimpan.`
         : 'Tidak wajib diunduh sekarang — Anda bisa melanjutkannya kapan saja.',
-    step6Title: 'Video Fitur Aplikasi',
+    step6Title: 'Panduan Lengkap & Video Fitur',
     step6Desc:
-      'Tonton video fitur aplikasi beserta ringkasan 8 fitur utama dan cuplikan asli aplikasi, lalu ketuk Selesai untuk mulai menggunakan aplikasi.',
+      'Pelajari seluruh 10 fitur terbaru lewat panduan bergambar GIF dan video fitur, lalu ketuk Selesai untuk mulai menggunakan aplikasi.',
     step6FinishBtn: 'Selesai & Mulai Gunakan Aplikasi',
   },
   misc: {
-    aboutAppBtn: 'Video Fitur Aplikasi',
+    aboutAppBtn: 'Panduan Lengkap & Video',
     backToTopAria: 'Kembali ke atas',
     closeAlertAria: 'Tutup peringatan',
     quotaSyncError:

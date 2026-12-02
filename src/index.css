@@ -1284,7 +1284,7 @@
   will-change: transform;
   /* Rich printed Madinah Mushaf glyph scale with balanced vertical leading for harakat */
   font-size: clamp(13px, 4.8vw, 32px);
-  font-size: clamp(13px, min(5.9cqw, 3.60cqh), 38px);
+  font-size: clamp(14px, min(6.3cqw, 4.15cqh), 40px);
   letter-spacing: 0 !important;
   word-spacing: normal;
   user-select: none;
@@ -1292,13 +1292,13 @@
   -webkit-touch-callout: none;
 }
 
-/* Dense cohesive vertical rhythm on tall portrait phones so 15 lines never spread too far apart */
+/* Generous airy vertical rhythm in portrait mode for optimal legibility */
 .mushaf-lines-stage--portrait-dense {
-  justify-content: center;
+  justify-content: space-between;
 }
 
 .mushaf-lines-stage--portrait-dense .mushaf-line-row {
-  max-height: 2.04em;
+  max-height: none;
 }
 
 /* Larger proportional calligraphy scale for Opening Pages 1 (Al-Fatihah) & 2 (Al-Baqarah 1–5) */

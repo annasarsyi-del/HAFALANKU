@@ -1229,21 +1229,21 @@ const MushafPageColumn: React.FC<MushafPageColumnProps> = React.memo(
     const useBasmalahFallback =
       !loadedQcfFonts.has(getQcfFontFamily(1)) && !loaded.isBasmalahFontLoaded;
 
-    // Authentic Madinah spread corner placement:
-    // - Spread Right Page (odd): Juz on OUTER right, Surah on INNER left
-    // - Spread Left Page (even): Juz on OUTER left, Surah on INNER right
-    // - Landscape Full-Width 1-Page Mode: Surah on top-left, Juz on top-right
-    // - Portrait Single Page: Juz on left, Surah on right
+    const isSinglePortrait = position === 'single' && !landscapeSingleMode;
     const leftCornerText = landscapeSingleMode
       ? frameArabicSurah
-      : position === 'right'
+      : isSinglePortrait
         ? frameArabicSurah
-        : frameArabicJuz;
+        : position === 'right'
+          ? frameArabicSurah
+          : frameArabicJuz;
     const rightCornerText = landscapeSingleMode
       ? frameArabicJuz
-      : position === 'right'
+      : isSinglePortrait
         ? frameArabicJuz
-        : frameArabicSurah;
+        : position === 'right'
+          ? frameArabicJuz
+          : frameArabicSurah;
 
     const outerPaddingClass = landscapeSingleMode
       ? 'p-0'
@@ -3310,33 +3310,9 @@ export const LiquidGlassMushafReader: React.FC<
               )}
             </div>
 
-            {/* Center Slot: ONLY Current Position Indicator (Page / 604 + Juz / Surah) */}
+            {/* Center Slot: Current Position Indicator (Juz / Surah) */}
             <div className="flex flex-col items-center justify-center min-w-0">
-              <button
-                type="button"
-                tabIndex={isChromeVisible ? 0 : -1}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsTestModePopoverOpen(false);
-                  setQuickPageInput(String(pageNumber));
-                  setIsPageJumpPopoverOpen((prev) => !prev);
-                }}
-                aria-expanded={isPageJumpPopoverOpen}
-                aria-haspopup="dialog"
-                aria-label={`${pageLabelCompact} / 604 · ${t.mushafReader.pageJumpAria}`}
-                className={`lg-ctrl inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] sm:text-xs font-bold tabular-nums leading-tight cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E6F2C] ${
-                  isPageJumpPopoverOpen
-                    ? isNightMode
-                      ? 'lg-ctrl--soft-active-night'
-                      : 'lg-ctrl--soft-active-day'
-                    : isNightMode
-                      ? 'lg-ctrl--idle-night !text-[#E5C67A]'
-                      : 'lg-ctrl--idle-day !text-[#8E6F2C]'
-                }`}
-              >
-                <span>{pageLabelCompact}</span>
-                <span className="opacity-65 font-semibold">/ 604</span>
-              </button>
+
 
               <button
                 type="button"

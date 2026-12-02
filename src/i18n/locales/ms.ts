@@ -604,49 +604,49 @@ export const msLocale: Translations = {
   showcase: {
     backBtn: 'Kembali',
     backAria: 'Kembali ke aplikasi',
-    headerTitle: 'Video Ciri Aplikasi',
-    closeAria: 'Tutup tentang aplikasi',
+    headerTitle: 'Panduan Lengkap',
+    closeAria: 'Tutup panduan lengkap',
     heroBadge: 'Mushaf Hafalan Moden · 30 Juzuk',
     heroHeadline: 'Menghafal Al-Qur’an Lebih Terarah, Tenang dan Konsisten.',
     heroSubline:
-      'HAFALANKU menyatukan Mushaf Madinah 15 Baris (QCF V2), Slide Bar 1–604 masa nyata, Mod Malam, Uji Hafalan, Sorotan Mutasyabihat, Makna Per Kata & Tafsir 4 Kitab, Cari Ayat, Murottal Julat dan Kemajuan 30 Juzuk dalam gaya Liquid Glass iOS.',
+      'HAFALANKU menyatukan Mushaf Madinah 15 Baris (QCF V2, 604 hal.), Slide Bar 1–604 masa nyata, Mod Malam, Uji Hafalan, Sorotan Mutasyabihat, Tekan Lama Kata & Tafsir 4 Kitab, Cari Ayat, Murottal Julat, Tikrar dan Kemajuan 30 Juzuk dalam gaya Liquid Glass iOS.',
     heroCta: 'Mula Menghafal',
     playHeroAudio: 'Main QS. Al-Hijr: 9',
     pauseHeroAudio: 'Jeda QS. Al-Hijr: 9',
     featuresTitle: 'Panduan Lengkap 10 Ciri Utama HAFALANKU',
-    featuresSubtitle: 'Paparan langsung versi terkini aplikasi—tenang dan fokus tanpa gangguan.',
-    card1Title: 'Mushaf Madinah (QCF V2), Slide Bar 1–604 & Mod Malam',
+    featuresSubtitle: 'Animasi GIF langsung daripada paparan terkini aplikasi—tenang, jelas dan mudah difahami.',
+    card1Title: 'Mushaf Madinah 15 Baris (QCF V2), Slide Bar 1–604 & Mod Malam',
     card1Desc:
-      'Mushaf Madinah 604 halaman 1/2 halaman (landskap) dengan kaligrafi kepala surah, selak halaman realistik, bar kawalan Liquid Glass iOS, Slide Bar 1–604 dengan nama surah masa nyata serta Mod Malam mesra mata.',
+      'Paparan 1/2 halaman (landskap) 604 halaman Mushaf Madinah dengan kaligrafi kepala surah berkotak tengah & ornamen memanjang mengikut tema, kesan Liquid Glass iOS lembut pada bar kawalan atas/bawah, Slide Bar 1–604 dengan info surah masa nyata serta Mod Malam.',
     card2Title: 'Mod Uji Hafalan (Awal Ayat & Sembunyi Penuh)',
     card2Desc:
-      'Latih kekuatan ingatan dengan mod Awal Ayat atau Sembunyi Penuh terus di atas Mushaf, lalu ketik ayat yang dikaburkan untuk menyemak bacaan.',
+      'Sembunyikan ayat secara penuh atau paparkan awal ayat terus di atas Mushaf, lalu ketik ayat yang dikaburkan untuk mengintip dan menyemak bacaan.',
     card3Title: 'Murottal Julat Ayat, Qari Dunia & Ulang Automatik',
     card3Desc:
-      'Dengar Qari Legendaris & Kontemporari mengikut julat Dari–Hingga Surah/Ayat bersama Ulang Pilihan (1–10× / ∞), Ulang Ayat (1–10×) dan muat turun luar talian.',
-    card4Title: 'Tekan Lama Kata: Makna Per Kata, Ayat Utuh & Tafsir 4 Kitab',
+      'Pilih Qari dunia, mainkan julat Dari–Hingga Surah/Ayat bersama Ulang Julat (1–10× / ∞) dan Ulang Ayat, serta muat turun audio luar talian.',
+    card4Title: 'Tekan Lama Kata & Tafsir 4 Kitab (Fon Mushaf Madinah)',
     card4Desc:
-      'Tekan lama mana-mana perkataan di Mushaf untuk melihat Ayat Utuh berfon Mushaf Madinah dengan sorotan ungu keemasan, makna kata dalam 10 bahasa serta Tafsir Al-Mukhtashar, Ath-Thabari, Al-Wahidi dan Ibnu ’Asyur.',
-    card5Title: 'Tikrar Kendiri & Pembilang Terapung',
+      'Tekan lama mana-mana kata di Mushaf untuk melihat Ayat Utuh berfon Mushaf Madinah yang sama persis—tanda wakaf menyatu pada kata, sorotan ungu Liquid Glass iOS, klik kata lain terus di dalam kad, makna kata 10 bahasa serta Tafsir Al-Mukhtashar, Ath-Thabari, Al-Wahidi dan Ibnu ’Asyur.',
+    card5Title: 'Pembilang Tikrar Terapung',
     card5Desc:
-      'Rekod ulangan (tikrar) harian melalui butang terapung di tepi skrin dengan sasaran 10× hingga 100× dan butang +1 pusingan.',
-    card6Title: 'Senarai Semak Hafalan & Kelancaran 30 Juzuk',
+      'Rekod ulangan (tikrar) harian melalui pembilang terapung di tepi skrin dengan sasaran 10× hingga 100× dan butang +1 pusingan.',
+    card6Title: 'Senarai Semak 30 Juzuk, Percubaan 30 Hari & 5 Ciri Pro',
     card6Desc:
-      'Tandakan Sudah Hafal dan Sudah Lancar bagi setiap halaman dan ayat (Juzuk 30 percuma + percubaan penuh 30 hari) bersama nota peribadi dan penapis status.',
+      'Tandai status Sudah Hafal & Sudah Lancar bagi setiap halaman dan ayat. Juzuk 30 percuma selamanya; percubaan penuh 30 hari sebelum had 5 ciri Pro (Sembunyi Ayat, Ayat Mutasyabihat, Senarai Semak Juzuk 2–29, Peringatan bersambung notifikasi dan Murottal selain Mishary Alafasy).',
     card7Title: 'Papan Kemajuan 30 Juzuk & Senarai Penanda',
     card7Desc:
-      'Pantau peratusan hafalan, kelancaran, graf setiap Juzuk dan penanda halaman secara langsung dengan segerak awan Google.',
-    card8Title: 'Doa Hafalan, 10 Bahasa, Luar Talian & Peringatan',
+      'Pantau peratusan hafalan, kelancaran, graf setiap Juzuk dan penanda halaman secara langsung dengan segerak Google.',
+    card8Title: 'Doa Penghafal, 10 Bahasa, Luar Talian Penuh & Peringatan Harian',
     card8Desc:
-      'Himpunan doa penghafal berfon Mushaf Madinah, antara muka 10 bahasa, muat turun luar talian penuh (604 halaman, Audio, Tafsir) dan peringatan murajaah harian.',
+      'Himpunan doa penghafal berfon Mushaf Madinah, antara muka 10 bahasa, muat turun luar talian penuh (604 halaman, Audio, Tafsir), segerak Google dan peringatan murajaah harian.',
     card9Title: 'Sorotan Ayat Mutasyabihat (Al-Jadwal Adz-Dzahabi)',
     card9Desc:
-      'Aktifkan mod Mutasyabihat dari bar bawah untuk menyerlahkan ayat serupa dengan cahaya ungu lembut—ketik ayat untuk membandingkan perbezaan dan lompat ke halaman sepadan.',
-    card10Title: 'Cari Ayat & Kata Pantas, Lompat Cepat & Info Surah',
+      'Aktifkan mod Mutasyabihat dari bar bawah untuk menyerlahkan ayat serupa dengan cahaya ungu lembut (rujukan «الجدول الذهبي - مركز تفسير للدراسات القرآنية»)—ketik ayat untuk membandingkan perbezaan dan lompat ke halaman sepadan.',
+    card10Title: 'Cari Ayat, Lompat Cepat & Sejarah Penamaan Surah',
     card10Desc:
-      'Cari potongan ayat Arab, terjemahan atau kata kunci dari bar bawah, lompat pantas mengikut Surah/Juzuk dan ketik nama surah untuk info Makkiyah/Madaniyah.',
-    liveGifBadge: 'Paparan Asli App · GIF',
-    tapToZoomHint: 'Ketik gambar untuk besarkan',
+      'Cari kata Arab atau maksud dari kaca pembesar di bar bawah, modal Lompat Cepat mengikut Surah/Juzuk dan ketik kepala surah untuk sejarah penamaan surah.',
+    liveGifBadge: 'Paparan Asli · GIF',
+    tapToZoomHint: 'Ketik GIF untuk besarkan',
     previewTapToFlip: 'Usap kiri ke kanan untuk selak halaman',
     previewFlippedHint: 'Halaman dibuka · Hal. 2–3',
     previewTestNormal: 'Biasa',
@@ -657,6 +657,18 @@ export const msLocale: Translations = {
     previewStatusMem: 'Hafal',
     previewStatusFlu: 'Lancar',
     previewReminderLabel: 'Peringatan Tasmi · 05:30',
+    proGuideTitle: 'Akses Percuma Juzuk 30, Percubaan 30 Hari & 5 Ciri Pro',
+    proGuideSummary:
+      'Juzuk 30 percuma selamanya. Pengguna menikmati percubaan penuh 30 hari untuk semua ciri; selepas itu 5 ciri berikut termasuk dalam pelan Pro:',
+    proGuideItems: [
+      'Sembunyikan Ayat (Mod Uji Hafalan)',
+      'Sorotan Ayat Mutasyabihat',
+      'Senarai Semak Juzuk 2–29',
+      'Peringatan Hafalan bersambung notifikasi',
+      'Murottal Qari selain Mishary Alafasy',
+    ],
+    gifFallbackHint: 'Pratonton animasi panduan',
+    quickNavLabel: 'Lompat ke bahagian panduan',
     footerCta: 'Buka Mushaf & Senarai Sekarang',
   },
   onboarding: {
@@ -696,13 +708,13 @@ export const msLocale: Translations = {
       count > 0
         ? `${count} pakej surah murottal telah disimpan.`
         : 'Tidak wajib sekarang — anda boleh memuat turun audio bila-bila masa.',
-    step6Title: 'Video Ciri Aplikasi',
+    step6Title: 'Panduan Lengkap & Video',
     step6Desc:
-      'Kenali 8 ciri utama bersama paparan GIF sebenar aplikasi, kemudian ketik Selesai untuk mula menggunakan aplikasi.',
+      'Kenali semua 10 ciri terkini bersama panduan GIF sebenar dan video ciri, kemudian ketik Selesai untuk mula menggunakan aplikasi.',
     step6FinishBtn: 'Selesai & Mula Guna Aplikasi',
   },
   misc: {
-    aboutAppBtn: 'Video Ciri Aplikasi',
+    aboutAppBtn: 'Panduan Lengkap & Video',
     backToTopAria: 'Kembali ke atas',
     closeAlertAria: 'Tutup amaran',
     quotaSyncError:
