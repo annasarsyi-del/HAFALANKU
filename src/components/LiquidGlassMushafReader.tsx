@@ -3813,22 +3813,22 @@ export const LiquidGlassMushafReader: React.FC<
                   e.stopPropagation();
                   setIsTestModePopoverOpen(false);
                 }}
-                className="fixed inset-0 z-30 bg-[#2D1418]/20 backdrop-blur-[1px]"
+                className="fixed inset-0 z-30 bg-transparent"
               />
               <div
                 role="dialog"
                 aria-label={t.mushafReader.testModeTitle}
                 onClick={(e) => e.stopPropagation()}
-                className={`absolute inset-x-0 bottom-[calc(100%+0.5rem)] z-40 rounded-2xl border backdrop-blur-xl p-3.5 space-y-2.5 ${
+                className={`absolute inset-x-0 bottom-[calc(100%+0.5rem)] z-40 rounded-2xl border p-3.5 space-y-2.5 ${
                   isNightMode
-                    ? 'border-[#343944] bg-[#1B1E25]/96 text-[#F0ECE1] shadow-[0_-12px_36px_rgba(0,0,0,0.48)]'
-                    : 'border-[#D8CBB8] bg-[#FAF6EB]/96 text-[#241C15] shadow-[0_-12px_36px_rgba(45,20,24,0.18),inset_0_1px_1.5px_rgba(255,255,255,0.9)]'
+                    ? 'border-[#343944] bg-[#1B1E25] text-[#F0ECE1] shadow-[0_-12px_36px_rgba(0,0,0,0.48)]'
+                    : 'border-[#CDB89E] bg-[#FAF6EB] text-[#241C15] shadow-[0_-12px_36px_rgba(45,20,24,0.18),inset_0_1px_0_rgba(255,255,255,0.95)]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div
                     className={`flex items-center gap-1.5 text-xs font-bold ${
-                      isNightMode ? 'text-[#7AD3B4]' : 'text-[#2D6A4F]'
+                      isNightMode ? 'text-[#7AD3B4]' : 'text-[#1E5E33]'
                     }`}
                   >
                     <EyeOff className="h-3.5 w-3.5 shrink-0" />
@@ -3856,8 +3856,8 @@ export const LiquidGlassMushafReader: React.FC<
                   aria-label={t.mushafReader.testModeGroupAria}
                   className={`grid grid-cols-3 gap-1 rounded-xl p-1 border ${
                     isNightMode
-                      ? 'bg-[#121419]/80 border-white/10'
-                      : 'bg-[#EAE0D0]/75 border-[#D8CBB8]/70'
+                      ? 'bg-[#121419] border-white/10'
+                      : 'bg-[#EAE0D0] border-[#CDB89E]'
                   }`}
                 >
                   {(
@@ -3890,8 +3890,8 @@ export const LiquidGlassMushafReader: React.FC<
                                 ? 'lg-ctrl--active-olive-night'
                                 : 'lg-ctrl--active-olive-day'
                             : isNightMode
-                              ? 'lg-ctrl--idle-night opacity-80 hover:opacity-100'
-                              : 'lg-ctrl--idle-day opacity-80 hover:opacity-100'
+                              ? 'lg-ctrl--idle-night'
+                              : 'lg-ctrl--idle-day'
                         }`}
                       >
                         {opt.label}
@@ -3932,9 +3932,9 @@ export const LiquidGlassMushafReader: React.FC<
             </>
           )}
 
-          {/* Unified Floating Bottom Sheet / Toolbar (Translucent iOS Liquid Glass) */}
+          {/* Unified Floating Bottom Sheet / Toolbar (Crisp Non-Blurred Surface) */}
           <div
-            className={`rounded-2xl border p-1.5 space-y-1 transition-colors duration-250 ${
+            className={`relative z-40 rounded-2xl border p-1.5 space-y-1 transition-colors duration-200 ${
               isNightMode ? 'lg-bar-night' : 'lg-bar-day'
             }`}
           >
@@ -4076,13 +4076,14 @@ export const LiquidGlassMushafReader: React.FC<
                 </button>
               )}
 
-              {/* 4. Eye Icon (Hide Ayah / Uji Hafalan — Soft Olive Liquid Glass) */}
+              {/* 4. Eye Icon (Sembunyikan Ayat / Uji Hafalan — Crisp Olive Active State) */}
               <button
                 type="button"
                 tabIndex={isChromeVisible ? 0 : -1}
                 onClick={(e) => {
                   e.stopPropagation();
                   setIsPageJumpPopoverOpen(false);
+                  setIsVerseSearchOpen(false);
                   if (!canUseHideVerses) {
                     openProModal(t.proModal.benefit1Title);
                     return;
@@ -4091,14 +4092,14 @@ export const LiquidGlassMushafReader: React.FC<
                 }}
                 aria-expanded={isTestModePopoverOpen}
                 aria-haspopup="dialog"
-                aria-pressed={testMode !== 'normal'}
+                aria-pressed={testMode !== 'normal' || isTestModePopoverOpen}
                 aria-label={
                   testMode === 'normal'
                     ? t.mushafReader.testModeOpenAria
                     : t.mushafReader.testModeActiveAria
                 }
                 title={t.mushafReader.testModeTitle}
-                className={`lg-ctrl relative flex flex-1 h-10 items-center justify-center rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D6A4F] ${
+                className={`lg-ctrl relative flex flex-1 h-10 items-center justify-center rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5E33] ${
                   testMode !== 'normal' || isTestModePopoverOpen
                     ? isNightMode
                       ? 'lg-ctrl--active-olive-night'
@@ -4109,9 +4110,12 @@ export const LiquidGlassMushafReader: React.FC<
                 }`}
               >
                 {testMode === 'normal' ? (
-                  <Eye className="h-[18px] w-[18px]" />
+                  <Eye
+                    className="h-[18px] w-[18px]"
+                    strokeWidth={isTestModePopoverOpen ? 2.4 : 2}
+                  />
                 ) : (
-                  <EyeOff className="h-[18px] w-[18px]" />
+                  <EyeOff className="h-[18px] w-[18px]" strokeWidth={2.4} />
                 )}
                 {!canUseHideVerses && (
                   <Lock
@@ -4164,7 +4168,7 @@ export const LiquidGlassMushafReader: React.FC<
                   )}
               </button>
 
-              {/* 6. Search Ayah (Magnifying Glass) */}
+              {/* 6. Search Ayah (Cari Ayat — Crisp Maroon Active State) */}
               <button
                 type="button"
                 tabIndex={isChromeVisible ? 0 : -1}
@@ -4172,23 +4176,27 @@ export const LiquidGlassMushafReader: React.FC<
                   e.stopPropagation();
                   setIsPageJumpPopoverOpen(false);
                   setIsTestModePopoverOpen(false);
-                  setIsVerseSearchOpen(true);
+                  setIsVerseSearchOpen((prev) => !prev);
                 }}
                 aria-haspopup="dialog"
                 aria-expanded={isVerseSearchOpen}
+                aria-pressed={isVerseSearchOpen}
                 aria-label={t.mushafReader.searchAyahAria}
                 title={t.mushafReader.searchAyahTitle}
-                className={`lg-ctrl flex flex-1 h-10 items-center justify-center rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E6F2C] ${
+                className={`lg-ctrl flex flex-1 h-10 items-center justify-center rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A1D24] ${
                   isVerseSearchOpen
                     ? isNightMode
-                      ? 'lg-ctrl--active-gold-night'
+                      ? 'lg-ctrl--active-maroon-night'
                       : 'lg-ctrl--active-maroon-day'
                     : isNightMode
                       ? 'lg-ctrl--idle-night'
                       : 'lg-ctrl--idle-day'
                 }`}
               >
-                <Search className="h-[18px] w-[18px]" />
+                <Search
+                  className="h-[18px] w-[18px]"
+                  strokeWidth={isVerseSearchOpen ? 2.4 : 2}
+                />
               </button>
 
               {/* 7. Bookmark Current Page (Tandai Halaman Ini — Warm Gold Liquid Glass) */}

@@ -374,14 +374,14 @@ export const MushafVerseSearchModal: React.FC<MushafVerseSearchModalProps> = ({
       onPointerDown={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
-      className="fixed inset-0 z-[74] flex items-end sm:items-center justify-center bg-[#1A1215]/50 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-[48] flex items-end sm:items-center justify-center bg-transparent px-2.5 sm:px-4 pb-[calc(9.15rem+env(safe-area-inset-bottom,0px))] pt-[calc(3.75rem+env(safe-area-inset-top,0px))]"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`flex max-h-[85dvh] w-full sm:max-w-lg flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl border backdrop-blur-xl transition-colors ${
+        className={`flex max-h-[68dvh] w-full max-w-[520px] flex-col overflow-hidden rounded-2xl border transition-colors ${
           isNightMode
-            ? 'border-[#343944] bg-[#16181D]/98 text-[#F0ECE1] shadow-[0_-12px_40px_rgba(0,0,0,0.62)]'
-            : 'border-[#D8CBB8] bg-[#FAF6EB]/98 text-[#241C15] shadow-[0_-12px_40px_rgba(36,28,21,0.28)]'
+            ? 'border-[#343944] bg-[#16181D] text-[#F0ECE1] shadow-[0_-12px_40px_rgba(0,0,0,0.62)]'
+            : 'border-[#CDB89E] bg-[#FAF6EB] text-[#241C15] shadow-[0_-12px_36px_rgba(45,20,24,0.22),inset_0_1px_0_rgba(255,255,255,0.95)]'
         }`}
       >
         {/* Mobile grabber bar */}

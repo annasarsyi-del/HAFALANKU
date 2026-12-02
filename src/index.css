@@ -665,36 +665,20 @@
  * royal purple palette in soft translucent glass (Day & Night).
  * ============================================================================ */
 .lg-bar-day {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 252, 246, 0.78) 0%,
-    rgba(250, 244, 232, 0.68) 100%
-  );
-  -webkit-backdrop-filter: blur(18px) saturate(165%);
-  backdrop-filter: blur(18px) saturate(165%);
-  border-color: rgba(255, 255, 255, 0.84);
+  background: #FAF6EB;
+  border-color: #CDB89E;
   box-shadow:
-    inset 0 1.25px 1.5px rgba(255, 255, 255, 0.94),
-    inset 0 -1px 1px rgba(142, 111, 44, 0.12),
-    0 10px 30px rgba(74, 29, 36, 0.12),
-    0 1px 3px rgba(74, 29, 36, 0.06),
-    0 0 0 0.75px rgba(216, 203, 184, 0.55);
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 10px 28px rgba(74, 29, 36, 0.14),
+    0 1px 3px rgba(74, 29, 36, 0.08);
 }
 
 .lg-bar-night {
-  background: linear-gradient(
-    180deg,
-    rgba(30, 34, 43, 0.82) 0%,
-    rgba(21, 24, 31, 0.78) 100%
-  );
-  -webkit-backdrop-filter: blur(18px) saturate(165%);
-  backdrop-filter: blur(18px) saturate(165%);
-  border-color: rgba(255, 248, 232, 0.12);
+  background: #181B22;
+  border-color: rgba(255, 248, 232, 0.16);
   box-shadow:
-    inset 0 1px 1px rgba(255, 248, 232, 0.12),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.35),
-    0 12px 32px rgba(0, 0, 0, 0.52),
-    0 0 0 0.75px rgba(58, 64, 78, 0.72);
+    inset 0 1px 0 rgba(255, 248, 232, 0.1),
+    0 12px 32px rgba(0, 0, 0, 0.56);
 }
 
 /* Smoothly gliding iOS Liquid Glass indicator capsule (Bottom Nav & Spread Switcher) */
@@ -769,7 +753,7 @@
   );
 }
 
-/* Base Mushaf Liquid Glass Control Button */
+/* Base Mushaf Control Button (Crisp, non-blurring active/idle states) */
 .lg-ctrl {
   position: relative;
   overflow: hidden;
@@ -777,24 +761,21 @@
   border: 1px solid transparent;
   -webkit-tap-highlight-color: transparent;
   transition:
-    background 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    color 200ms ease,
-    transform 220ms cubic-bezier(0.22, 1.2, 0.36, 1),
-    backdrop-filter 220ms ease,
-    -webkit-backdrop-filter 220ms ease;
+    background 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 160ms ease,
+    transform 160ms cubic-bezier(0.22, 1.2, 0.36, 1);
 }
 
 .lg-ctrl::before {
   content: '';
   position: absolute;
-  inset: 1px 1px 48% 1px;
+  inset: 1px 1px 52% 1px;
   border-radius: inherit;
   pointer-events: none;
   z-index: 0;
   opacity: 0;
-  transition: opacity 220ms ease;
 }
 
 .lg-ctrl > * {
@@ -803,7 +784,9 @@
 }
 
 .lg-ctrl:active:not(:disabled) {
-  transform: scale(0.955);
+  transform: scale(0.96);
+  opacity: 1;
+  filter: none;
 }
 
 .lg-ctrl--idle-day {
@@ -813,20 +796,15 @@
 
 @media (hover: hover) {
   .lg-ctrl--idle-day:hover:not(:disabled) {
-    background: rgba(255, 253, 248, 0.62);
-    border-color: rgba(216, 203, 184, 0.65);
-    box-shadow:
-      inset 0 1px 1px rgba(255, 255, 255, 0.88),
-      0 3px 10px rgba(74, 29, 36, 0.07);
+    background: #F3ECE0;
+    border-color: #CDB89E;
+    box-shadow: 0 2px 6px rgba(74, 29, 36, 0.08);
   }
 }
 
 .lg-ctrl--idle-day:active:not(:disabled) {
-  background: rgba(246, 238, 224, 0.8);
-  border-color: rgba(180, 146, 86, 0.45);
-  box-shadow:
-    inset 0 1px 1.5px rgba(255, 255, 255, 0.92),
-    0 0 0 3px rgba(142, 111, 44, 0.14);
+  background: #EAE0D0;
+  border-color: #B89F7D;
 }
 
 .lg-ctrl--idle-night {
@@ -836,101 +814,50 @@
 
 @media (hover: hover) {
   .lg-ctrl--idle-night:hover:not(:disabled) {
-    background: rgba(255, 248, 232, 0.09);
-    border-color: rgba(255, 248, 232, 0.14);
-    box-shadow:
-      inset 0 1px 0.75px rgba(255, 248, 232, 0.12),
-      0 3px 10px rgba(0, 0, 0, 0.25);
+    background: rgba(255, 248, 232, 0.12);
+    border-color: rgba(255, 248, 232, 0.22);
   }
 }
 
 .lg-ctrl--idle-night:active:not(:disabled) {
-  background: rgba(255, 248, 232, 0.14);
-  border-color: rgba(212, 180, 117, 0.34);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 248, 232, 0.2),
-    0 0 0 3px rgba(212, 180, 117, 0.14);
+  background: rgba(255, 248, 232, 0.18);
+  border-color: rgba(212, 180, 117, 0.45);
 }
 
-/* Soft glass resting surface for pill buttons (Belum Hafal / Belum Lancar) */
+/* Soft resting surface for pill buttons (Belum Hafal / Belum Lancar) */
 .lg-ctrl--surface-day {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 254, 250, 0.74) 0%,
-    rgba(247, 240, 226, 0.58) 100%
-  );
-  -webkit-backdrop-filter: blur(10px) saturate(140%);
-  backdrop-filter: blur(10px) saturate(140%);
-  border-color: rgba(216, 203, 184, 0.75);
+  background: #FFFDF8;
+  border-color: #CDB89E;
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
     0 2px 6px rgba(74, 29, 36, 0.05);
-}
-
-.lg-ctrl--surface-day::before {
-  opacity: 0.7;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.6) 0%,
-    rgba(255, 255, 255, 0) 100%
-  );
 }
 
 @media (hover: hover) {
   .lg-ctrl--surface-day:hover:not(:disabled) {
-    background: linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.88) 0%,
-      rgba(250, 244, 232, 0.74) 100%
-    );
-    border-color: rgba(180, 146, 86, 0.55);
-    box-shadow:
-      inset 0 1.25px 1px rgba(255, 255, 255, 0.96),
-      0 4px 12px rgba(74, 29, 36, 0.09);
+    background: #FAF6EB;
+    border-color: #B59763;
   }
 }
 
 .lg-ctrl--surface-day:active:not(:disabled) {
-  box-shadow:
-    inset 0 1px 1.5px rgba(255, 255, 255, 0.92),
-    0 0 0 3px rgba(142, 111, 44, 0.16);
+  box-shadow: 0 0 0 2px rgba(142, 111, 44, 0.2);
 }
 
 .lg-ctrl--surface-night {
-  background: linear-gradient(
-    180deg,
-    rgba(42, 47, 58, 0.62) 0%,
-    rgba(31, 35, 44, 0.56) 100%
-  );
-  -webkit-backdrop-filter: blur(10px) saturate(140%);
-  backdrop-filter: blur(10px) saturate(140%);
-  border-color: rgba(255, 248, 232, 0.13);
-  box-shadow:
-    inset 0 1px 0.75px rgba(255, 248, 232, 0.12),
-    0 2px 8px rgba(0, 0, 0, 0.28);
-}
-
-.lg-ctrl--surface-night::before {
-  opacity: 0.5;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 248, 232, 0.14) 0%,
-    rgba(255, 248, 232, 0) 100%
-  );
+  background: #232732;
+  border-color: rgba(255, 248, 232, 0.16);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
 }
 
 @media (hover: hover) {
   .lg-ctrl--surface-night:hover:not(:disabled) {
-    background: linear-gradient(
-      180deg,
-      rgba(52, 58, 72, 0.72) 0%,
-      rgba(39, 44, 56, 0.66) 100%
-    );
-    border-color: rgba(212, 180, 117, 0.32);
+    background: #2C313F;
+    border-color: rgba(212, 180, 117, 0.36);
   }
 }
 
-/* Active Tinted iOS Liquid Glass Variants */
+/* Active Solid High-Contrast Variants (No blur, no translucent washout) */
 .lg-ctrl--active-maroon-day,
 .lg-ctrl--active-maroon-night,
 .lg-ctrl--active-gold-day,
@@ -939,8 +866,10 @@
 .lg-ctrl--active-olive-night,
 .lg-ctrl--active-purple-day,
 .lg-ctrl--active-purple-night {
-  -webkit-backdrop-filter: blur(12px) saturate(155%);
-  backdrop-filter: blur(12px) saturate(155%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  opacity: 1;
+  filter: none;
 }
 
 .lg-ctrl--active-maroon-day::before,
@@ -951,153 +880,64 @@
 .lg-ctrl--active-olive-night::before,
 .lg-ctrl--active-purple-day::before,
 .lg-ctrl--active-purple-night::before {
-  opacity: 1;
+  opacity: 0;
 }
 
-/* 1. Burgundy / Maroon Liquid Glass */
+/* 1. Burgundy / Maroon Active State (Cari Ayat, Audio, Normal) */
 .lg-ctrl--active-maroon-day {
-  background: linear-gradient(
-    155deg,
-    rgba(112, 34, 48, 0.76) 0%,
-    rgba(78, 24, 34, 0.83) 56%,
-    rgba(60, 17, 25, 0.87) 100%
-  );
-  border-color: rgba(255, 244, 228, 0.44);
+  background: #4A1D24;
+  border-color: #2D1015;
   color: #FAF6EB;
   box-shadow:
-    inset 0 1.25px 1px rgba(255, 248, 238, 0.48),
-    inset 1px 0 0.75px rgba(255, 244, 228, 0.2),
-    inset 0 -1px 1.5px rgba(28, 6, 10, 0.28),
-    0 5px 15px rgba(74, 29, 36, 0.24),
-    0 1px 2px rgba(74, 29, 36, 0.14);
-}
-
-.lg-ctrl--active-maroon-day::before {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 250, 242, 0.34) 0%,
-    rgba(255, 250, 242, 0.03) 100%
-  );
+    inset 0 1px 0 rgba(255, 248, 238, 0.28),
+    0 3px 10px rgba(74, 29, 36, 0.28);
 }
 
 .lg-ctrl--active-maroon-night {
-  background: linear-gradient(
-    155deg,
-    rgba(154, 54, 72, 0.56) 0%,
-    rgba(112, 34, 48, 0.64) 56%,
-    rgba(146, 112, 50, 0.38) 100%
-  );
-  border-color: rgba(245, 220, 168, 0.36);
+  background: #6B1D2B;
+  border-color: #E5C158;
   color: #FAF6EB;
   box-shadow:
-    inset 0 1.25px 1px rgba(255, 246, 226, 0.36),
-    inset 0 -1px 1.5px rgba(0, 0, 0, 0.32),
-    0 5px 16px rgba(0, 0, 0, 0.42),
-    0 0 12px rgba(176, 124, 62, 0.18);
+    inset 0 1px 0 rgba(255, 246, 226, 0.25),
+    0 3px 10px rgba(0, 0, 0, 0.45);
 }
 
-.lg-ctrl--active-maroon-night::before {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 248, 234, 0.24) 0%,
-    rgba(255, 248, 234, 0.02) 100%
-  );
-}
-
-/* 2. Warm Antique Gold Liquid Glass */
+/* 2. Warm Antique Gold Active State */
 .lg-ctrl--active-gold-day {
-  background: linear-gradient(
-    155deg,
-    rgba(178, 142, 70, 0.76) 0%,
-    rgba(150, 116, 52, 0.82) 56%,
-    rgba(128, 96, 38, 0.86) 100%
-  );
-  border-color: rgba(255, 250, 236, 0.52);
+  background: #8E6F2C;
+  border-color: #6B521E;
   color: #FAF6EB;
   box-shadow:
-    inset 0 1.25px 1px rgba(255, 252, 240, 0.54),
-    inset 1px 0 0.75px rgba(255, 248, 228, 0.22),
-    inset 0 -1px 1.5px rgba(72, 52, 16, 0.24),
-    0 5px 15px rgba(142, 111, 44, 0.25),
-    0 1px 2px rgba(74, 29, 36, 0.1);
-}
-
-.lg-ctrl--active-gold-day::before {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 252, 244, 0.36) 0%,
-    rgba(255, 252, 244, 0.03) 100%
-  );
+    inset 0 1px 0 rgba(255, 252, 240, 0.28),
+    0 3px 10px rgba(142, 111, 44, 0.28);
 }
 
 .lg-ctrl--active-gold-night {
-  background: linear-gradient(
-    155deg,
-    rgba(214, 180, 108, 0.32) 0%,
-    rgba(172, 136, 66, 0.38) 58%,
-    rgba(138, 104, 44, 0.42) 100%
-  );
-  border-color: rgba(245, 218, 146, 0.44);
-  color: #F8E39E;
+  background: #9A7832;
+  border-color: #F5DA92;
+  color: #FFFDF7;
   box-shadow:
-    inset 0 1.25px 1px rgba(255, 248, 224, 0.36),
-    inset 0 -1px 1.5px rgba(0, 0, 0, 0.28),
-    0 5px 16px rgba(0, 0, 0, 0.38),
-    0 0 14px rgba(212, 175, 55, 0.2);
+    inset 0 1px 0 rgba(255, 248, 224, 0.28),
+    0 3px 10px rgba(0, 0, 0, 0.42);
 }
 
-.lg-ctrl--active-gold-night::before {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 250, 232, 0.24) 0%,
-    rgba(255, 250, 232, 0.02) 100%
-  );
-}
-
-/* 3. Soft Olive / Sage Emerald Liquid Glass (Uji Hafalan / Eye) */
+/* 3. Olive / Sage Emerald Active State (Sembunyikan Ayat / Uji Hafalan) */
 .lg-ctrl--active-olive-day {
-  background: linear-gradient(
-    155deg,
-    rgba(58, 124, 92, 0.76) 0%,
-    rgba(44, 104, 76, 0.82) 56%,
-    rgba(34, 86, 62, 0.86) 100%
-  );
-  border-color: rgba(240, 252, 245, 0.46);
-  color: #FAF6EB;
+  background: #1E5E33;
+  border-color: #144323;
+  color: #FFFFFF;
   box-shadow:
-    inset 0 1.25px 1px rgba(244, 255, 248, 0.46),
-    inset 0 -1px 1.5px rgba(14, 44, 30, 0.24),
-    0 5px 15px rgba(45, 106, 79, 0.24);
-}
-
-.lg-ctrl--active-olive-day::before {
-  background: linear-gradient(
-    180deg,
-    rgba(244, 255, 248, 0.32) 0%,
-    rgba(244, 255, 248, 0.03) 100%
-  );
+    inset 0 1px 0 rgba(244, 255, 248, 0.28),
+    0 3px 10px rgba(30, 94, 51, 0.28);
 }
 
 .lg-ctrl--active-olive-night {
-  background: linear-gradient(
-    155deg,
-    rgba(64, 146, 110, 0.38) 0%,
-    rgba(45, 106, 79, 0.48) 100%
-  );
-  border-color: rgba(146, 224, 192, 0.4);
-  color: #DDF7EA;
+  background: #2D6A4F;
+  border-color: #7AD3B4;
+  color: #FFFFFF;
   box-shadow:
-    inset 0 1.25px 1px rgba(226, 255, 242, 0.32),
-    0 5px 16px rgba(0, 0, 0, 0.38),
-    0 0 14px rgba(72, 168, 124, 0.22);
-}
-
-.lg-ctrl--active-olive-night::before {
-  background: linear-gradient(
-    180deg,
-    rgba(226, 255, 242, 0.22) 0%,
-    rgba(226, 255, 242, 0.02) 100%
-  );
+    inset 0 1px 0 rgba(226, 255, 242, 0.25),
+    0 3px 10px rgba(0, 0, 0, 0.45);
 }
 
 /* 4. Royal Amethyst Purple Liquid Glass (Mutasyabihat) */

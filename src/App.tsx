@@ -204,38 +204,38 @@ export default function App() {
 
   useEffect(() => {
     const audio = tilawahAudioRef.current;
-    if (!audio || tilawahHandledRef.current) return;
+    if (!audio || !showSplash) return;
 
     let cleanedUp = false;
+    audio.muted = false;
+
     const removeUnlockListeners = () => {
       window.removeEventListener('pointerdown', handleFirstInteraction, true);
       window.removeEventListener('touchstart', handleFirstInteraction, true);
       window.removeEventListener('keydown', handleFirstInteraction, true);
     };
 
-    const handleFirstInteraction = (event: Event) => {
+    const handleFirstInteraction = () => {
       removeUnlockListeners();
-      if (cleanedUp || tilawahHandledRef.current) return;
+      if (cleanedUp) return;
       tilawahHandledRef.current = true;
-      if (
-        event.target instanceof Element &&
-        (tilawahButtonRef.current?.contains(event.target) ||
-          event.target.closest('[data-no-splash-dismiss="true"]'))
-      ) {
-        return;
+      if (audio.paused) {
+        if (audio.ended) audio.currentTime = 0;
+        void audio.play().catch(() => {
+          // Ignore if playback is still disallowed
+        });
       }
-      audio.currentTime = 0;
-      void audio.play().catch(() => {
-        // Ignore if playback is still disallowed
-      });
     };
 
     const tryAutoplay = async () => {
       try {
-        await audio.play();
+        if (audio.paused) {
+          if (audio.ended) audio.currentTime = 0;
+          await audio.play();
+        }
         tilawahHandledRef.current = true;
       } catch {
-        if (!cleanedUp && !tilawahHandledRef.current) {
+        if (!cleanedUp) {
           window.addEventListener('pointerdown', handleFirstInteraction, {
             capture: true,
             passive: true,
@@ -257,7 +257,7 @@ export default function App() {
       cleanedUp = true;
       removeUnlockListeners();
     };
-  }, []);
+  }, [showSplash, splashVisitKey]);
 
   useEffect(() => {
     const handleVisibilityChange = () => {
@@ -1040,11 +1040,12 @@ export default function App() {
                       <p className="text-sm sm:text-base text-[#2D1A1F] leading-relaxed font-medium">
                         {t.splash.ayahTranslation}
                       </p>
-                      <p className="text-xs font-semibold text-[#4A0E17]">
+                      <p className="text-xs font-semibold text-[#2D6A4F]">
                         {t.splash.surahRef}
                       </p>
                     </div>
 
+                    {/* Tombol Putar/Jeda Tilawah & Pemilih Bahasa di dalam kartu ayat */}
                     <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
                       <button
                         ref={tilawahButtonRef}
@@ -1054,7 +1055,7 @@ export default function App() {
                           e.stopPropagation();
                           handleToggleTilawah();
                         }}
-                        className="btn-liquid-glass inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2 text-xs font-semibold text-[#4A0E17] cursor-pointer"
+                        className="btn-liquid-glass inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full px-5 py-2 text-xs font-semibold text-[#4A0E17] cursor-pointer"
                       >
                         {isTilawahPlaying ? (
                           <Pause className="h-4 w-4 text-[#4A0E17]" />
@@ -1068,35 +1069,16 @@ export default function App() {
                         </span>
                       </button>
 
-                      <button
-                        type="button"
-                        data-no-splash-dismiss="true"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          tilawahHandledRef.current = true;
-                          tilawahAudioRef.current?.pause();
-                          setPromoAutoDownload(false);
-                          setShowPromoVideoModal(true);
-                        }}
-                        className="btn-liquid-glass inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2 text-xs font-semibold text-[#4A0E17] cursor-pointer"
-                      >
-                        <Film className="h-4 w-4 text-[#8C6D33] shrink-0" />
-                        <span>{promoSplashLabel}</span>
-                      </button>
+                      <LanguageSelector
+                        variant="compact"
+                        className="[&>div]:h-[42px]"
+                      />
                     </div>
                   </div>
 
                   {/* Kartu Doa Pembuat Aplikasi */}
                   <div className="mb-5 rounded-xl bg-[#FAF6EE]/80 p-4 border border-[#CDB89E]/50 text-xs sm:text-sm text-[#2D1A1F] leading-relaxed italic font-medium shadow-sm">
                     {t.splash.duaQuote}
-                  </div>
-
-                  {/* Pemilih Bahasa terpusat simetris */}
-                  <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
-                    <LanguageSelector
-                      variant="compact"
-                      className="[&>div]:h-[44px]"
-                    />
                   </div>
                 </div>
 
