@@ -1628,13 +1628,12 @@
  * Phone Portrait 1-Page Upright Mushaf Paper (Exact 2:3 Portrait Aspect Ratio)
  * ============================================================================ */
 .mushaf-phone-portrait-viewport {
-  container-type: size;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
   height: 100%;
-  padding: 8px 8px;
+  padding: 0;
   box-sizing: border-box;
   overflow: hidden;
 }
@@ -1643,21 +1642,15 @@
   position: relative;
   margin-inline: auto;
   aspect-ratio: 2 / 3;
-  width: min(100cqw, calc(100cqh * 2 / 3));
-  height: min(100cqh, calc(100cqw * 3 / 2));
-  max-width: 100%;
+  width: 100%;
+  height: 100%;
+  max-width: calc(100vh * 2 / 3);
   max-height: 100%;
-  border-radius: 10px;
+  border-radius: 0;
   overflow: hidden;
   background-color: #FAF6EB;
-  border: 1px solid #D8CBB8;
-  box-shadow:
-    2px 0 0 -1px #FAF6EB,
-    3px 0 0 -1px #D8CBB8,
-    5px 0 0 -2px #EFE7D6,
-    6px 0 0 -2px #D0C0A8,
-    0 12px 28px rgba(36, 28, 21, 0.11),
-    0 3px 8px rgba(36, 28, 21, 0.06);
+  border: none;
+  box-shadow: none;
 }
 
 .mushaf-phone-portrait-book::after {
@@ -1665,13 +1658,13 @@
   position: absolute;
   inset-block: 0;
   right: 0;
-  width: 18px;
+  width: 12px;
   pointer-events: none;
   z-index: 6;
   background: linear-gradient(
     to left,
-    rgba(45, 28, 16, 0.09) 0%,
-    rgba(45, 28, 16, 0.03) 42%,
+    rgba(45, 28, 16, 0.06) 0%,
+    rgba(45, 28, 16, 0.01) 40%,
     rgba(45, 28, 16, 0) 100%
   );
 }
@@ -1680,13 +1673,12 @@
  * Tablet / iPad & Vertical Wide Viewport 1-Page Upright Mushaf (Exact 2:3 Ratio)
  * ============================================================================ */
 .mushaf-tablet-portrait-viewport {
-  container-type: size;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
   height: 100%;
-  padding: clamp(12px, 2dvh, 24px) clamp(16px, 3.5vw, 44px);
+  padding: 2px;
   box-sizing: border-box;
   overflow: hidden;
 }
@@ -1695,21 +1687,15 @@
   position: relative;
   margin-inline: auto;
   aspect-ratio: 2 / 3;
-  width: min(100cqw, calc(100cqh * 2 / 3));
-  height: min(100cqh, calc(100cqw * 3 / 2));
-  max-width: 100%;
+  width: 100%;
+  height: 100%;
+  max-width: calc(100vh * 2 / 3);
   max-height: 100%;
-  border-radius: 14px;
+  border-radius: 8px;
   overflow: hidden;
   background-color: #FAF6EB;
   border: 1px solid #D8CBB8;
-  box-shadow:
-    3px 0 0 -1px #FAF6EB,
-    4px 0 0 -1px #D8CBB8,
-    7px 0 0 -2px #EFE7D6,
-    8px 0 0 -2px #D0C0A8,
-    0 18px 42px rgba(36, 28, 21, 0.13),
-    0 4px 12px rgba(36, 28, 21, 0.07);
+  box-shadow: 0 4px 16px rgba(36, 28, 21, 0.08);
 }
 
 /* Subtle right-edge RTL spine shading on the single framed page */
