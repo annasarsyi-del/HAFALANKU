@@ -374,7 +374,7 @@ export const FullScreenOnboardingPage: React.FC<
       num: '02',
       title: t.showcase.card2Title,
       desc: t.showcase.card2Desc,
-      gifSrc: '/assets/showcase/uji-hafalan.gif',
+      gifSrc: '/assets/showcase/uji-hafalan.gif?v=2',
       icon: EyeOff,
     },
     {
@@ -407,7 +407,7 @@ export const FullScreenOnboardingPage: React.FC<
       num: '06',
       title: t.showcase.card3Title,
       desc: t.showcase.card3Desc,
-      gifSrc: '/assets/showcase/audio-tilawah.gif',
+      gifSrc: '/assets/showcase/audio-tilawah.gif?v=2',
       icon: Headphones,
     },
     {
@@ -415,7 +415,7 @@ export const FullScreenOnboardingPage: React.FC<
       num: '07',
       title: t.showcase.card5Title,
       desc: t.showcase.card5Desc,
-      gifSrc: '/assets/showcase/tikrar-mandiri.gif',
+      gifSrc: '/assets/showcase/tikrar-mandiri.gif?v=2',
       icon: Repeat,
     },
     {
@@ -423,7 +423,7 @@ export const FullScreenOnboardingPage: React.FC<
       num: '08',
       title: t.showcase.card6Title,
       desc: t.showcase.card6Desc,
-      gifSrc: '/assets/showcase/ceklist-status.gif',
+      gifSrc: '/assets/showcase/ceklist-status.gif?v=2',
       icon: ListChecks,
     },
     {
@@ -431,7 +431,7 @@ export const FullScreenOnboardingPage: React.FC<
       num: '09',
       title: t.showcase.card7Title,
       desc: t.showcase.card7Desc,
-      gifSrc: '/assets/showcase/progress-dashboard.gif',
+      gifSrc: '/assets/showcase/progress-dashboard.gif?v=2',
       icon: BarChart3,
     },
     {
@@ -439,7 +439,7 @@ export const FullScreenOnboardingPage: React.FC<
       num: '10',
       title: t.showcase.card8Title,
       desc: t.showcase.card8Desc,
-      gifSrc: '/assets/showcase/offline-doa-bahasa.gif',
+      gifSrc: '/assets/showcase/offline-doa-bahasa.gif?v=2',
       icon: Globe,
     },
   ];

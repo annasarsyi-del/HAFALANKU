@@ -32,12 +32,12 @@ const FEATURE_MEDIA: Array<{
   orientation: 'landscape' | 'portrait';
 }> = [
   { start: 3.8, end: 7.4, gifSrc: '/assets/showcase/mushaf-flip.gif', orientation: 'landscape' },
-  { start: 7.4, end: 10.6, gifSrc: '/assets/showcase/uji-hafalan.gif', orientation: 'portrait' },
+  { start: 7.4, end: 10.6, gifSrc: '/assets/showcase/uji-hafalan.gif?v=2', orientation: 'portrait' },
   { start: 10.6, end: 13.8, gifSrc: '/assets/showcase/mutasyabihat.gif', orientation: 'portrait' },
   { start: 13.8, end: 17.2, gifSrc: '/assets/showcase/tafsir-kitab.gif', orientation: 'portrait' },
   { start: 17.2, end: 20.4, gifSrc: '/assets/showcase/cari-ayat.gif', orientation: 'portrait' },
-  { start: 20.4, end: 23.4, gifSrc: '/assets/showcase/audio-tilawah.gif', orientation: 'portrait' },
-  { start: 23.4, end: 26.0, gifSrc: '/assets/showcase/progress-dashboard.gif', orientation: 'portrait' },
+  { start: 20.4, end: 23.4, gifSrc: '/assets/showcase/audio-tilawah.gif?v=2', orientation: 'portrait' },
+  { start: 23.4, end: 26.0, gifSrc: '/assets/showcase/progress-dashboard.gif?v=2', orientation: 'portrait' },
 ];
 
 function formatTime(sec: number): string {
