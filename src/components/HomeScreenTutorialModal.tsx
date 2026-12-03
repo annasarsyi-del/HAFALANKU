@@ -214,7 +214,7 @@ export const HomeScreenTutorialModal: React.FC<HomeScreenTutorialModalProps> = (
               type="button"
               onClick={handleDismiss}
               aria-label={content.closeAria}
-              className="flex h-10 w-10 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-[#D8CBB8] bg-[#F3ECE0] text-[#4A0E17] transition-colors hover:bg-[#EAE0D0] cursor-pointer"
+              className="btn-liquid-motion flex h-10 w-10 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-[#D8CBB8] bg-[#F3ECE0] text-[#4A0E17] hover:bg-[#EAE0D0] cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>
@@ -237,7 +237,7 @@ export const HomeScreenTutorialModal: React.FC<HomeScreenTutorialModalProps> = (
               <button
                 type="button"
                 onClick={() => void install()}
-                className="flex w-full min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#2D6A4F] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] shadow-sm transition-all hover:bg-[#235740] active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                className="btn-liquid-motion flex w-full min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#2D6A4F] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] shadow-sm hover:bg-[#235740] cursor-pointer whitespace-nowrap"
               >
                 <Download className="h-4 w-4 shrink-0" />
                 <span>{content.autoInstallBtn}</span>
@@ -261,7 +261,7 @@ export const HomeScreenTutorialModal: React.FC<HomeScreenTutorialModalProps> = (
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActiveBrowser(id)}
-                className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                className={`btn-liquid-motion flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-bold whitespace-nowrap cursor-pointer ${
                   isActive
                     ? 'bg-[#4A0E17] text-[#FAF6EB] shadow-sm'
                     : 'text-[#4A0E17]/80 hover:bg-[#FAF6EB]/60 hover:text-[#4A0E17]'
@@ -335,7 +335,7 @@ export const HomeScreenTutorialModal: React.FC<HomeScreenTutorialModalProps> = (
           <button
             type="button"
             onClick={() => void handleCopyLink()}
-            className="flex w-full min-h-[42px] items-center justify-center gap-2 rounded-full border border-[#D8CBB8] bg-white/80 px-4 py-2 text-xs font-semibold text-[#4A0E17] transition-colors hover:bg-[#EFE7D8] active:scale-[0.99] cursor-pointer whitespace-nowrap"
+            className="btn-liquid-motion flex w-full min-h-[42px] items-center justify-center gap-2 rounded-full border border-[#D8CBB8] bg-white/80 px-4 py-2 text-xs font-semibold text-[#4A0E17] hover:bg-[#EFE7D8] cursor-pointer whitespace-nowrap"
           >
             {copied ? (
               <>
@@ -358,7 +358,7 @@ export const HomeScreenTutorialModal: React.FC<HomeScreenTutorialModalProps> = (
               <button
                 type="button"
                 onClick={onOnboardingBack}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[#D8CBB8] bg-[#F3ECE0] px-4 py-2.5 text-xs font-semibold text-[#4A0E17] transition-colors hover:bg-[#EAE0D0] cursor-pointer whitespace-nowrap shrink-0"
+                className="btn-liquid-motion inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[#D8CBB8] bg-[#F3ECE0] px-4 py-2.5 text-xs font-semibold text-[#4A0E17] hover:bg-[#EAE0D0] cursor-pointer whitespace-nowrap shrink-0"
               >
                 <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
                 <span>{t.onboarding.backBtn}</span>
@@ -376,7 +376,7 @@ export const HomeScreenTutorialModal: React.FC<HomeScreenTutorialModalProps> = (
                   onClose();
                 }
               }}
-              className="flex-1 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#4A0E17] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] shadow-sm transition-all hover:bg-[#3A161C] active:scale-[0.98] cursor-pointer whitespace-nowrap"
+              className="btn-liquid-motion flex-1 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#4A0E17] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] shadow-sm hover:bg-[#3A161C] cursor-pointer whitespace-nowrap"
             >
               <span>{t.onboarding.nextBtn}</span>
               <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" />
@@ -389,7 +389,7 @@ export const HomeScreenTutorialModal: React.FC<HomeScreenTutorialModalProps> = (
                   onOnboardingExitReplay();
                   onClose();
                 }}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#D8CBB8] bg-[#F3ECE0] px-3.5 py-2.5 text-xs font-semibold text-[#5A4A4F] transition-colors hover:bg-[#EAE0D0] cursor-pointer whitespace-nowrap shrink-0"
+                className="btn-liquid-motion inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#D8CBB8] bg-[#F3ECE0] px-3.5 py-2.5 text-xs font-semibold text-[#5A4A4F] hover:bg-[#EAE0D0] cursor-pointer whitespace-nowrap shrink-0"
               >
                 {t.onboarding.exitReplayBtn}
               </button>
@@ -400,7 +400,7 @@ export const HomeScreenTutorialModal: React.FC<HomeScreenTutorialModalProps> = (
             <button
               type="button"
               onClick={onClose}
-              className="flex w-full min-h-[44px] items-center justify-center rounded-full bg-[#4A0E17] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] shadow-sm transition-all hover:bg-[#3A161C] active:scale-[0.98] cursor-pointer whitespace-nowrap"
+              className="btn-liquid-motion flex w-full min-h-[44px] items-center justify-center rounded-full bg-[#4A0E17] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] shadow-sm hover:bg-[#3A161C] cursor-pointer whitespace-nowrap"
             >
               {content.understoodBtn}
             </button>

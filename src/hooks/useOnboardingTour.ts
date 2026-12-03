@@ -12,7 +12,7 @@ import {
   type TafsirOfflineSnapshot,
 } from '../lib/offlineMediaDb';
 
-export type OnboardingStep = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export type OnboardingStep = 1 | 2 | 3 | 4 | 5 | 6;
 
 const ONBOARDING_COMPLETED_KEY = 'hafalanku_onboarding_7steps_v1';
 const STEP1_CONFIRMED_KEY = 'hafalanku_onboarding_step1_confirmed_v1';
@@ -44,7 +44,7 @@ export interface OnboardingStepStatus {
   step1Done: boolean;
   step2Done: boolean;
   step3Done: boolean;
-  /** 7-Step explicit readiness fields */
+  /** 6-Step explicit readiness fields */
   homeScreenConfirmed: boolean;
   gmailSignedIn: boolean;
   mushafComplete: boolean;
@@ -148,13 +148,11 @@ export function useOnboardingTour(user: User | null) {
         case 2:
           return gmailSignedIn;
         case 3:
-          return true;
-        case 4:
           return mushafComplete;
-        case 5:
+        case 4:
           return fullTafsirComplete;
+        case 5:
         case 6:
-        case 7:
           return true;
       }
     },
@@ -181,7 +179,7 @@ export function useOnboardingTour(user: User | null) {
   }, [hasCompleted]);
 
   /**
-   * Lets returning users replay the full-screen 7-step guide from inside the Edge Menu.
+   * Lets returning users replay the full-screen 6-step guide from inside the Edge Menu.
    */
   const startReplay = useCallback(() => {
     setIsReplayMode(true);

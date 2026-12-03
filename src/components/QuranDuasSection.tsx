@@ -6,6 +6,11 @@ import {
   type DuaCategoryId,
   type QuranDuaItem,
 } from '../data/quranDuas';
+import {
+  getLocalizedDuaReference,
+  getLocalizedDuaTitle,
+  getLocalizedDuaTranslation,
+} from '../data/quranDuasI18n';
 import { cleanUthmanicText } from '../utils/cleanUthmanicText';
 import { useLanguage } from '../i18n/LanguageContext';
 import { QcfAyahText } from './QcfAyahText';
@@ -101,7 +106,7 @@ async function fetchSingleUthmaniAyah(key: string): Promise<string> {
 }
 
 export const QuranDuasSection: React.FC = () => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [selectedCategory, setSelectedCategory] =
     useState<DuaCategoryId>('all');
   const [ayahTexts, setAyahTexts] = useState<Record<string, string>>(() => {
@@ -229,7 +234,7 @@ export const QuranDuasSection: React.FC = () => {
               type="button"
               onClick={() => setSelectedCategory(cat.id)}
               aria-pressed={isActive}
-              className={`inline-flex min-h-[38px] shrink-0 items-center rounded-full border px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all cursor-pointer active:scale-95 ${
+              className={`btn-liquid-motion inline-flex min-h-[38px] shrink-0 items-center rounded-full border px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer ${
                 isActive
                   ? 'bg-[#4A1D24] border-[#4A1D24] text-white shadow-[0_4px_12px_rgba(74,29,36,0.22)]'
                   : 'bg-[#F5EFE2] border-[#D8C4A9]/70 text-[#4A1D24] hover:bg-white/90'
@@ -250,6 +255,9 @@ export const QuranDuasSection: React.FC = () => {
           const keys = getAyahKeysForDua(dua);
           const allLoaded = keys.every((k) => Boolean(ayahTexts[k]));
           const hasFailed = keys.some((k) => failedKeys.has(k));
+          const localizedTitle = getLocalizedDuaTitle(dua, language);
+          const localizedRef = getLocalizedDuaReference(dua, language);
+          const localizedTranslation = getLocalizedDuaTranslation(dua, language);
 
           return (
             <article
@@ -259,10 +267,10 @@ export const QuranDuasSection: React.FC = () => {
               {/* Title + Clean Unboxed Reference Metadata */}
               <div className="flex items-start justify-between gap-2.5">
                 <h2 className="text-sm font-bold leading-snug text-[#4A1D24]">
-                  {dua.title}
+                  {localizedTitle}
                 </h2>
                 <span className="shrink-0 text-[11px] font-semibold text-[#8E6F2C] whitespace-nowrap">
-                  {dua.referenceLabel}
+                  {localizedRef}
                 </span>
               </div>
 
@@ -299,7 +307,7 @@ export const QuranDuasSection: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleRetryAyahs(keys)}
-                    className="inline-flex items-center gap-1 rounded-full bg-[#4A1D24] px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer"
+                    className="btn-liquid-motion inline-flex items-center gap-1 rounded-full bg-[#4A1D24] px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer"
                   >
                     <RefreshCw className="h-3 w-3" />
                     <span>{t.duas.retryBtn}</span>
@@ -316,9 +324,16 @@ export const QuranDuasSection: React.FC = () => {
                 </div>
               )}
 
-              {/* Indonesian Translation */}
-              <p className="text-xs leading-relaxed text-[#5C4938]">
-                &ldquo;{dua.translation}&rdquo;
+              {/* Localized Meaning / Translation */}
+              <p
+                dir={language === 'ar' ? 'rtl' : 'ltr'}
+                className="text-xs leading-relaxed text-[#5C4938]"
+              >
+                {language === 'ar' ? (
+                  <>«{localizedTranslation}»</>
+                ) : (
+                  <>&ldquo;{localizedTranslation}&rdquo;</>
+                )}
               </p>
             </article>
           );

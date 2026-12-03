@@ -158,7 +158,7 @@ export const HOME_SCREEN_TUTORIAL_CONTENT: Record<
     step6NextToStep7Btn: 'التالي: الإضافة إلى الشاشة الرئيسية',
     step7Title: 'الخطوة ١: إضافة التطبيق إلى الشاشة الرئيسية',
     step7Desc:
-      'أضف تطبيق حفظي (HAFALANKU) إلى الشاشة الرئيسية لجهازك عبر Safari أو Google Chrome أو Mozilla Firefox للوصول السريع بملء الشاشة والعمل دون إنترنت.',
+      'أضف تطبيق HAFALANKU إلى الشاشة الرئيسية لجهازك عبر Safari أو Google Chrome أو Mozilla Firefox للوصول السريع بملء الشاشة والعمل دون إنترنت.',
     step7FinishBtn: 'إنهاء والبدء باستخدام التطبيق',
     modalTitle: 'طريقة الإضافة إلى الشاشة الرئيسية',
     modalSubtitle: 'اختر المتصفح الذي تستخدمه: Safari · Chrome · Mozilla Firefox',
@@ -173,7 +173,7 @@ export const HOME_SCREEN_TUTORIAL_CONTENT: Record<
         tabLabel: 'Safari',
         platformBadge: 'آيفون · آيباد · ماك (Safari)',
         subtitle:
-          'استخدم متصفح Safari لإضافة أيقونة تطبيق حفظي إلى الشاشة الرئيسية في آيفون أو آيباد:',
+          'استخدم متصفح Safari لإضافة أيقونة تطبيق HAFALANKU إلى الشاشة الرئيسية في آيفون أو آيباد:',
         step1:
           'افتح هذه الصفحة في متصفح Safari، ثم اضغط على أيقونة المشاركة (Share — المربع الذي يخرج منه سهم للأعلى).',
         step2:
@@ -186,7 +186,7 @@ export const HOME_SCREEN_TUTORIAL_CONTENT: Record<
         tabLabel: 'Google Chrome',
         platformBadge: 'أندرويد · الكمبيوتر (Chrome)',
         subtitle:
-          'استخدم متصفح Google Chrome لتثبيت تطبيق حفظي على الشاشة الرئيسية:',
+          'استخدم متصفح Google Chrome لتثبيت تطبيق HAFALANKU على الشاشة الرئيسية:',
         step1:
           'افتح التطبيق في Google Chrome، ثم اضغط على قائمة النقاط الثلاث (⋮) في أعلى الزاوية.',
         step2:
@@ -199,13 +199,13 @@ export const HOME_SCREEN_TUTORIAL_CONTENT: Record<
         tabLabel: 'Mozilla Firefox',
         platformBadge: 'أندرويد · الكمبيوتر (Mozilla)',
         subtitle:
-          'استخدم متصفح Mozilla Firefox لإضافة تطبيق حفظي إلى الشاشة الرئيسية:',
+          'استخدم متصفح Mozilla Firefox لإضافة تطبيق HAFALANKU إلى الشاشة الرئيسية:',
         step1:
           'افتح التطبيق في Mozilla Firefox، ثم اضغط على قائمة النقاط الثلاث (⋮) بجانب شريط العنوان.',
         step2:
           'اختر «تثبيت» (Install) أو «إضافة إلى الشاشة الرئيسية» (Add to Home screen).',
         step3:
-          'اضغط على «إضافة» لتأكيد وضع أيقونة حفظي على الشاشة الرئيسية لجهازك.',
+          'اضغط على «إضافة» لتأكيد وضع أيقونة HAFALANKU على الشاشة الرئيسية لجهازك.',
         tip: 'نصيحة: يمكنك نسخ رابط التطبيق أدناه للصقه وفتحه في المتصفح المفضل لديك.',
       },
     },

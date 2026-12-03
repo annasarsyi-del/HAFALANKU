@@ -423,7 +423,7 @@ export const MushafVerseSearchModal: React.FC<MushafVerseSearchModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label={ui.closeAria}
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors cursor-pointer active:scale-95 ${
+            className={`btn-liquid-motion flex h-9 w-9 shrink-0 items-center justify-center rounded-full border cursor-pointer ${
               isNightMode
                 ? 'border-[#3C414E] bg-[#252932] text-[#F0ECE1] hover:bg-[#313643]'
                 : 'border-[#D8CBB8] bg-white/85 text-[#4A1D24] hover:bg-[#EFE7D6]'
@@ -463,7 +463,7 @@ export const MushafVerseSearchModal: React.FC<MushafVerseSearchModalProps> = ({
                   inputRef.current?.focus();
                 }}
                 aria-label={ui.clearAria}
-                className={`absolute end-2 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full cursor-pointer ${
+                className={`btn-liquid-motion absolute end-2 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full cursor-pointer ${
                   isNightMode
                     ? 'text-[#C8C0B0] hover:bg-white/10'
                     : 'text-[#6B5A4D] hover:bg-black/5'

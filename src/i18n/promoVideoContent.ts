@@ -134,21 +134,21 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
         kicker: '07 · Progres 30 Juz, Ceklist & 10 Bahasa',
         title: 'Pantau Capaian, Kelancaran & Doa Hafalan',
         subtitle:
-          'Ceklist per halaman & ayat (Juz 30 gratis + coba Pro 30 hari), Doa & pengingat harian.',
-        footer: '30 Juz Terpantau · 10 Bahasa · Cloud Sync',
+          'Ceklist halaman & ayat lengkap 30 Juz, Doa penghafal & pengingat harian — 100% gratis selamanya.',
+        footer: '30 Juz Gratis Penuh · 10 Bahasa · Cloud Sync',
       },
     ],
     closingPointsLine1: 'Mushaf QCF V2 · Slide Bar 1–604 · Mutasyabihat · Uji Hafalan',
     closingPointsLine2: 'Makna Per Kata · Tafsir 4 Kitab · Cari Ayat · 10 Bahasa Offline',
     closingCta: 'Mulai Hafalanmu Hari Ini',
-    closingBadge: 'Buka di Browser & Pasang sebagai Aplikasi (PWA)',
+    closingBadge: '100% Gratis Selamanya · Pasang sebagai Aplikasi (PWA)',
     ui: {
       splashBtn: 'Video Fitur Aplikasi',
       sectionKicker: 'Video Fitur Aplikasi',
       metaLine: '9:16 Vertikal · 28 Detik · 7 Cuplikan Fitur',
       sectionTitle: 'Tonton & Bagikan Video Fitur HAFALANKU',
       sectionDesc:
-        'Cuplikan interaktif terbaru: Mushaf Madinah QCF V2, Slide Bar 1–604 real-time, Mode Malam, Uji Hafalan, Sorotan Mutasyabihat, Tekan Lama Kata & Tafsir 4 Kitab, Cari Ayat, Murottal Rentang, dan Progres 30 Juz—diiringi QS. Al-Hijr: 9 oleh Syekh Al-Husari.',
+        'Cuplikan interaktif terbaru: Mushaf Madinah QCF V2, Slide Bar 1–604 real-time, Mode Malam, Uji Hafalan, Sorotan Mutasyabihat, Tekan Lama Kata & Tafsir 4 Kitab, Cari Ayat, Murottal Rentang, dan Progres 30 Juz—semua gratis penuh, diiringi QS. Al-Hijr: 9 oleh Syekh Al-Husari.',
       socialPlatformsLine:
         'Siap dibagikan ke Instagram Reels · TikTok · YouTube Shorts · Status WhatsApp',
       modalTitle: 'Video Fitur Aplikasi',
@@ -180,13 +180,13 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
     },
     caption: {
       intro:
-        'Menghafal Al-Qur’an kini lebih tenang, terukur, dan bisa digunakan offline bersama HAFALANKU.',
+        'Menghafal Al-Qur’an kini lebih tenang, terukur, dan bisa digunakan 100% gratis serta offline bersama HAFALANKU.',
       bullets: [
         '• Mushaf Madinah 15 Baris (QCF V2, 604 hal.), 1/2 halaman, Slide Bar 1–604 real-time & Mode Malam',
         '• Mode Uji Hafalan (Awal Ayat & Sembunyikan Penuh) + Sorotan Ayat Mutasyabihat (Al-Jadwal Adz-Dzahabi)',
         '• Tekan Lama Kata: Ayat Utuh font Madinah, Makna Per Kata 10 Bahasa & Tafsir 4 Kitab Klasik',
         '• Cari Ayat & Kata Kilat, Lompat Cepat Surat/Juz, Info Surat, Murottal Rentang & Penghitung Tikrar',
-        '• Ceklist 30 Juz (Hafal & Lancar), Dashboard Capaian, Doa Penghafal, 10 Bahasa & Offline Penuh',
+        '• Ceklist 30 Juz (Hafal & Lancar), Dashboard Capaian, Doa Penghafal, 10 Bahasa — Semua Gratis & Offline',
       ],
       ctaWithUrl: (url) => `Mulai hafalanmu hari ini: ${url}`,
       ctaNoUrl: 'Mulai hafalanmu hari ini di HAFALANKU!',
@@ -250,21 +250,21 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
         kicker: '07 · 30-Juz Progress, Checklist & 10 Languages',
         title: 'Track Memorization, Fluency & Duas',
         subtitle:
-          'Page & verse checklists (Juz 30 free + 30-day Pro trial), Quranic duas & daily reminders.',
-        footer: 'All 30 Juz Tracked · 10 Languages · Cloud Sync',
+          'Full 30-Juz page & verse checklists, Quranic duas & daily reminders — 100% free forever.',
+        footer: 'All 30 Juz Free · 10 Languages · Cloud Sync',
       },
     ],
     closingPointsLine1: 'QCF V2 Mushaf · 1–604 Slider · Mutashabihat · Memory Test',
     closingPointsLine2: 'Word Meaning · 4 Tafsirs · Verse Search · 10 Languages Offline',
     closingCta: 'Start Your Hifz Today',
-    closingBadge: 'Open in Browser & Install as an App (PWA)',
+    closingBadge: '100% Free Forever · Install as an App (PWA)',
     ui: {
       splashBtn: 'App Features Video',
       sectionKicker: 'App Features Video',
       metaLine: '9:16 Vertical · 28 Seconds · 7 Feature Previews',
       sectionTitle: 'Watch & Share the HAFALANKU Features Video',
       sectionDesc:
-        'An updated vertical showcase featuring live previews of the Madinah QCF V2 Mushaf, 1–604 slider with live Surah badge, Night Mode, Memory Test, Mutashabihat highlights, Long-Press Word Meaning & 4 Tafsirs, Verse Search, Range Murottal, and 30-Juz tracking—accompanied by Surah Al-Hijr: 9 by Shaykh Al-Husary.',
+        'An updated vertical showcase featuring live previews of the Madinah QCF V2 Mushaf, 1–604 slider with live Surah badge, Night Mode, Memory Test, Mutashabihat highlights, Long-Press Word Meaning & 4 Tafsirs, Verse Search, Range Murottal, and 30-Juz tracking—all 100% free, accompanied by Surah Al-Hijr: 9 by Shaykh Al-Husary.',
       socialPlatformsLine:
         'Ready for Instagram Reels · TikTok · YouTube Shorts · WhatsApp Status',
       modalTitle: 'App Features Video',
@@ -296,13 +296,13 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
     },
     caption: {
       intro:
-        'Memorize the Qur’an calmly, systematically, and offline with HAFALANKU.',
+        'Memorize the Qur’an calmly, systematically, 100% free, and offline with HAFALANKU.',
       bullets: [
         '• Authentic 15-Line Madinah Mushaf (QCF V2, 604 pages), 1/2-page spread, 1–604 live Surah slider & Night Mode',
         '• Memory Test Mode (Opening Words & Full Hide) + Mutashabihat purple highlights (Al-Jadwal Adh-Dhahabi)',
         '• Long-Press Any Word: Exact Madinah Complete Verse, Word Meaning in 10 Languages & 4 Classical Tafsirs',
         '• Instant Verse & Word Search, Quick Jump, Surah Info, Range Murottal Audio & Floating Tikrar Counter',
-        '• 30-Juz Memorized/Fluent Checklist, Progress Dashboard, Quranic Duas, 10 Languages & Full Offline Mode',
+        '• 30-Juz Memorized/Fluent Checklist, Progress Dashboard, Quranic Duas, 10 Languages — 100% Free & Offline',
       ],
       ctaWithUrl: (url) => `Start your memorization today: ${url}`,
       ctaNoUrl: 'Start your memorization today with HAFALANKU!',
@@ -313,7 +313,7 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
   ar: {
     dir: 'rtl',
     scriptFamily: 'arabic',
-    brandTitle: 'حفظي HAFALANKU',
+    brandTitle: 'HAFALANKU',
     brandSub: 'رفيقك اليومي لحفظ ومراجعة القرآن الكريم',
     ayahTranslation:
       'القرآن محفوظٌ بحفظِ الله، ورفيقك الموثوق لتثبيت الحفظ وإتقان المراجعة',
@@ -366,29 +366,29 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
         kicker: '٠٧ · إنجاز ٣٠ جزءًا والأدعية و١٠ لغات',
         title: 'تابع الحفظ والإتقان والأدعية القرآنية',
         subtitle:
-          'قائمة متابعة لكل صفحة وآية (الجزء ٣٠ مجانًا + تجربة ٣٠ يومًا) وأدعية وتذكير يومي.',
-        footer: '٣٠ جزءًا · ١٠ لغات عالمية · مزامنة سحابية',
+          'قائمة متابعة كاملة لـ ٣٠ جزءًا لكل صفحة وآية، مع الأدعية والتذكير اليومي — مجانًا ١٠٠٪.',
+        footer: '٣٠ جزءًا مجانًا · ١٠ لغات · مزامنة سحابية',
       },
     ],
     closingPointsLine1: 'مصحف QCF V2 · شريط ١–٦٠٤ · المتشابهات · اختبار الحفظ',
     closingPointsLine2: 'معاني الكلمات · ٤ تفاسير · بحث فوري · ١٠ لغات دون إنترنت',
     closingCta: 'ابدأ رحلة حفظك اليوم',
-    closingBadge: 'افتحه في المتصفح وثبّته كتطبيق (PWA)',
+    closingBadge: 'مجاني ١٠٠٪ للأبد · ثبّته كتطبيق (PWA)',
     ui: {
       splashBtn: 'فيديو ميزات التطبيق',
       sectionKicker: 'فيديو ميزات التطبيق',
       metaLine: '9:16 عمودي · ٢٨ ثانية · ٧ مشاهد حقيقية',
-      sectionTitle: 'شاهد وشارك فيديو ميزات تطبيق حفظي',
+      sectionTitle: 'شاهد وشارك فيديو ميزات تطبيق HAFALANKU',
       sectionDesc:
-        'عرض مرئي محدّث لأحدث المزايا: مصحف المدينة QCF V2، شريط ١–٦٠٤ مع اسم السورة الفوري، الوضع الليلي، اختبار الحفظ، إبراز المتشابهات، الضغط المطول لمعاني الكلمات و٤ تفاسير، البحث السريع، تلاوة المقاطع ومتابعة ٣٠ جزءًا—بتلاوة الشيخ الحصري.',
+        'عرض مرئي محدّث لأحدث المزايا مجانًا بالكامل: مصحف المدينة QCF V2، شريط ١–٦٠٤ مع اسم السورة الفوري، الوضع الليلي، اختبار الحفظ، إبراز المتشابهات، الضغط المطول لمعاني الكلمات و٤ تفاسير، البحث السريع، تلاوة المقاطع ومتابعة ٣٠ جزءًا—بتلاوة الشيخ الحصري.',
       socialPlatformsLine:
         'جاهز للنشر على إنستغرام ريلز · تيك توك · يوتيوب شورتس · حالات واتساب',
-      modalTitle: 'فيديو ميزات التطبيق — حفظي',
+      modalTitle: 'فيديو ميزات التطبيق — HAFALANKU',
       modalSubtitle: '9:16 عمودي · ٢٨ ثانية · الشيخ الحصري',
       modalDesc:
         'شاهد العرض مباشرة داخل التطبيق أو انسخ النص التعريفي المختصر لمشاركته مع حلقات التحفيظ والأصدقاء.',
       closeAria: 'إغلاق فيديو الميزات',
-      playAria: 'تشغيل فيديو ميزات حفظي',
+      playAria: 'تشغيل فيديو ميزات HAFALANKU',
       preparingLabel: 'جارٍ تجهيز الفيديو...',
       playDurationLabel: 'تشغيل الفيديو · 0:28',
       downloadChromeBtn: 'التنزيل عبر Google Chrome',
@@ -403,8 +403,8 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
       statusChromeDone: 'بدأ التنزيل! تحقق من مجلد التنزيلات في Google Chrome.',
       statusPreparingFile: 'جارٍ تجهيز ملف الفيديو MP4...',
       statusShareHint: 'اختر «حفظ الفيديو» لحفظه مباشرة على جهازك.',
-      shareTitle: 'فيديو ميزات حفظي HAFALANKU',
-      shareText: 'حفظي HAFALANKU — رفيقك اليومي لحفظ القرآن الكريم',
+      shareTitle: 'فيديو ميزات HAFALANKU',
+      shareText: 'HAFALANKU — رفيقك اليومي لحفظ القرآن الكريم',
       pauseAria: 'إيقاف الفيديو مؤقتًا',
       resumeAria: 'تشغيل الفيديو',
       muteAria: 'كتم الصوت',
@@ -412,17 +412,17 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
     },
     caption: {
       intro:
-        'احفظ القرآن الكريم بطمأنينة وتنظيم ودون اتصال بالإنترنت مع تطبيق حفظي HAFALANKU.',
+        'احفظ القرآن الكريم بطمأنينة وتنظيم ومجانًا ١٠٠٪ ودون اتصال بالإنترنت مع تطبيق HAFALANKU.',
       bullets: [
         '• مصحف المدينة ١٥ سطرًا (QCF V2، ٦٠٤ صفحات) بعرض صفحة/صفحتين، شريط ١–٦٠٤ باسم السورة والوضع الليلي',
         '• وضع اختبار الحفظ (بداية الآية والإخفاء الكامل) + إبراز الآيات المتشابهات (الجدول الذهبي)',
         '• الضغط المطول على أي كلمة: الآية كاملة برسم المدينة، معاني الكلمات بـ ١٠ لغات و٤ كتب تفسير',
         '• بحث فوري في الآيات، انتقال سريع بالسورة والجزء، بطاقة السورة، تلاوة نطاق الآيات وعدّاد التكرار',
-        '• قائمة متابعة ٣٠ جزءًا، لوحة الإنجاز، أدعية الحفظ، ١٠ لغات عالمية وعمل كامل دون إنترنت',
+        '• قائمة متابعة ٣٠ جزءًا، لوحة الإنجاز، أدعية الحفظ، ١٠ لغات — مجاني ١٠٠٪ ودون إنترنت',
       ],
       ctaWithUrl: (url) => `ابدأ حفظك اليوم عبر الرابط: ${url}`,
-      ctaNoUrl: 'ابدأ رحلة حفظك اليوم مع تطبيق حفظي HAFALANKU!',
-      hashtags: '#حفظي #حفظ_القرآن #القرآن_الكريم #مصحف_المدينة #تطبيق_قرآن',
+      ctaNoUrl: 'ابدأ رحلة حفظك اليوم مع تطبيق HAFALANKU!',
+      hashtags: '#HAFALANKU #حفظ_القرآن #القرآن_الكريم #مصحف_المدينة #تطبيق_قرآن',
     },
   },
 
@@ -482,21 +482,21 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
         kicker: '07 · Kemajuan 30 Juzuk, Senarai Semak & 10 Bahasa',
         title: 'Pantau Hafazan, Kelancaran & Doa',
         subtitle:
-          'Senarai semak halaman & ayat (Juzuk 30 percuma + cuba Pro 30 hari), Doa & peringatan.',
-        footer: '30 Juzuk Dipantau · 10 Bahasa · Segerak Awan',
+          'Senarai semak lengkap 30 Juzuk per halaman & ayat, Doa & peringatan harian — 100% percuma.',
+        footer: '30 Juzuk Percuma Penuh · 10 Bahasa · Segerak Awan',
       },
     ],
     closingPointsLine1: 'Mushaf QCF V2 · Slide Bar 1–604 · Mutasyabihat · Uji Hafazan',
     closingPointsLine2: 'Makna Per Kata · 4 Tafsir · Cari Ayat · 10 Bahasa Luar Talian',
     closingCta: 'Mulakan Hafazan Hari Ini',
-    closingBadge: 'Buka di Pelayar & Pasang sebagai Aplikasi (PWA)',
+    closingBadge: '100% Percuma Selamanya · Pasang sebagai Aplikasi (PWA)',
     ui: {
       splashBtn: 'Video Ciri Aplikasi',
       sectionKicker: 'Video Ciri Aplikasi',
       metaLine: '9:16 Menegak · 28 Saat · 7 Paparan Ciri',
       sectionTitle: 'Tonton & Kongsi Video Ciri HAFALANKU',
       sectionDesc:
-        'Paparan interaktif terkini: Mushaf Madinah QCF V2, Slide Bar 1–604 dengan nama surah masa nyata, Mod Malam, Uji Hafazan, Sorotan Mutasyabihat, Tekan Lama Kata & 4 Tafsir, Cari Ayat, Murottal Julat dan Kemajuan 30 Juzuk—diiringi bacaan Syeikh Al-Husari.',
+        'Paparan interaktif terkini: Mushaf Madinah QCF V2, Slide Bar 1–604 dengan nama surah masa nyata, Mod Malam, Uji Hafazan, Sorotan Mutasyabihat, Tekan Lama Kata & 4 Tafsir, Cari Ayat, Murottal Julat dan Kemajuan 30 Juzuk—semuanya percuma sepenuhnya, diiringi bacaan Syeikh Al-Husari.',
       socialPlatformsLine:
         'Sedia dikongsi ke Instagram Reels · TikTok · YouTube Shorts · Status WhatsApp',
       modalTitle: 'Video Ciri HAFALANKU',
@@ -528,13 +528,13 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
     },
     caption: {
       intro:
-        'Menghafaz Al-Qur’an kini lebih tenang, teratur dan sedia luar talian bersama HAFALANKU.',
+        'Menghafaz Al-Qur’an kini lebih tenang, teratur, 100% percuma dan sedia luar talian bersama HAFALANKU.',
       bullets: [
         '• Mushaf Madinah 15 Baris (QCF V2, 604 hal.), 1/2 halaman, Slide Bar 1–604 masa nyata & Mod Malam',
         '• Mod Uji Hafazan (Pangkal Ayat & Sembunyi Penuh) + Sorotan Mutasyabihat (Al-Jadwal Adz-Dzahabi)',
         '• Tekan Lama Kata: Ayat Utuh fon Madinah, Makna Per Kata 10 Bahasa & Tafsir 4 Kitab Klasik',
         '• Cari Ayat & Kata Pantas, Lompat Cepat, Info Surah, Murottal Julat & Pembilang Tikrar',
-        '• Senarai Semak 30 Juzuk, Papan Kemajuan, Doa Penghafal, 10 Bahasa & Luar Talian Penuh',
+        '• Senarai Semak 30 Juzuk, Papan Kemajuan, Doa Penghafal, 10 Bahasa — Semua Percuma & Luar Talian',
       ],
       ctaWithUrl: (url) => `Mulakan hafazan anda hari ini: ${url}`,
       ctaNoUrl: 'Mulakan hafazan anda hari ini di HAFALANKU!',
@@ -598,21 +598,21 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
         kicker: '07 · Suivi 30 Juz, Liste & 10 Langues',
         title: 'Suivez Mémorisation, Fluidité et Douas',
         subtitle:
-          'Suivi page/verset (Juz 30 gratuit + essai Pro 30 jours), invocations et rappel quotidien.',
-        footer: '30 Juz Suivis · 10 Langues · Synchro Cloud',
+          'Suivi complet des 30 Juz par page et verset, invocations et rappel quotidien — 100 % gratuit.',
+        footer: '30 Juz Gratuits · 10 Langues · Synchro Cloud',
       },
     ],
     closingPointsLine1: 'Moushaf QCF V2 · Curseur 1–604 · Mutashabihat · Test Mémoire',
     closingPointsLine2: 'Sens Mot à Mot · 4 Tafsirs · Recherche · 10 Langues Hors Ligne',
     closingCta: 'Commencez Votre Hifz Aujourd’hui',
-    closingBadge: 'Ouvrez dans le Navigateur & Installez l’App (PWA)',
+    closingBadge: '100 % Gratuit à Vie · Installez l’App (PWA)',
     ui: {
       splashBtn: 'Vidéo des Fonctionnalités',
       sectionKicker: 'Vidéo des Fonctionnalités',
       metaLine: '9:16 Vertical · 28 Secondes · 7 Aperçus Réels',
       sectionTitle: 'Regardez & Partagez la Vidéo HAFALANKU',
       sectionDesc:
-        'Découvrez en direct nos dernières nouveautés : Moushaf QCF V2, curseur 1–604 avec sourate en direct, Mode Nuit, Test de Mémoire, Mutashabihat, appui long sur un mot & 4 Tafsirs, recherche rapide, audio en boucle et suivi 30 Juz—avec Sourate Al-Hijr : 9 par Cheikh Al-Husary.',
+        'Découvrez en direct nos dernières nouveautés 100 % gratuites : Moushaf QCF V2, curseur 1–604 avec sourate en direct, Mode Nuit, Test de Mémoire, Mutashabihat, appui long sur un mot & 4 Tafsirs, recherche rapide, audio en boucle et suivi 30 Juz—avec Sourate Al-Hijr : 9 par Cheikh Al-Husary.',
       socialPlatformsLine:
         'Prête pour Instagram Reels · TikTok · YouTube Shorts · Statut WhatsApp',
       modalTitle: 'Vidéo des Fonctionnalités',
@@ -644,13 +644,13 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
     },
     caption: {
       intro:
-        'Mémorisez le Coran sereinement, avec méthode et hors ligne grâce à HAFALANKU.',
+        'Mémorisez le Coran sereinement, avec méthode, 100 % gratuitement et hors ligne grâce à HAFALANKU.',
       bullets: [
         '• Moushaf de Médine 15 lignes (QCF V2, 604 pages), 1/2 pages, curseur 1–604 en direct & Mode Nuit',
         '• Mode Test de Mémoire (Débuts & Masquage complet) + Surbrillance Mutashabihat (Al-Jadwal Adh-Dhahabi)',
         '• Appui long sur un mot : Verset complet police Médine, sens mot à mot en 10 langues & 4 Tafsirs classiques',
         '• Recherche rapide de versets, Saut rapide, Infos Sourate, Audio par plage & Compteur Tikrar flottant',
-        '• Suivi 30 Juz, Tableau de bord, Invocations coraniques, 10 langues & Mode Hors Ligne complet',
+        '• Suivi 30 Juz, Tableau de bord, Invocations coraniques, 10 langues — 100 % Gratuit & Hors Ligne',
       ],
       ctaWithUrl: (url) => `Commencez aujourd’hui : ${url}`,
       ctaNoUrl: 'Commencez votre mémorisation aujourd’hui avec HAFALANKU !',
@@ -714,21 +714,21 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
         kicker: '07 · Yahrugol Juz 30, Doggol & Ɗemɗe 10',
         title: 'Rew Durnagol, Newaare & Duwaawuuji',
         subtitle:
-          'Doggol kelle e aayaaji (Juz 30 alaa njoɓdi + ƴeewndo balɗe 30) e ciftinoore.',
-        footer: 'Juz 30 Fof · Ɗemɗe 10 · Cloud Sync',
+          'Doggol timmungol Juz 1–30 e kelle e aayaaji, duwaawuuji & ciftinoore — 100% alaa njoɓdi.',
+        footer: 'Juz 30 Alaa Njoɓdi · Ɗemɗe 10 · Cloud Sync',
       },
     ],
     closingPointsLine1: 'Mushaf QCF V2 · Slide Bar 1–604 · Mutasyabihat · Ƴeewndo',
     closingPointsLine2: 'Maanaa Helmere · Tafsir 4 · Njiylawu · Ɗemɗe 10 Offline',
     closingCta: 'Fuɗɗo Durnagol Maa Hannde',
-    closingBadge: 'Uddit e Wanngorde & Aawto no App (PWA)',
+    closingBadge: '100% Alaa Njoɓdi · Aawto no App (PWA)',
     ui: {
       splashBtn: 'Wideyoo Gonal Jaaɓnirgal',
       sectionKicker: 'Wideyoo Gonal Jaaɓnirgal',
       metaLine: '9:16 Dariiɗo · Leƴƴanɗe 28 · Natal 7',
       sectionTitle: 'Yiy & Lollir Wideyoo Gonal HAFALANKU',
       sectionDesc:
-        'Wideyoo keso kollitoowo Mushaf QCF V2, Slide Bar 1–604 e innde suura, Mbayka Jamma, Ƴeewndo Durnagol, Mutasyabihat, Maanaa Helmere e Tafsir 4, Njiylawu Aaya, Ojoo Ruttitoowo e Yahrugol Juz 30—e tilawa Shaykh Al-Husari.',
+        'Wideyoo keso kollitoowo gonal fof tawa alaa njoɓdi: Mushaf QCF V2, Slide Bar 1–604 e innde suura, Mbayka Jamma, Ƴeewndo Durnagol, Mutasyabihat, Maanaa Helmere e Tafsir 4, Njiylawu Aaya, Ojoo Ruttitoowo e Yahrugol Juz 30—e tilawa Shaykh Al-Husari.',
       socialPlatformsLine:
         'Ina hebli ngam Instagram Reels · TikTok · YouTube Shorts · WhatsApp Status',
       modalTitle: 'Wideyoo Gonal HAFALANKU',
@@ -760,13 +760,13 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
     },
     caption: {
       intro:
-        'Durnagol Al-Qur’aana ɓurii newaade, yuɓɓude kadi ina huutoro offline e HAFALANKU.',
+        'Durnagol Al-Qur’aana ɓurii newaade, yuɓɓude kadi ina huutoro 100% alaa njoɓdi e offline e HAFALANKU.',
       bullets: [
         '• Mushaf Madiina Diidi 15 (QCF V2, kelle 604), Slide Bar 1–604 e innde suura & Mbayka Jamma',
         '• Ƴeewndo Durnagol (Fuɗɗoode & Suuɗde Fof) + Aayaaji Nannduɗi Mutasyabihat (Al-Jadwal Adz-Dzahabi)',
         '• Ñoƴƴu Helmere: Aaya Timmuɗo Mushaf Madiina, Maanaa Helmere e Ɗemɗe 10 & Tafsir Defte 4',
         '• Njiylawu Aaya, Diwgol Jaawngol, Kabaaru Suura, Ojoo Tilawa Ruttitoowo & Limoore Tikrar',
-        '• Doggol Juz 30, Natal Yahrugol, Duwaawuuji, Ɗemɗe 10 & Offline Timmuɗo',
+        '• Doggol Juz 30, Natal Yahrugol, Duwaawuuji, Ɗemɗe 10 — 100% Alaa Njoɓdi & Offline',
       ],
       ctaWithUrl: (url) => `Fuɗɗo durnagol maa hannde: ${url}`,
       ctaNoUrl: 'Fuɗɗo durnagol maa hannde e HAFALANKU!',
@@ -830,21 +830,21 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
         kicker: '07 · ความคืบหน้า 30 ญุซอ์, ดุอาอ์ & 10 ภาษา',
         title: 'ติดตามความคืบหน้า ความคล่อง & ดุอาอ์',
         subtitle:
-          'เช็กลิสต์รายหน้าและอายะฮ์ (ญุซอ์ 30 ฟรี + ทดลอง Pro 30 วัน) ดุอาอ์ และแจ้งเตือนรายวัน',
-        footer: 'ครบ 30 ญุซอ์ · 10 ภาษา · ซิงก์คลาวด์',
+          'เช็กลิสต์รายหน้าและอายะฮ์ครบทั้ง 30 ญุซอ์ ดุอาอ์ และแจ้งเตือนรายวัน — ฟรี 100% ตลอดไป',
+        footer: 'ครบ 30 ญุซอ์ฟรี · 10 ภาษา · ซิงก์คลาวด์',
       },
     ],
     closingPointsLine1: 'มุศหัฟ QCF V2 · แถบเลื่อน 1–604 · มุตะชาบิฮาต · ทดสอบความจำ',
     closingPointsLine2: 'ความหมายรายคำ · 4 ตัฟซีร · ค้นหาอายะฮ์ · 10 ภาษาออฟไลน์',
     closingCta: 'เริ่มท่องจำของคุณวันนี้',
-    closingBadge: 'เปิดในเบราว์เซอร์และติดตั้งเป็นแอป (PWA)',
+    closingBadge: 'ฟรี 100% ตลอดไป · ติดตั้งเป็นแอป (PWA)',
     ui: {
       splashBtn: 'วิดีโอฟีเจอร์แอป',
       sectionKicker: 'วิดีโอฟีเจอร์แอป',
       metaLine: 'แนวตั้ง 9:16 · 28 วินาที · 7 ฟีเจอร์เด่น',
       sectionTitle: 'รับชมและแชร์วิดีโอฟีเจอร์ HAFALANKU',
       sectionDesc:
-        'วิดีโออัปเดตล่าสุดแสดงมุศหัฟ QCF V2 แถบเลื่อน 1–604 แสดงชื่อซูเราะฮ์ โหมดกลางคืน ทดสอบความจำ ไฮไลต์มุตะชาบิฮาต กดค้างดูความหมายคำและ 4 ตัฟซีร ค้นหาอายะฮ์ เสียงอ่านวนซ้ำ และความคืบหน้า 30 ญุซอ์ พร้อมเสียงอ่านโดยชัยค์อัลหุศอรี',
+        'วิดีโออัปเดตล่าสุดแสดงมุศหัฟ QCF V2 แถบเลื่อน 1–604 แสดงชื่อซูเราะฮ์ โหมดกลางคืน ทดสอบความจำ ไฮไลต์มุตะชาบิฮาต กดค้างดูความหมายคำและ 4 ตัฟซีร ค้นหาอายะฮ์ เสียงอ่านวนซ้ำ และความคืบหน้า 30 ญุซอ์—ใช้งานฟรีทั้งหมด พร้อมเสียงอ่านโดยชัยค์อัลหุศอรี',
       socialPlatformsLine:
         'พร้อมแชร์ลง Instagram Reels · TikTok · YouTube Shorts · สถานะ WhatsApp',
       modalTitle: 'วิดีโอฟีเจอร์ HAFALANKU',
@@ -876,13 +876,13 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
     },
     caption: {
       intro:
-        'ท่องจำอัลกุรอานได้อย่างสงบ เป็นระบบ และใช้งานออฟไลน์ได้ด้วย HAFALANKU',
+        'ท่องจำอัลกุรอานได้อย่างสงบ เป็นระบบ ฟรี 100% และใช้งานออฟไลน์ได้ด้วย HAFALANKU',
       bullets: [
         '• มุศหัฟมะดีนะฮ์ 15 บรรทัด (QCF V2, 604 หน้า) 1/2 หน้า แถบเลื่อน 1–604 แสดงชื่อซูเราะฮ์ & โหมดกลางคืน',
         '• โหมดทดสอบความจำ (ต้นอายะฮ์ & ซ่อนทั้งหมด) + ไฮไลต์อายะฮ์คล้ายมุตะชาบิฮาต',
         '• กดค้างคำใดก็ได้: อายะฮ์เต็มฟอนต์มาดีนะฮ์ ความหมายรายคำ 10 ภาษา & ตัฟซีรคลาสสิก 4 ตำรา',
         '• ค้นหาอายะฮ์และคำทันที ข้ามหน้าไว ข้อมูลซูเราะฮ์ เสียงอ่านวนซ้ำ & ตัวนับ Tikrar',
-        '• เช็กลิสต์ 30 ญุซอ์ แดชบอร์ดความคืบหน้า ดุอาอ์ 10 ภาษา & ใช้งานออฟไลน์ครบชุด',
+        '• เช็กลิสต์ 30 ญุซอ์ แดชบอร์ดความคืบหน้า ดุอาอ์ 10 ภาษา — ฟรี 100% & ใช้งานออฟไลน์ครบชุด',
       ],
       ctaWithUrl: (url) => `เริ่มท่องจำของคุณวันนี้: ${url}`,
       ctaNoUrl: 'เริ่มท่องจำของคุณวันนี้กับ HAFALANKU!',
@@ -946,21 +946,21 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
         kicker: '07 · Progreso sa 30 Juz, Checklist & 10 Wika',
         title: 'Subaybayan ang Saulo, Kahusayan & Dua',
         subtitle:
-          'Checklist bawat pahina at talata (libreng Juz 30 + 30-araw na Pro trial), Dua at paalala.',
-        footer: '30 Juz Nasusubaybayan · 10 Wika · Cloud Sync',
+          'Kumpletong 30-Juz checklist bawat pahina at talata, Dua at paalala — 100% libre magpakailanman.',
+        footer: '30 Juz Libre Lahat · 10 Wika · Cloud Sync',
       },
     ],
     closingPointsLine1: 'QCF V2 Mushaf · 1–604 Slider · Mutashabihat · Test Mode',
     closingPointsLine2: 'Kahulugan ng Salita · 4 Tafsir · Paghahanap · 10 Wika Offline',
     closingCta: 'Simulan ang Pagsasaulo Ngayon',
-    closingBadge: 'Buksan sa Browser at I-install bilang App (PWA)',
+    closingBadge: '100% Libre Magpakailanman · I-install bilang App (PWA)',
     ui: {
       splashBtn: 'Video ng mga Tampok ng App',
       sectionKicker: 'Video ng mga Tampok ng App',
       metaLine: '9:16 Patayo · 28 Segundo · 7 Tampok ng App',
       sectionTitle: 'Panoorin & Ibahagi ang Video ng HAFALANKU',
       sectionDesc:
-        'Pinakabagong preview ng Madinah QCF V2 Mushaf, 1–604 slider na may live Surah badge, Night Mode, Memory Test, Mutashabihat, Long-Press Word Meaning at 4 Tafsir, Paghahanap ng Talata, Paulit na Audio, at Progreso sa 30 Juz—kasama si Shaykh Al-Husary.',
+        'Pinakabagong preview ng Madinah QCF V2 Mushaf, 1–604 slider na may live Surah badge, Night Mode, Memory Test, Mutashabihat, Long-Press Word Meaning at 4 Tafsir, Paghahanap ng Talata, Paulit na Audio, at Progreso sa 30 Juz—lahat 100% libre, kasama si Shaykh Al-Husary.',
       socialPlatformsLine:
         'Handa para sa Instagram Reels · TikTok · YouTube Shorts · WhatsApp Status',
       modalTitle: 'Video ng mga Tampok — HAFALANKU',
@@ -992,13 +992,13 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
     },
     caption: {
       intro:
-        'Mas payapa, organisado, at pwedeng gamitin offline ang pagsasaulo ng Qur’an kasama ang HAFALANKU.',
+        'Mas payapa, organisado, 100% libre, at pwedeng gamitin offline ang pagsasaulo ng Qur’an kasama ang HAFALANKU.',
       bullets: [
         '• 15-Linyang Madinah Mushaf (QCF V2, 604 pahina), 1/2-pahina, 1–604 live Surah slider & Night Mode',
         '• Memory Test Mode (Simula & Buong Pagtago) + Mutashabihat highlight (Al-Jadwal Adh-Dhahabi)',
         '• Pindutin nang Matagal ang Salita: Buong Talata sa Madinah font, Kahulugan sa 10 Wika & 4 Klasikong Tafsir',
         '• Mabilisang Paghahanap ng Talata, Quick Jump, Info ng Surah, Murottal Audio & Tikrar Counter',
-        '• 30-Juz Checklist, Dashboard, Mga Dua, 10 Wika & Kumpletong Offline Mode',
+        '• 30-Juz Checklist, Dashboard, Mga Dua, 10 Wika — 100% Libre & Offline',
       ],
       ctaWithUrl: (url) => `Simulan ang iyong pagsasaulo ngayon: ${url}`,
       ctaNoUrl: 'Simulan ang iyong pagsasaulo ngayon sa HAFALANKU!',
@@ -1062,21 +1062,21 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
         kicker: '07 · 30ジュズウ進捗・ドゥアー＆10言語',
         title: '暗記・定着度・ドゥアーを一元管理',
         subtitle:
-          '頁・節別チェック（第30ジュズウ無料＋30日全機能体験）、ドゥアーと復習通知。',
-        footer: '全30ジュズウ可視化 · 10言語 · クラウド同期',
+          '全30ジュズウの頁・節別チェック、ドゥアーと毎日通知 — 永久100%無料ですべて開放。',
+        footer: '全30ジュズウ無料 · 10言語 · クラウド同期',
       },
     ],
     closingPointsLine1: 'QCF V2ムスハフ · 1–604スライダー · 類似節 · 暗記テスト',
     closingPointsLine2: '語別意味 · 4大タフスィール · 高速検索 · 10言語オフライン',
     closingCta: '今日から暗記を始めよう',
-    closingBadge: 'ブラウザで開いてアプリとして追加（PWA）',
+    closingBadge: '永久100%無料 · アプリとして追加（PWA）',
     ui: {
       splashBtn: 'アプリ機能紹介動画',
       sectionKicker: 'アプリ機能紹介動画',
       metaLine: '縦型 9:16 · 28秒 · 7つの機能プレビュー',
       sectionTitle: 'HAFALANKU 最新機能動画を視聴＆シェア',
       sectionDesc:
-        'マディーナ版QCF V2ムスハフ、章名リアルタイム表示の1–604スライダー、ナイトモード、暗記テスト、類似節ハイライト、単語長押し意味＆4大タフスィール、高速検索、範囲朗誦、30ジュズウ管理をアル＝フサリー師の朗誦と共にご紹介します。',
+        'マディーナ版QCF V2ムスハフ、章名リアルタイム表示の1–604スライダー、ナイトモード、暗記テスト、類似節ハイライト、単語長押し意味＆4大タフスィール、高速検索、範囲朗誦、30ジュズウ管理をすべて無料で、アル＝フサリー師の朗誦と共にご紹介します。',
       socialPlatformsLine:
         'Instagram Reels · TikTok · YouTube Shorts · WhatsApp ステータスに最適',
       modalTitle: 'HAFALANKU 機能紹介動画',
@@ -1108,13 +1108,13 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
     },
     caption: {
       intro:
-        'HAFALANKUなら、オフライン環境でも落ち着いて計画的にクルアーン暗記を続けられます。',
+        'HAFALANKUなら、オフライン環境でも完全無料で落ち着いて計画的にクルアーン暗記を続けられます。',
       bullets: [
         '• マディーナ版15行ムスハフ（QCF V2・全604頁）、1/2頁見開き、章名表示1–604スライダー＆ナイトモード',
         '• 暗記テストモード（冒頭表示・完全非表示）＋ 類似節（ムタシャービハート）紫光ハイライト',
         '• 単語長押し：同一マディーナ書体の節全文、10言語の語別意味＆4大古典タフスィール',
         '• 高速節・単語検索、クイックジャンプ、章情報、範囲リピート朗誦＆ティクラール計数',
-        '• 30ジュズウ進捗・チェックリスト、ドゥアー集、10言語対応＆完全オフライン保存',
+        '• 30ジュズウ進捗・チェックリスト、ドゥアー集、10言語対応 — 全機能100%無料＆オフライン',
       ],
       ctaWithUrl: (url) => `今日から暗記を始めましょう: ${url}`,
       ctaNoUrl: '今日からHAFALANKUでクルアーン暗記を始めましょう！',
@@ -1172,21 +1172,21 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
       {
         kicker: '07 · 30 卷进度、清单与 10 国语言',
         title: '全面记录背诵、熟练度与祈祷词',
-        subtitle: '逐页逐节清单（第 30 卷免费 + 30 天全功能试用）、祈祷词与每日提醒。',
-        footer: '30 卷一目了然 · 10 国语言 · 云端同步',
+        subtitle: '全 30 卷逐页逐节清单、祈祷词与每日提醒——永久 100% 免费使用。',
+        footer: '30 卷全免费 · 10 国语言 · 云端同步',
       },
     ],
     closingPointsLine1: 'QCF V2 经本 · 1–604 滑块 · 相似经文 · 背诵自测',
     closingPointsLine2: '长按查词 · 四大经注 · 快捷搜经 · 10 语言全离线',
     closingCta: '今天就开启您的背诵之旅',
-    closingBadge: '在浏览器打开并安装为桌面应用（PWA）',
+    closingBadge: '永久 100% 免费 · 安装为应用（PWA）',
     ui: {
       splashBtn: '应用功能视频',
       sectionKicker: '应用功能视频',
       metaLine: '竖屏 9:16 · 28 秒 · 7 大实景演示',
       sectionTitle: '观看并分享 HAFALANKU 最新功能视频',
       sectionDesc:
-        '最新实景演示：麦地那 QCF V2 经本、实时章名 1–604 滑块、夜间模式、背诵自测、相似经文高亮、长按查词与四大经注、快捷搜经、区间诵读与 30 卷进度追踪，配以谢赫·胡萨里诵读《石谷章》第 9 节。',
+        '最新实景演示：麦地那 QCF V2 经本、实时章名 1–604 滑块、夜间模式、背诵自测、相似经文高亮、长按查词与四大经注、快捷搜经、区间诵读与 30 卷进度追踪——全部 100% 免费，配以谢赫·胡萨里诵读《石谷章》第 9 节。',
       socialPlatformsLine:
         '适用于 Instagram Reels · TikTok · YouTube Shorts · WhatsApp 动态',
       modalTitle: 'HAFALANKU 应用功能视频',
@@ -1218,13 +1218,13 @@ export const PROMO_VIDEO_CONTENT: Record<AppLanguageCode, PromoVideoLocaleConten
     },
     caption: {
       intro:
-        '使用 HAFALANKU，让您更静心、更有条理、并可随时离线背诵《古兰经》。',
+        '使用 HAFALANKU，让您更静心、更有条理、100% 免费并可随时离线背诵《古兰经》。',
       bullets: [
         '• 麦地那 15 行标准经本（QCF V2，604 页）、单/双页排版、实时章名 1–604 滑块与夜间模式',
         '• 背诵自测模式（仅显开头与全部隐藏）+ 相似经文紫光高亮（穆塔沙比哈特）',
         '• 长按任意单词：原版麦地那字体完整经文、10 国语言逐词释义与四大经典注释',
         '• 快捷搜经、按章/卷快速跳转、章节降示信息、区间循环诵读与悬浮 Tikrar 计数器',
-        '• 30 卷背诵与熟练清单、进度看板、精选祈祷词、10 国语言与完整离线支持',
+        '• 30 卷背诵与熟练清单、进度看板、精选祈祷词、10 国语言 — 永久免费且全离线',
       ],
       ctaWithUrl: (url) => `今天就开始背诵：${url}`,
       ctaNoUrl: '今天就开始使用 HAFALANKU 背诵《古兰经》！',

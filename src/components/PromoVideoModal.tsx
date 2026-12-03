@@ -66,8 +66,8 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
     if (!isOpen || !autoDownloadOnOpen || autoDownloadedRef.current) return;
     autoDownloadedRef.current = true;
     setDownloadStatus(ui.statusAutoDownloading);
-    void triggerDirectPromoDownload(language).then(() => {
-      setDownloadStatus(ui.statusChromeDone);
+    void triggerDirectPromoDownload(language).then((ok) => {
+      setDownloadStatus(ok ? ui.statusChromeDone : null);
     });
   }, [autoDownloadOnOpen, isOpen, language, ui.statusAutoDownloading, ui.statusChromeDone]);
 
@@ -80,6 +80,8 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
     const result = await downloadPromoViaChrome(language);
     if (result === 'downloaded') {
       setDownloadStatus(ui.statusDownloadStarted);
+    } else if (result === 'failed') {
+      setDownloadStatus(null);
     }
   };
 
@@ -132,7 +134,7 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label={ui.closeAria}
-            className="flex h-10 w-10 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-[#D8CBB8] bg-[#F3ECE0] text-[#4A1D24] transition-colors hover:bg-[#EAE0D0] cursor-pointer"
+            className="btn-liquid-motion flex h-10 w-10 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-[#D8CBB8] bg-[#F3ECE0] text-[#4A1D24] hover:bg-[#EAE0D0] cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -162,7 +164,7 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
               <button
                 type="button"
                 onClick={() => void handleChromeDownload()}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#4A1D24] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] shadow-sm transition-all hover:bg-[#3A161C] active:scale-[0.98] cursor-pointer"
+                className="btn-liquid-motion inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#4A1D24] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] shadow-sm hover:bg-[#3A161C] cursor-pointer"
               >
                 {needsChromeRedirect ? (
                   <>
@@ -180,7 +182,7 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
               <button
                 type="button"
                 onClick={() => void handleShareSave()}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#D8CBB8] bg-white/90 px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#4A1D24] transition-colors hover:bg-[#EFE7D8] active:scale-[0.98] cursor-pointer"
+                className="btn-liquid-motion inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#D8CBB8] bg-white/90 px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#4A1D24] hover:bg-[#EFE7D8] cursor-pointer"
               >
                 <Share2 className="h-4 w-4 shrink-0 text-[#2D6A4F]" />
                 <span>{ui.shareSaveBtn}</span>
@@ -189,7 +191,7 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
               <button
                 type="button"
                 onClick={() => void handleCopy()}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#D8CBB8] bg-white/80 px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#4A1D24] transition-colors hover:bg-[#EFE7D8] active:scale-[0.98] cursor-pointer"
+                className="btn-liquid-motion inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#D8CBB8] bg-white/80 px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#4A1D24] hover:bg-[#EFE7D8] cursor-pointer"
               >
                 {captionCopied ? (
                   <>

@@ -775,7 +775,6 @@ export default function App() {
 
             {activeNavTab === 'checklist' ? (
               <ChecklistTabView
-                userEmail={user?.email}
                 selectedJuz={selectedChecklistJuz}
                 activePageNumber={currentActivePage}
                 selectedAyahIndex={checklistAyahIndex}
@@ -852,7 +851,6 @@ export default function App() {
             typeof document !== 'undefined' &&
             createPortal(
               <LiquidGlassMushafReader
-                userEmail={user?.email}
                 pageNumber={activeMushafPage.p}
                 isBookmarked={bookmarkedPages.has(activeMushafPage.p)}
                 bookmarkedPages={bookmarkedPages}
@@ -917,7 +915,6 @@ export default function App() {
 
           <DailyReminderModal
             isOpen={showReminderModal}
-            userEmail={user?.email}
             config={reminderConfig}
             permission={reminderPermission}
             needsIOSHomeScreen={needsIOSHomeScreen}
@@ -1037,38 +1034,18 @@ export default function App() {
                       className="text-[27px] sm:text-[33px] leading-[1.85] text-[#4A0E17] animate-ayah-emerge"
                     />
                     <div className="space-y-2 animate-meaning-emerge">
-                      <p className="text-sm sm:text-base text-[#2D1A1F] leading-relaxed font-medium">
-                        {t.splash.ayahTranslation}
-                      </p>
+                      {language !== 'ar' && (
+                        <p className="text-sm sm:text-base text-[#2D1A1F] leading-relaxed font-medium">
+                          {t.splash.ayahTranslation}
+                        </p>
+                      )}
                       <p className="text-xs font-semibold text-[#2D6A4F]">
                         {t.splash.surahRef}
                       </p>
                     </div>
 
-                    {/* Tombol Putar/Jeda Tilawah & Pemilih Bahasa di dalam kartu ayat */}
+                    {/* Pemilih Bahasa di dalam kartu ayat */}
                     <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
-                      <button
-                        ref={tilawahButtonRef}
-                        type="button"
-                        data-no-splash-dismiss="true"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleToggleTilawah();
-                        }}
-                        className="btn-liquid-glass inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full px-5 py-2 text-xs font-semibold text-[#4A0E17] cursor-pointer"
-                      >
-                        {isTilawahPlaying ? (
-                          <Pause className="h-4 w-4 text-[#4A0E17]" />
-                        ) : (
-                          <Volume2 className="h-4 w-4 text-[#4A0E17]" />
-                        )}
-                        <span>
-                          {isTilawahPlaying
-                            ? t.splash.pauseTilawah
-                            : t.splash.playTilawah}
-                        </span>
-                      </button>
-
                       <LanguageSelector
                         variant="compact"
                         className="[&>div]:h-[42px]"

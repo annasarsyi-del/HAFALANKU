@@ -18,7 +18,6 @@ import {
   Eye,
   EyeOff,
   GitCompareArrows,
-  Lock,
   Menu,
   Moon,
   RefreshCw,
@@ -91,9 +90,6 @@ import {
 } from './MushafWordMeaningPopover';
 import { MushafSurahInfoModal } from './MushafSurahInfoModal';
 import { MushafVerseSearchModal } from './MushafVerseSearchModal';
-import { DEFAULT_QARI_ID } from '../data/qaris';
-import { useProAccess } from '../lib/proAccess';
-import { ProUpgradeModal } from './ProUpgradeModal';
 
 /* ============================================================================
  * Constants & Helpers
@@ -1707,7 +1703,6 @@ DynamicFlipPageColumn.displayName = 'DynamicFlipPageColumn';
  * ============================================================================ */
 
 interface LiquidGlassMushafReaderProps {
-  userEmail?: string | null;
   pageNumber: number;
   isBookmarked?: boolean;
   bookmarkedPages?: Set<number>;
@@ -1731,7 +1726,6 @@ interface LiquidGlassMushafReaderProps {
 export const LiquidGlassMushafReader: React.FC<
   LiquidGlassMushafReaderProps
 > = ({
-  userEmail,
   pageNumber,
   isBookmarked = false,
   bookmarkedPages,
@@ -1752,20 +1746,6 @@ export const LiquidGlassMushafReader: React.FC<
   onSelectPage,
 }) => {
   const { t } = useLanguage();
-  const { canAccessFeature } = useProAccess(userEmail);
-  const [proModalState, setProModalState] = useState<{
-    isOpen: boolean;
-    contextMessage?: string;
-  }>({ isOpen: false });
-  const openProModal = useCallback((contextMessage?: string) => {
-    setProModalState({ isOpen: true, contextMessage });
-  }, []);
-  const canUseHideVerses = canAccessFeature('hide_verses');
-  const canUseMutasyabihat = canAccessFeature('mutasyabihat');
-  const canAccessQari = useCallback(
-    (qariId: string) => canAccessFeature('qari', { qariId }),
-    [canAccessFeature]
-  );
   const isOnline = useOnlineStatus();
   const prefersReducedMotion = useReducedMotion();
   const viewportMode = useMushafViewportMode();
@@ -2048,27 +2028,9 @@ export const LiquidGlassMushafReader: React.FC<
     }
   }, [isMutasyabihatMode]);
 
-  useEffect(() => {
-    if (!canUseMutasyabihat && isMutasyabihatMode) {
-      setIsMutasyabihatMode(false);
-    }
-  }, [canUseMutasyabihat, isMutasyabihatMode]);
-
-  useEffect(() => {
-    if (!canUseHideVerses && testMode !== 'normal') {
-      setTestMode('normal');
-      setRevealedAyahs(new Set());
-      setIsTestModePopoverOpen(false);
-    }
-  }, [canUseHideVerses, testMode]);
-
   const handleToggleMutasyabihatMode = useCallback(() => {
-    if (!isMutasyabihatMode && !canUseMutasyabihat) {
-      openProModal(t.proModal.benefit2Title);
-      return;
-    }
     setIsMutasyabihatMode((prev) => !prev);
-  }, [canUseMutasyabihat, isMutasyabihatMode, openProModal, t.proModal.benefit2Title]);
+  }, []);
 
   // Cancel active flip if page jumps externally (Quick Jump, Scrubber, Audio Auto-Advance)
   useEffect(() => {
@@ -2371,22 +2333,9 @@ export const LiquidGlassMushafReader: React.FC<
     murottalAudioEngine.seekTo(timeSeconds);
   }, []);
 
-  useEffect(() => {
-    if (!canAccessQari(selectedQariId)) {
-      murottalAudioEngine.selectQari(DEFAULT_QARI_ID);
-    }
-  }, [canAccessQari, selectedQariId]);
-
-  const handleSelectQari = useCallback(
-    (qariId: string) => {
-      if (!canAccessQari(qariId)) {
-        openProModal(t.proModal.benefit5Title);
-        return;
-      }
-      murottalAudioEngine.selectQari(qariId);
-    },
-    [canAccessQari, openProModal, t.proModal.benefit5Title]
-  );
+  const handleSelectQari = useCallback((qariId: string) => {
+    murottalAudioEngine.selectQari(qariId);
+  }, []);
 
   const handleSelectRangeRepeat = useCallback(
     (target: TilawahRangeRepeatTarget) => {
@@ -2511,18 +2460,10 @@ export const LiquidGlassMushafReader: React.FC<
     [leftLoaded.data, rightLoaded.data]
   );
 
-  const handleSelectTestMode = useCallback(
-    (nextMode: MemorizationTestMode) => {
-      if (nextMode !== 'normal' && !canUseHideVerses) {
-        setIsTestModePopoverOpen(false);
-        openProModal(t.proModal.benefit1Title);
-        return;
-      }
-      setTestMode(nextMode);
-      setRevealedAyahs(new Set());
-    },
-    [canUseHideVerses, openProModal, t.proModal.benefit1Title]
-  );
+  const handleSelectTestMode = useCallback((nextMode: MemorizationTestMode) => {
+    setTestMode(nextMode);
+    setRevealedAyahs(new Set());
+  }, []);
 
   const lastSwipeTsRef = useRef(0);
   const handleToggleRevealAyah = useCallback((ayahKey: string) => {
@@ -3466,7 +3407,7 @@ export const LiquidGlassMushafReader: React.FC<
                         e.stopPropagation();
                         setSpreadActionPage(leftPageNum);
                       }}
-                      className={`relative z-10 rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums transition-colors duration-200 active:scale-[0.96] cursor-pointer whitespace-nowrap ${
+                      className={`btn-liquid-motion relative z-10 rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums cursor-pointer whitespace-nowrap ${
                         actionTargetPage === leftPageNum
                           ? 'text-[#FAF6EB]'
                           : isNightMode
@@ -3483,7 +3424,7 @@ export const LiquidGlassMushafReader: React.FC<
                         e.stopPropagation();
                         setSpreadActionPage(rightPageNum);
                       }}
-                      className={`relative z-10 rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums transition-colors duration-200 active:scale-[0.96] cursor-pointer whitespace-nowrap ${
+                      className={`btn-liquid-motion relative z-10 rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums cursor-pointer whitespace-nowrap ${
                         actionTargetPage === rightPageNum
                           ? 'text-[#FAF6EB]'
                           : isNightMode
@@ -3498,100 +3439,69 @@ export const LiquidGlassMushafReader: React.FC<
               )}
 
               <div className="flex flex-1 items-center gap-1.5 min-w-[220px]">
-                {(() => {
-                  const actionTargetJuz = PAGE_BY_NUM[actionTargetPage]?.j ?? 1;
-                  const isActionChecklistLocked = !canAccessFeature('checklist', {
-                    juz: actionTargetJuz,
-                  });
+                {onTogglePageMemorized && (
+                  <button
+                    type="button"
+                    tabIndex={isChromeVisible ? 0 : -1}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onTogglePageMemorized(actionTargetPage);
+                    }}
+                    aria-pressed={actionPageMemorized}
+                    className={`lg-ctrl flex-1 inline-flex min-h-[32px] items-center justify-center gap-1.5 rounded-xl px-3 py-1 text-xs font-bold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A1D24] ${
+                      actionPageMemorized
+                        ? isNightMode
+                          ? 'lg-ctrl--active-maroon-night'
+                          : 'lg-ctrl--active-maroon-day'
+                        : isNightMode
+                          ? 'lg-ctrl--surface-night text-[#F0ECE1]'
+                          : 'lg-ctrl--surface-day text-[#4A1D24]'
+                    }`}
+                  >
+                    <Check
+                      className={`h-3.5 w-3.5 shrink-0 stroke-[2.75] transition-opacity ${
+                        actionPageMemorized ? 'opacity-100' : 'opacity-40'
+                      }`}
+                    />
+                    <span>
+                      {actionPageMemorized
+                        ? t.mushafReader.memorizedOn
+                        : t.mushafReader.memorizedOff}
+                    </span>
+                  </button>
+                )}
 
-                  return (
-                    <>
-                      {onTogglePageMemorized && (
-                        <button
-                          type="button"
-                          tabIndex={isChromeVisible ? 0 : -1}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (isActionChecklistLocked) {
-                              openProModal(
-                                t.checklist.proJuzContext(actionTargetJuz)
-                              );
-                              return;
-                            }
-                            onTogglePageMemorized(actionTargetPage);
-                          }}
-                          aria-pressed={actionPageMemorized}
-                          className={`lg-ctrl flex-1 inline-flex min-h-[32px] items-center justify-center gap-1.5 rounded-xl px-3 py-1 text-xs font-bold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A1D24] ${
-                            actionPageMemorized
-                              ? isNightMode
-                                ? 'lg-ctrl--active-maroon-night'
-                                : 'lg-ctrl--active-maroon-day'
-                              : isNightMode
-                                ? 'lg-ctrl--surface-night text-[#F0ECE1]'
-                                : 'lg-ctrl--surface-day text-[#4A1D24]'
-                          }`}
-                        >
-                          {isActionChecklistLocked ? (
-                            <Lock className="h-3 w-3 shrink-0 opacity-75" />
-                          ) : (
-                            <Check
-                              className={`h-3.5 w-3.5 shrink-0 stroke-[2.75] transition-opacity ${
-                                actionPageMemorized ? 'opacity-100' : 'opacity-40'
-                              }`}
-                            />
-                          )}
-                          <span>
-                            {actionPageMemorized
-                              ? t.mushafReader.memorizedOn
-                              : t.mushafReader.memorizedOff}
-                          </span>
-                        </button>
-                      )}
-
-                      {onTogglePageFluent && (
-                        <button
-                          type="button"
-                          tabIndex={isChromeVisible ? 0 : -1}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (isActionChecklistLocked) {
-                              openProModal(
-                                t.checklist.proJuzContext(actionTargetJuz)
-                              );
-                              return;
-                            }
-                            onTogglePageFluent(actionTargetPage);
-                          }}
-                          aria-pressed={actionPageFluent}
-                          className={`lg-ctrl flex-1 inline-flex min-h-[32px] items-center justify-center gap-1.5 rounded-xl px-3 py-1 text-xs font-bold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9C7A3C] ${
-                            actionPageFluent
-                              ? isNightMode
-                                ? 'lg-ctrl--active-gold-night'
-                                : 'lg-ctrl--active-gold-day'
-                              : isNightMode
-                                ? 'lg-ctrl--surface-night text-[#E3BE72]'
-                                : 'lg-ctrl--surface-day text-[#6E5423]'
-                          }`}
-                        >
-                          {isActionChecklistLocked ? (
-                            <Lock className="h-3 w-3 shrink-0 opacity-75" />
-                          ) : (
-                            <Check
-                              className={`h-3.5 w-3.5 shrink-0 stroke-[2.75] transition-opacity ${
-                                actionPageFluent ? 'opacity-100' : 'opacity-40'
-                              }`}
-                            />
-                          )}
-                          <span>
-                            {actionPageFluent
-                              ? t.mushafReader.fluentOn
-                              : t.mushafReader.fluentOff}
-                          </span>
-                        </button>
-                      )}
-                    </>
-                  );
-                })()}
+                {onTogglePageFluent && (
+                  <button
+                    type="button"
+                    tabIndex={isChromeVisible ? 0 : -1}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onTogglePageFluent(actionTargetPage);
+                    }}
+                    aria-pressed={actionPageFluent}
+                    className={`lg-ctrl flex-1 inline-flex min-h-[32px] items-center justify-center gap-1.5 rounded-xl px-3 py-1 text-xs font-bold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9C7A3C] ${
+                      actionPageFluent
+                        ? isNightMode
+                          ? 'lg-ctrl--active-gold-night'
+                          : 'lg-ctrl--active-gold-day'
+                        : isNightMode
+                          ? 'lg-ctrl--surface-night text-[#E3BE72]'
+                          : 'lg-ctrl--surface-day text-[#6E5423]'
+                    }`}
+                  >
+                    <Check
+                      className={`h-3.5 w-3.5 shrink-0 stroke-[2.75] transition-opacity ${
+                        actionPageFluent ? 'opacity-100' : 'opacity-40'
+                      }`}
+                    />
+                    <span>
+                      {actionPageFluent
+                        ? t.mushafReader.fluentOn
+                        : t.mushafReader.fluentOff}
+                    </span>
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -3632,7 +3542,7 @@ export const LiquidGlassMushafReader: React.FC<
                       setIsPageJumpPopoverOpen(false);
                     }}
                     aria-label={t.mushafReader.pageJumpCloseAria}
-                    className={`flex h-7 w-7 items-center justify-center rounded-full cursor-pointer ${
+                    className={`btn-liquid-motion flex h-7 w-7 items-center justify-center rounded-full cursor-pointer ${
                       isNightMode
                         ? 'bg-[#252932] text-[#F0ECE1] hover:bg-[#313643]'
                         : 'bg-[#EFE7D6] text-[#4A1D24] hover:bg-[#E5D9C2]'
@@ -3683,7 +3593,7 @@ export const LiquidGlassMushafReader: React.FC<
                   />
                   <button
                     type="submit"
-                    className="min-h-[36px] rounded-xl bg-[#4A1D24] px-3.5 text-xs font-bold text-[#FAF6EB] shadow-2xs transition-transform active:scale-95 cursor-pointer whitespace-nowrap"
+                    className="btn-liquid-motion min-h-[36px] rounded-xl bg-[#4A1D24] px-3.5 text-xs font-bold text-[#FAF6EB] shadow-2xs cursor-pointer whitespace-nowrap"
                   >
                     {t.mushafReader.pageJumpSubmit}
                   </button>
@@ -3710,7 +3620,7 @@ export const LiquidGlassMushafReader: React.FC<
         onTouchStart={(e) => e.stopPropagation()}
         aria-label={t.mushafReader.nextPageAria}
         title={`${t.mushafReader.nextPageAria} (←)`}
-        className={`fixed left-2.5 sm:left-4 top-1/2 -translate-y-1/2 z-[49] flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full backdrop-blur-xl border transition-all duration-200 ease-out active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer ${
+        className={`btn-liquid-motion fixed left-2.5 sm:left-4 top-1/2 -translate-y-1/2 z-[49] flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full backdrop-blur-xl border disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer ${
           isNightMode
             ? 'bg-[#1B1E25]/88 border-[#343944] text-[#F0ECE1] shadow-[0_6px_20px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.08)] hover:bg-[#232730]'
             : 'bg-[#FAF6EB]/88 border-[#D8CBB8] text-[#4A1D24] shadow-[0_6px_20px_rgba(36,28,21,0.12),inset_0_1px_1.5px_rgba(255,255,255,0.88)] hover:bg-[#FAF6EB]'
@@ -3726,8 +3636,8 @@ export const LiquidGlassMushafReader: React.FC<
       <button
         type="button"
         disabled={!canGoPrev}
-        tabIndex={isChromeVisible ? 0 : -1}
-        aria-hidden={!isChromeVisible}
+        tabIndex={isChromeVisible && pageNumber > 2 ? 0 : -1}
+        aria-hidden={!isChromeVisible || pageNumber <= 2}
         onClick={(e) => {
           e.stopPropagation();
           goPrevPage();
@@ -3736,7 +3646,9 @@ export const LiquidGlassMushafReader: React.FC<
         onTouchStart={(e) => e.stopPropagation()}
         aria-label={t.mushafReader.prevPageAria}
         title={`${t.mushafReader.prevPageAria} (→)`}
-        className={`fixed right-2.5 sm:right-4 top-1/2 -translate-y-1/2 z-[49] flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full backdrop-blur-xl border transition-all duration-200 ease-out active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer ${
+        className={`btn-liquid-motion fixed right-2.5 sm:right-4 top-1/2 -translate-y-1/2 z-[49] ${
+          pageNumber <= 2 ? 'hidden' : 'flex'
+        } h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full backdrop-blur-xl border disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer ${
           isNightMode
             ? 'bg-[#1B1E25]/88 border-[#343944] text-[#F0ECE1] shadow-[0_6px_20px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.08)] hover:bg-[#232730]'
             : 'bg-[#FAF6EB]/88 border-[#D8CBB8] text-[#4A1D24] shadow-[0_6px_20px_rgba(36,28,21,0.12),inset_0_1px_1.5px_rgba(255,255,255,0.88)] hover:bg-[#FAF6EB]'
@@ -3779,8 +3691,6 @@ export const LiquidGlassMushafReader: React.FC<
         onSelectRangeRepeat={handleSelectRangeRepeat}
         onSelectAyahRepeat={handleSelectAyahRepeat}
         onClose={() => murottalAudioEngine.closePlayer()}
-        canAccessQari={canAccessQari}
-        onRequirePro={openProModal}
       />
 
       {/* ====================================================================
@@ -3841,7 +3751,7 @@ export const LiquidGlassMushafReader: React.FC<
                       setIsTestModePopoverOpen(false);
                     }}
                     aria-label={t.mushafReader.testModeCloseAria}
-                    className={`flex h-7 w-7 items-center justify-center rounded-full cursor-pointer ${
+                    className={`btn-liquid-motion flex h-7 w-7 items-center justify-center rounded-full cursor-pointer ${
                       isNightMode
                         ? 'bg-[#252932] text-[#F0ECE1] hover:bg-[#313643]'
                         : 'bg-[#EFE7D6] text-[#4A1D24] hover:bg-[#E5D9C2]'
@@ -3919,7 +3829,7 @@ export const LiquidGlassMushafReader: React.FC<
                       e.stopPropagation();
                       setRevealedAyahs(new Set());
                     }}
-                    className={`w-full min-h-[34px] rounded-xl border px-3 text-xs font-bold transition-colors active:scale-[0.98] cursor-pointer ${
+                    className={`btn-liquid-motion w-full min-h-[34px] rounded-xl border px-3 text-xs font-bold cursor-pointer ${
                       isNightMode
                         ? 'border-[#7AD3B4]/35 bg-[#2D7A62]/25 text-[#7AD3B4] hover:bg-[#2D7A62]/35'
                         : 'border-[#2D6A4F]/30 bg-[#2D6A4F]/10 text-[#2D6A4F] hover:bg-[#2D6A4F]/18'
@@ -4020,12 +3930,6 @@ export const LiquidGlassMushafReader: React.FC<
                 }`}
               >
                 <GitCompareArrows className="h-[18px] w-[18px]" />
-                {!canUseMutasyabihat && (
-                  <Lock
-                    aria-hidden="true"
-                    className="absolute top-1 right-1.5 h-2.5 w-2.5 text-[#8E6F2C]"
-                  />
-                )}
                 {isMutasyabihatMode && (
                   <span
                     aria-hidden="true"
@@ -4084,10 +3988,6 @@ export const LiquidGlassMushafReader: React.FC<
                   e.stopPropagation();
                   setIsPageJumpPopoverOpen(false);
                   setIsVerseSearchOpen(false);
-                  if (!canUseHideVerses) {
-                    openProModal(t.proModal.benefit1Title);
-                    return;
-                  }
                   setIsTestModePopoverOpen((prev) => !prev);
                 }}
                 aria-expanded={isTestModePopoverOpen}
@@ -4116,12 +4016,6 @@ export const LiquidGlassMushafReader: React.FC<
                   />
                 ) : (
                   <EyeOff className="h-[18px] w-[18px]" strokeWidth={2.4} />
-                )}
-                {!canUseHideVerses && (
-                  <Lock
-                    aria-hidden="true"
-                    className="absolute top-1 right-1.5 h-2.5 w-2.5 text-[#8E6F2C]"
-                  />
                 )}
               </button>
 
@@ -4320,7 +4214,7 @@ export const LiquidGlassMushafReader: React.FC<
                   type="button"
                   onClick={() => setIsQuickJumpOpen(false)}
                   aria-label={t.mushafReader.quickJumpCloseAria}
-                  className={`flex h-8 w-8 items-center justify-center rounded-full cursor-pointer ${
+                  className={`btn-liquid-motion flex h-8 w-8 items-center justify-center rounded-full cursor-pointer ${
                     isNightMode
                       ? 'bg-[#252932] text-[#F0ECE1] hover:bg-[#313643]'
                       : 'bg-white/70 text-[#4A1D24] hover:bg-white'
@@ -4346,7 +4240,7 @@ export const LiquidGlassMushafReader: React.FC<
                       key={tab.id}
                       type="button"
                       onClick={() => setQuickJumpTab(tab.id)}
-                      className={`min-h-[36px] rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                      className={`btn-liquid-motion min-h-[36px] rounded-xl text-xs font-bold cursor-pointer ${
                         quickJumpTab === tab.id
                           ? 'bg-[#4A1D24] text-[#F7F2E7] shadow-sm'
                           : isNightMode
@@ -4450,7 +4344,7 @@ export const LiquidGlassMushafReader: React.FC<
                           onClick={() => {
                             selectPageFromQuickJump(startPage);
                           }}
-                          className={`flex flex-col items-center justify-center rounded-2xl border p-3 transition-all cursor-pointer active:scale-95 ${
+                          className={`btn-liquid-motion flex flex-col items-center justify-center rounded-2xl border p-3 cursor-pointer ${
                             isCurrentJuz
                               ? 'bg-[#4A1D24] border-[#4A1D24] text-[#F7F2E7] shadow-sm'
                               : isNightMode
@@ -4483,12 +4377,6 @@ export const LiquidGlassMushafReader: React.FC<
           document.body
         )}
 
-      <ProUpgradeModal
-        isOpen={proModalState.isOpen}
-        contextMessage={proModalState.contextMessage}
-        userEmail={userEmail}
-        onClose={() => setProModalState({ isOpen: false })}
-      />
     </div>
   );
 };

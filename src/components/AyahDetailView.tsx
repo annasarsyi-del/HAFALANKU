@@ -534,7 +534,7 @@ export const AyahDetailView: React.FC<AyahDetailViewProps> = ({
           <button
             type="button"
             onClick={handleResetFontSizes}
-            className="inline-flex items-center gap-1 rounded-full border border-[#D8CBB8] bg-white/85 px-2.5 py-1 text-[11px] font-semibold text-[#4A0E17] hover:bg-white cursor-pointer"
+            className="btn-liquid-motion inline-flex items-center gap-1 rounded-full border border-[#D8CBB8] bg-white/85 px-2.5 py-1 text-[11px] font-semibold text-[#4A0E17] hover:bg-white cursor-pointer"
           >
             <RotateCcw className="h-3 w-3 text-[#8C6D33]" />
             <span>{fontCopy.resetLabel}</span>
@@ -565,7 +565,7 @@ export const AyahDetailView: React.FC<AyahDetailViewProps> = ({
                 setArabicPx((px) => Math.max(MIN_FONT_PX, px - 1))
               }
               aria-label={fontCopy.decreaseAria}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#D8CBB8] bg-[#FAF6EE] text-[#4A0E17] hover:bg-[#EFE6D5] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              className="btn-liquid-motion flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#D8CBB8] bg-[#FAF6EE] text-[#4A0E17] hover:bg-[#EFE6D5] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
             >
               <Minus className="h-3.5 w-3.5" />
             </button>
@@ -595,7 +595,7 @@ export const AyahDetailView: React.FC<AyahDetailViewProps> = ({
                 setArabicPx((px) => Math.min(MAX_FONT_PX, px + 1))
               }
               aria-label={fontCopy.increaseAria}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#D8CBB8] bg-[#FAF6EE] text-[#4A0E17] hover:bg-[#EFE6D5] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              className="btn-liquid-motion flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#D8CBB8] bg-[#FAF6EE] text-[#4A0E17] hover:bg-[#EFE6D5] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>
@@ -624,7 +624,7 @@ export const AyahDetailView: React.FC<AyahDetailViewProps> = ({
                 setTafsirPx((px) => Math.max(MIN_FONT_PX, px - 1))
               }
               aria-label={fontCopy.decreaseAria}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#D8CBB8] bg-[#FAF6EE] text-[#4A0E17] hover:bg-[#EFE6D5] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              className="btn-liquid-motion flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#D8CBB8] bg-[#FAF6EE] text-[#4A0E17] hover:bg-[#EFE6D5] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
             >
               <Minus className="h-3.5 w-3.5" />
             </button>
@@ -654,7 +654,7 @@ export const AyahDetailView: React.FC<AyahDetailViewProps> = ({
                 setTafsirPx((px) => Math.min(MAX_FONT_PX, px + 1))
               }
               aria-label={fontCopy.increaseAria}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#D8CBB8] bg-[#FAF6EE] text-[#4A0E17] hover:bg-[#EFE6D5] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              className="btn-liquid-motion flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#D8CBB8] bg-[#FAF6EE] text-[#4A0E17] hover:bg-[#EFE6D5] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>
@@ -900,7 +900,7 @@ export const AyahDetailView: React.FC<AyahDetailViewProps> = ({
                         key={edition.key}
                         type="button"
                         onClick={() => setSelectedKitab(edition.key)}
-                        className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                        className={`btn-liquid-motion inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold cursor-pointer whitespace-nowrap ${
                           isActive
                             ? 'bg-[#4A0E17] text-[#FAF6EB] shadow-2xs'
                             : 'bg-white/85 text-[#4A0E17] border border-[#D8CBB8] hover:bg-[#FAF6EB]'

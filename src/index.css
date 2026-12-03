@@ -168,7 +168,6 @@
 .btn-liquid-maroon,
 .btn-liquid-gold,
 .btn-liquid-ghost {
-  position: relative;
   overflow: hidden;
   isolation: isolate;
   -webkit-backdrop-filter: blur(18px) saturate(185%);
@@ -180,6 +179,13 @@
     border-color 200ms ease,
     background 220ms ease;
   will-change: transform;
+}
+
+.btn-liquid-glass:not(.fixed):not(.absolute):not(.sticky),
+.btn-liquid-maroon:not(.fixed):not(.absolute):not(.sticky),
+.btn-liquid-gold:not(.fixed):not(.absolute):not(.sticky),
+.btn-liquid-ghost:not(.fixed):not(.absolute):not(.sticky) {
+  position: relative;
 }
 
 /* Top liquid meniscus / Fresnel dome reflection */
@@ -500,6 +506,108 @@
   }
 }
 
+/* Color-Neutral Liquid Motion (preserves each button's own bg, border, and text colors) */
+.btn-liquid-motion {
+  overflow: hidden;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 240ms cubic-bezier(0.22, 1.35, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 180ms ease,
+    border-color 200ms ease,
+    background-color 220ms ease,
+    color 180ms ease,
+    opacity 180ms ease;
+  will-change: transform;
+}
+
+.btn-liquid-motion:not(.fixed):not(.absolute):not(.sticky) {
+  position: relative;
+}
+
+.btn-liquid-motion::before {
+  content: '';
+  position: absolute;
+  inset: 1px 1px 46% 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.02) 100%
+  );
+  opacity: 0.72;
+  transition: opacity 200ms ease;
+}
+
+.btn-liquid-motion::after {
+  content: '';
+  position: absolute;
+  inset: -20% -35%;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transform: translateX(-120%) skewX(-20deg);
+  background: linear-gradient(
+    110deg,
+    transparent 24%,
+    rgba(255, 255, 255, 0.45) 48%,
+    rgba(255, 255, 255, 0.14) 60%,
+    transparent 78%
+  );
+  transition:
+    transform 520ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 180ms ease;
+}
+
+.btn-liquid-motion > :not(.absolute) {
+  position: relative;
+  z-index: 1;
+}
+
+@media (hover: hover) {
+  .btn-liquid-motion:hover:not(:disabled) {
+    transform: translateY(-1.5px) scale(1.024);
+    filter: brightness(1.05);
+  }
+
+  .btn-liquid-motion:hover:not(:disabled)::after {
+    opacity: 1;
+    transform: translateX(125%) skewX(-20deg);
+  }
+}
+
+.btn-liquid-motion:active:not(:disabled) {
+  transform: translateY(0) scale(0.945);
+  filter: brightness(1.08);
+}
+
+.btn-liquid-motion:active:not(:disabled)::after {
+  opacity: 1;
+  transform: translateX(60%) skewX(-20deg);
+  transition-duration: 180ms;
+}
+
+.btn-liquid-motion:disabled {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-liquid-motion {
+    transition: opacity 150ms ease, background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+  .btn-liquid-motion:hover:not(:disabled),
+  .btn-liquid-motion:active:not(:disabled) {
+    transform: none;
+    filter: none;
+  }
+  .btn-liquid-motion::after {
+    display: none;
+  }
+}
+
 /* ============================================================================
  * iOS Liquid Glass Selected Word Highlight inside "AYAT UTUH" Detail Card
  * ============================================================================ */
@@ -753,7 +861,7 @@
   );
 }
 
-/* Base Mushaf Control Button (Crisp, non-blurring active/idle states) */
+/* Base Mushaf Control Button (Crisp, non-blurring active/idle states with liquid motion) */
 .lg-ctrl {
   position: relative;
   overflow: hidden;
@@ -763,9 +871,10 @@
   transition:
     background 180ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
     color 160ms ease,
-    transform 160ms cubic-bezier(0.22, 1.2, 0.36, 1);
+    transform 240ms cubic-bezier(0.22, 1.35, 0.36, 1);
+  will-change: transform;
 }
 
 .lg-ctrl::before {
@@ -778,15 +887,56 @@
   opacity: 0;
 }
 
-.lg-ctrl > * {
+.lg-ctrl::after {
+  content: '';
+  position: absolute;
+  inset: -20% -35%;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transform: translateX(-120%) skewX(-20deg);
+  background: linear-gradient(
+    110deg,
+    transparent 24%,
+    rgba(255, 255, 255, 0.45) 48%,
+    rgba(255, 255, 255, 0.14) 60%,
+    transparent 78%
+  );
+  transition:
+    transform 520ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 180ms ease;
+}
+
+.lg-ctrl > :not(.absolute) {
   position: relative;
   z-index: 1;
 }
 
+@media (hover: hover) {
+  .lg-ctrl:hover:not(:disabled) {
+    transform: translateY(-1.5px) scale(1.024);
+  }
+
+  .lg-ctrl:hover:not(:disabled)::after {
+    opacity: 1;
+    transform: translateX(125%) skewX(-20deg);
+  }
+}
+
 .lg-ctrl:active:not(:disabled) {
-  transform: scale(0.96);
+  transform: translateY(0) scale(0.945);
   opacity: 1;
   filter: none;
+}
+
+.lg-ctrl:active:not(:disabled)::after {
+  opacity: 1;
+  transform: translateX(60%) skewX(-20deg);
+  transition-duration: 180ms;
+}
+
+.lg-ctrl:disabled {
+  transform: none;
 }
 
 .lg-ctrl--idle-day {
@@ -1023,8 +1173,12 @@
   .lg-ctrl {
     transition: opacity 150ms ease, background 150ms ease, border-color 150ms ease, color 150ms ease;
   }
+  .lg-ctrl:hover:not(:disabled),
   .lg-ctrl:active:not(:disabled) {
     transform: none;
+  }
+  .lg-ctrl::after {
+    display: none;
   }
 }
 

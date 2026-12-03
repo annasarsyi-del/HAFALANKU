@@ -8,7 +8,6 @@ import {
   ChevronRight,
   LayoutGrid,
   ListChecks,
-  Lock,
   NotebookPen,
   Save,
   X,
@@ -35,9 +34,7 @@ import {
   resolveFluentAyahSet,
   resolveMemorizedAyahSet,
 } from '../utils/hafalanProgress';
-import { useProAccess } from '../lib/proAccess';
 import { AyahDetailView } from './AyahDetailView';
-import { ProUpgradeModal } from './ProUpgradeModal';
 import { QcfAyahText } from './QcfAyahText';
 
 const MAX_NOTES_LENGTH = 1000;
@@ -104,7 +101,6 @@ function formatTwoWordAyahPreview(rawText: string): string {
 }
 
 interface ChecklistTabViewProps {
-  userEmail?: string | null;
   selectedJuz: number | null;
   activePageNumber: number;
   selectedAyahIndex: number | null;
@@ -131,7 +127,6 @@ interface ChecklistTabViewProps {
 }
 
 export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
-  userEmail,
   selectedJuz,
   activePageNumber,
   selectedAyahIndex,
@@ -154,11 +149,6 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
   onSaveProgress,
 }) => {
   const { t } = useLanguage();
-  const { canAccessFeature } = useProAccess(userEmail);
-  const [proModalContext, setProModalContext] = useState<{
-    isOpen: boolean;
-    title?: string;
-  }>({ isOpen: false });
   const [juzSubViewMode, setJuzSubViewMode] = useState<'pages' | 'ayahs'>(
     'pages'
   );
@@ -314,24 +304,8 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
     [currentPage, currentProgress]
   );
 
-  // Coupled page-level & ayah-level toggle handlers (Free for Juz 30, Pro-gated for Juz 1-29 when !isPro)
-  const isCurrentJuzLocked =
-    currentPage !== null &&
-    !canAccessFeature('checklist', { juz: currentPage.j });
-
-  const openProModalForJuz = (juzNum: number) => {
-    setProModalContext({
-      isOpen: true,
-      title: t.checklist.proJuzContext(juzNum),
-    });
-  };
-
   const handleTogglePageMemorized = () => {
     if (!currentPage) return;
-    if (isCurrentJuzLocked) {
-      openProModalForJuz(currentPage.j);
-      return;
-    }
     void onSaveProgress(
       currentPage.p,
       buildTogglePageMemorizedUpdate(currentPage, isMemorized)
@@ -340,10 +314,6 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
 
   const handleTogglePageFluent = () => {
     if (!currentPage) return;
-    if (isCurrentJuzLocked) {
-      openProModalForJuz(currentPage.j);
-      return;
-    }
     void onSaveProgress(
       currentPage.p,
       buildTogglePageFluentUpdate(currentPage, isFluent)
@@ -352,10 +322,6 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
 
   const handleToggleAyahMemorized = (surahId: number, ayahNumber: number) => {
     if (!currentPage) return;
-    if (isCurrentJuzLocked) {
-      openProModalForJuz(currentPage.j);
-      return;
-    }
     void onSaveProgress(
       currentPage.p,
       buildToggleAyahMemorizedUpdate(
@@ -370,10 +336,6 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
 
   const handleToggleAyahFluent = (surahId: number, ayahNumber: number) => {
     if (!currentPage) return;
-    if (isCurrentJuzLocked) {
-      openProModalForJuz(currentPage.j);
-      return;
-    }
     void onSaveProgress(
       currentPage.p,
       buildToggleAyahFluentUpdate(
@@ -487,12 +449,6 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
                       <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full bg-[#4A1D24] text-[#FDFBF7] font-bold text-xs shadow-2xs tabular-nums">
                         {juz.juzNumber}
                       </div>
-                      {!canAccessFeature('checklist', { juz: juz.juzNumber }) && (
-                        <span className="inline-flex items-center gap-0.5 rounded-full bg-[#8E6F2C]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#8E6F2C]">
-                          <Lock className="h-2.5 w-2.5" />
-                          {t.checklist.proBadge}
-                        </span>
-                      )}
                     </div>
                     <span
                       dir="ltr"
@@ -626,7 +582,7 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
           <button
             type="button"
             onClick={() => setJuzSubViewMode('pages')}
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition-all cursor-pointer ${
+            className={`btn-liquid-motion inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold cursor-pointer ${
               juzSubViewMode === 'pages'
                 ? 'bg-[#4A1D24] text-[#FDFBF7] shadow-2xs'
                 : 'text-[#5A4A4F] hover:text-[#2D1A1F]'
@@ -638,7 +594,7 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
           <button
             type="button"
             onClick={() => setJuzSubViewMode('ayahs')}
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition-all cursor-pointer ${
+            className={`btn-liquid-motion inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold cursor-pointer ${
               juzSubViewMode === 'ayahs'
                 ? 'bg-[#4A1D24] text-[#FDFBF7] shadow-2xs'
                 : 'text-[#5A4A4F] hover:text-[#2D1A1F]'
@@ -750,7 +706,7 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
                   ref={isSelected ? activePagePillRef : null}
                   type="button"
                   onClick={() => onSelectPage(pg.p)}
-                  className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold tabular-nums transition-all cursor-pointer ${
+                  className={`btn-liquid-motion inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold tabular-nums cursor-pointer ${
                     isSelected
                       ? 'bg-[#4A1D24] border-[#4A1D24] text-[#FDFBF7] shadow-sm'
                       : pgFlu
@@ -1015,7 +971,7 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
             onClick={onOpenNotes}
             aria-label={t.detail.personalNotes}
             title={t.detail.personalNotes}
-            className="btn-liquid-glass relative inline-flex h-11 w-11 items-center justify-center rounded-full text-[#4A1D24] cursor-pointer transition-transform active:scale-95"
+            className="btn-liquid-glass inline-flex h-11 w-11 items-center justify-center rounded-full text-[#4A1D24] cursor-pointer"
           >
             <NotebookPen className="h-5 w-5 text-[#4A1D24]" />
             {hasSavedNote && (
@@ -1151,14 +1107,6 @@ export const ChecklistTabView: React.FC<ChecklistTabViewProps> = ({
         onToggleAyahFluent={handleToggleAyahFluent}
         onSelectIndex={(nextIdx) => onSelectAyahIndex(nextIdx, true)}
         onBack={onCloseAyahDetail}
-      />
-
-      {/* Upgrade Pro Modal for Juz 1-29 Checklist when !isPro */}
-      <ProUpgradeModal
-        isOpen={proModalContext.isOpen}
-        contextMessage={proModalContext.title}
-        userEmail={userEmail}
-        onClose={() => setProModalContext({ isOpen: false })}
       />
     </div>
   );

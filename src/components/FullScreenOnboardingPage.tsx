@@ -13,15 +13,12 @@ import {
   Cloud,
   Compass,
   Copy,
-  Crown,
   Download,
-  ExternalLink,
   EyeOff,
   Film,
   Globe,
   HardDrive,
   Headphones,
-  KeyRound,
   ListChecks,
   Loader2,
   LogIn,
@@ -68,10 +65,8 @@ import {
   type OfflineTafsirEditionKey,
   type TafsirOfflineSnapshot,
 } from '../lib/offlineMediaDb';
-import { getProPaymentUrl, useProAccess } from '../lib/proAccess';
 import { LanguageSelector } from './LanguageSelector';
 import { PromoVideoPlayer } from './PromoVideoPlayer';
-import { ProUpgradeModal } from './ProUpgradeModal';
 
 interface FullScreenOnboardingPageProps {
   isOpen: boolean;
@@ -158,18 +153,6 @@ export const FullScreenOnboardingPage: React.FC<
   );
   const { isInstallable, isInstalled, install } = usePWAInstall();
 
-  const {
-    isPro,
-    isException,
-    hasActivatedCode,
-    isTrialActive,
-    daysRemaining,
-    countdown,
-    isActivating,
-    activateWithCode,
-    canAccessFeature,
-  } = useProAccess(user?.email);
-
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const bottomSentinelRef = useRef<HTMLDivElement | null>(null);
 
@@ -177,8 +160,7 @@ export const FullScreenOnboardingPage: React.FC<
     detectInitialBrowserTab
   );
   const [copiedLink, setCopiedLink] = useState(false);
-  const [step3Skipped, setStep3Skipped] = useState(false);
-  const [step6Skipped, setStep6Skipped] = useState(false);
+  const [step5Skipped, setStep5Skipped] = useState(false);
   const [hasScrolledToBottom, setHasScrolledToBottom] = useState(false);
 
   const [selectedTafsirEdition, setSelectedTafsirEdition] =
@@ -186,16 +168,6 @@ export const FullScreenOnboardingPage: React.FC<
       () => DEFAULT_EDITION_BY_LANG[language] ?? 'mukhtasar'
     );
   const [selectedQariId, setSelectedQariId] = useState<string>(DEFAULT_QARI_ID);
-
-  const [showProModal, setShowProModal] = useState(false);
-  const [proModalContext, setProModalContext] = useState<string | undefined>(
-    undefined
-  );
-  const [proCodeInput, setProCodeInput] = useState('');
-  const [proCodeFeedback, setProCodeFeedback] = useState<{
-    type: 'success' | 'error';
-    text: string;
-  } | null>(null);
 
   // Sync default Tafsir edition when language changes if current one has 0 downloaded surahs
   useEffect(() => {
@@ -265,21 +237,20 @@ export const FullScreenOnboardingPage: React.FC<
 
   const step1Ready = isInstalled || status.homeScreenConfirmed;
   const step2Ready = status.gmailSignedIn;
-  const step3Ready = isException || hasActivatedCode || step3Skipped;
-  const step4Ready = status.mushafComplete;
-  const step5Ready = status.fullTafsirComplete;
-  const step6Ready = murottalSnapshot.totalSurahPackages > 0 || step6Skipped;
-  const step7Ready = hasScrolledToBottom;
+  const step3Ready = status.mushafComplete;
+  const step4Ready = status.fullTafsirComplete;
+  const step5Ready = murottalSnapshot.totalSurahPackages > 0 || step5Skipped;
+  const step6Ready = hasScrolledToBottom;
 
   const mandatoryCompletedCount = [
     step1Ready,
     step2Ready,
+    step3Ready,
     step4Ready,
-    step5Ready,
   ].filter(Boolean).length;
 
   const allMandatoryStepsReady =
-    step1Ready && step2Ready && step4Ready && step5Ready;
+    step1Ready && step2Ready && step3Ready && step4Ready;
   const canStartApplication = allMandatoryStepsReady && hasScrolledToBottom;
 
   const scrollToStep = (stepNumber: number) => {
@@ -307,23 +278,6 @@ export const FullScreenOnboardingPage: React.FC<
       document.body.removeChild(textarea);
       setCopiedLink(true);
       window.setTimeout(() => setCopiedLink(false), 2500);
-    }
-  };
-
-  const handleActivateProCode = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!proCodeInput.trim() || isActivating) return;
-    setProCodeFeedback(null);
-    const result = await activateWithCode(proCodeInput);
-    if (result.ok) {
-      setProCodeFeedback({ type: 'success', text: t.proModal.successMsg });
-      setProCodeInput('');
-    } else if (result.reason === 'already_used') {
-      setProCodeFeedback({ type: 'error', text: t.proModal.alreadyUsedMsg });
-    } else if (result.reason === 'network_error') {
-      setProCodeFeedback({ type: 'error', text: t.proModal.networkErrorMsg });
-    } else {
-      setProCodeFeedback({ type: 'error', text: t.proModal.errorMsg });
     }
   };
 
@@ -406,7 +360,7 @@ export const FullScreenOnboardingPage: React.FC<
     return getSurahDisplayName(surahId) || meta?.id || `${t.card.surahPrefix} ${surahId}`;
   };
 
-  // 10 Features list for Step 7
+  // 10 Features list for Step 6
   const showcaseFeatures = [
     {
       id: 'mushaf-flip',
@@ -506,33 +460,27 @@ export const FullScreenOnboardingPage: React.FC<
     },
     {
       num: 3,
-      shortTitle: '3. Paket Pro',
-      mandatory: false,
+      shortTitle: '3. Mushaf Offline',
+      mandatory: true,
       ready: step3Ready,
     },
     {
       num: 4,
-      shortTitle: '4. Mushaf Offline',
+      shortTitle: '4. 1 Tafsir Lengkap',
       mandatory: true,
       ready: step4Ready,
     },
     {
       num: 5,
-      shortTitle: '5. 1 Tafsir Lengkap',
-      mandatory: true,
+      shortTitle: '5. Audio Murottal',
+      mandatory: false,
       ready: step5Ready,
     },
     {
       num: 6,
-      shortTitle: '6. Audio Murottal',
-      mandatory: false,
-      ready: step6Ready,
-    },
-    {
-      num: 7,
-      shortTitle: '7. Panduan & Mulai',
+      shortTitle: '6. Panduan & Mulai',
       mandatory: true,
-      ready: step7Ready && allMandatoryStepsReady,
+      ready: step6Ready && allMandatoryStepsReady,
     },
   ];
 
@@ -542,11 +490,11 @@ export const FullScreenOnboardingPage: React.FC<
       onScroll={checkScrollBottom}
       role="dialog"
       aria-modal="true"
-      aria-label="Panduan Persiapan Awal Aplikasi Hafalanku (7 Langkah)"
+      aria-label="Panduan Persiapan Awal Aplikasi Hafalanku (6 Langkah)"
       data-no-splash-dismiss="true"
       className="fixed inset-0 z-[85] h-dvh w-screen overflow-y-auto overflow-x-hidden bg-[#F4EDE1] text-[#241C15] selection:bg-[#4A0E17] selection:text-[#FAF6EB]"
     >
-      {/* Opaque Sticky Top Bar with 7-Step Quick Navigation & Readiness Counter */}
+      {/* Opaque Sticky Top Bar with 6-Step Quick Navigation & Readiness Counter */}
       <header className="sticky top-0 z-30 border-b border-[#C8B79E] bg-[#FAF6EB] pt-safe shadow-sm">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 py-3 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -559,9 +507,14 @@ export const FullScreenOnboardingPage: React.FC<
                 />
               </div>
               <div className="min-w-0">
-                <h1 className="truncate text-sm sm:text-base font-bold text-[#4A0E17]">
-                  Panduan Persiapan Aplikasi · 7 Langkah
-                </h1>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="truncate text-sm sm:text-base font-bold text-[#4A0E17]">
+                    Panduan Persiapan Aplikasi · 6 Langkah
+                  </h1>
+                  <span className="inline-flex items-center rounded-full border border-[#1E5E33]/30 bg-[#1E5E33]/12 px-2 py-0.5 text-[10px] font-bold text-[#1E5E33]">
+                    100% Gratis Selamanya · Semua Fitur Terbuka
+                  </span>
+                </div>
                 <p className="text-[11px] font-semibold text-[#6A5A5F] tabular-nums">
                   Syarat Wajib Terpenuhi: {mandatoryCompletedCount} / 4 Langkah
                   {' · '}
@@ -580,7 +533,7 @@ export const FullScreenOnboardingPage: React.FC<
                   onClick={onExitReplay}
                   title={t.onboarding.exitReplayBtn}
                   aria-label={t.onboarding.exitReplayBtn}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#C8B79E] bg-[#F3ECE0] px-3 py-1.5 text-xs font-bold text-[#4A0E17] hover:bg-[#EAE0D0] transition-colors cursor-pointer"
+                  className="btn-liquid-motion inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#C8B79E] bg-[#F3ECE0] px-3 py-1.5 text-xs font-bold text-[#4A0E17] hover:bg-[#EAE0D0] cursor-pointer"
                 >
                   <X className="h-4 w-4 shrink-0" />
                   <span className="hidden sm:inline">
@@ -591,9 +544,9 @@ export const FullScreenOnboardingPage: React.FC<
             </div>
           </div>
 
-          {/* 7-Step Quick Jump Bar */}
+          {/* 6-Step Quick Jump Bar */}
           <nav
-            aria-label="Daftar 7 Langkah Onboarding"
+            aria-label="Daftar 6 Langkah Onboarding"
             className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1"
           >
             {stepSummaryChips.map((chip) => (
@@ -601,7 +554,7 @@ export const FullScreenOnboardingPage: React.FC<
                 key={chip.num}
                 type="button"
                 onClick={() => scrollToStep(chip.num)}
-                className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                className={`btn-liquid-motion inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer ${
                   chip.ready
                     ? 'border-[#1E5E33]/40 bg-[#1E5E33]/12 text-[#1E5E33]'
                     : chip.mandatory
@@ -623,8 +576,18 @@ export const FullScreenOnboardingPage: React.FC<
         </div>
       </header>
 
-      {/* Main Single-Page 7-Step Content */}
+      {/* Main Single-Page 6-Step Content */}
       <main className="mx-auto max-w-4xl px-4 sm:px-6 py-6 sm:py-8 space-y-6 pb-20">
+        {/* Highlight Banner: 100% Gratis Seluruh Fitur */}
+        <div className="rounded-2xl border border-[#1E5E33]/35 bg-[#E3ECE4]/70 px-4 py-3 text-xs sm:text-sm text-[#1E5E33] flex items-start gap-2.5">
+          <CheckCircle2 className="h-4.5 w-4.5 shrink-0 mt-0.5" />
+          <p className="leading-relaxed">
+            <strong>100% Gratis Sejak Hari Pertama:</strong> Seluruh fitur
+            Hafalanku (Sembunyikan Ayat, Ayat Mutasyabihat, Ceklist 30 Juz,
+            Pengingat Harian, dan semua Qari Dunia) terbuka penuh secara gratis
+            tanpa biaya, kode aktivasi, atau batas waktu percobaan.
+          </p>
+        </div>
         {/* ===================================================================
          * LANGKAH 1 — TAMBAHKAN APLIKASI KE LAYAR UTAMA (WAJIB)
          * =================================================================== */}
@@ -695,7 +658,7 @@ export const FullScreenOnboardingPage: React.FC<
                   await install();
                   onConfirmHomeScreen(true);
                 }}
-                className="flex w-full min-h-[44px] items-center justify-center gap-2 rounded-2xl bg-[#1E5E33] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-[#174927] transition-colors cursor-pointer"
+                className="btn-liquid-motion flex w-full min-h-[44px] items-center justify-center gap-2 rounded-2xl bg-[#1E5E33] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-[#174927] cursor-pointer"
               >
                 <Download className="h-4 w-4 shrink-0" />
                 <span>{tutorialContent.autoInstallBtn}</span>
@@ -718,7 +681,7 @@ export const FullScreenOnboardingPage: React.FC<
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setActiveBrowser(id)}
-                  className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                  className={`btn-liquid-motion flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-bold whitespace-nowrap cursor-pointer ${
                     isActive
                       ? 'bg-[#4A0E17] text-[#FAF6EB] shadow-xs'
                       : 'text-[#4A0E17]/85 hover:bg-[#FAF6EB]/70'
@@ -790,7 +753,7 @@ export const FullScreenOnboardingPage: React.FC<
             <button
               type="button"
               onClick={() => void handleCopyLink()}
-              className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-[#C8B79E] bg-white px-4 py-2 text-xs font-bold text-[#4A0E17] hover:bg-[#EFE7D8] transition-colors cursor-pointer"
+              className="btn-liquid-motion inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-[#C8B79E] bg-white px-4 py-2 text-xs font-bold text-[#4A0E17] hover:bg-[#EFE7D8] cursor-pointer"
             >
               {copiedLink ? (
                 <>
@@ -813,7 +776,7 @@ export const FullScreenOnboardingPage: React.FC<
                 onConfirmHomeScreen(true);
                 scrollToStep(2);
               }}
-              className={`flex-1 inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+              className={`btn-liquid-motion flex-1 inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-bold cursor-pointer ${
                 step1Ready
                   ? 'bg-[#1E5E33] text-white hover:bg-[#174927]'
                   : 'bg-[#4A0E17] text-[#FAF6EB] hover:bg-[#3A0B12]'
@@ -921,7 +884,7 @@ export const FullScreenOnboardingPage: React.FC<
               <button
                 type="button"
                 onClick={() => scrollToStep(3)}
-                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#1E5E33] px-4 py-2 text-xs font-bold text-white hover:bg-[#174927] transition-colors cursor-pointer shrink-0"
+                className="btn-liquid-motion inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#1E5E33] px-4 py-2 text-xs font-bold text-white hover:bg-[#174927] cursor-pointer shrink-0"
               >
                 <span>Lanjut ke Langkah 3</span>
                 <ChevronRight className="h-4 w-4 rtl:rotate-180" />
@@ -949,7 +912,7 @@ export const FullScreenOnboardingPage: React.FC<
                 onClick={async () => {
                   await onSignIn();
                 }}
-                className="flex w-full min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#4A0E17] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] hover:bg-[#3A0B12] disabled:opacity-50 transition-colors cursor-pointer"
+                className="btn-liquid-motion flex w-full min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#4A0E17] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] hover:bg-[#3A0B12] disabled:opacity-50 cursor-pointer"
               >
                 <LogIn className="h-4 w-4 shrink-0" />
                 <span>
@@ -961,258 +924,26 @@ export const FullScreenOnboardingPage: React.FC<
         </section>
 
         {/* ===================================================================
-         * LANGKAH 3 — PILIHAN MEMBELI PAKET PRO (TIDAK WAJIB / BISA DILEWATI)
+         * LANGKAH 3 — UNDUH TAMPILAN MUSHAF OFFLINE 604 HALAMAN (WAJIB)
          * =================================================================== */}
         <section
           id="onboarding-step-3"
           aria-labelledby="step-3-heading"
           className={`scroll-mt-32 rounded-3xl border-2 bg-[#FAF6EB] p-5 sm:p-6 shadow-sm space-y-4 transition-colors ${
-            step3Ready ? 'border-[#1E5E33]/45' : 'border-[#C8B79E]'
-          }`}
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DFD3C0] pb-3.5">
-            <div className="flex items-start gap-3 min-w-0">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#8C6D33] text-sm font-bold text-white shadow-2xs tabular-nums">
-                3
-              </div>
-              <div className="min-w-0">
-                <span className="rounded-md border border-[#C8B79E] bg-[#EDE3D2] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#5B4628]">
-                  Langkah 3 · Tidak Wajib / Bisa Dilewati
-                </span>
-                <h2
-                  id="step-3-heading"
-                  className="mt-1 text-base sm:text-lg font-bold text-[#241C15]"
-                >
-                  Pilihan Membeli Paket Hafalanku Pro (Opsional)
-                </h2>
-                <p className="mt-0.5 text-xs sm:text-sm text-[#4A3B40]">
-                  Juz 30 tetap gratis selamanya dan seluruh akun baru menikmati
-                  masa uji coba Pro gratis selama 30 hari. Anda dapat membeli
-                  atau memasukkan kode aktivasi Pro sekarang, atau langsung
-                  melewatinya.
-                </p>
-              </div>
-            </div>
-
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold shrink-0 ${
-                isException || hasActivatedCode
-                  ? 'bg-[#1E5E33] text-white'
-                  : step3Skipped
-                    ? 'bg-[#1E5E33]/15 text-[#1E5E33] border border-[#1E5E33]/30'
-                    : 'border border-[#C8B79E] bg-[#EDE3D2] text-[#5B4628]'
-              }`}
-            >
-              {isException || hasActivatedCode ? (
-                <>
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>Sudah Selesai / Pro Aktif</span>
-                </>
-              ) : step3Skipped ? (
-                <>
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>Dilewati (Siap Lanjut)</span>
-                </>
-              ) : (
-                <span>Opsional / Bisa Dilewati</span>
-              )}
-            </span>
-          </div>
-
-          {/* Pro Benefits & Trial Summary Card */}
-          <div className="rounded-2xl border border-[#D8CBB8] bg-white p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Crown className="h-4.5 w-4.5 text-[#D4A843] shrink-0" />
-                <span className="text-xs sm:text-sm font-bold text-[#4A0E17]">
-                  {isException
-                    ? t.proModal.proStatusPermanent
-                    : hasActivatedCode
-                      ? t.proModal.proStatusActiveCode
-                      : isTrialActive
-                        ? t.proModal.trialFreeMonthBanner
-                        : t.proModal.proStatusExpired}
-                </span>
-              </div>
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${
-                  isPro
-                    ? 'bg-[#1E5E33] text-white'
-                    : 'bg-[#4A0E17] text-[#FAF6EB]'
-                }`}
-              >
-                {isException || hasActivatedCode
-                  ? 'PRO AKTIF'
-                  : isTrialActive
-                    ? `Trial Gratis (${daysRemaining} Hari)`
-                    : 'Trial Berakhir'}
-              </span>
-            </div>
-
-            {!isException && !hasActivatedCode && (
-              <div className="grid grid-cols-4 gap-2" dir="ltr">
-                {[
-                  { value: countdown.days, label: t.proModal.countdownDays },
-                  { value: countdown.hours, label: t.proModal.countdownHours },
-                  {
-                    value: countdown.minutes,
-                    label: t.proModal.countdownMinutes,
-                  },
-                  {
-                    value: countdown.seconds,
-                    label: t.proModal.countdownSeconds,
-                  },
-                ].map((unit, idx) => (
-                  <div
-                    key={idx}
-                    className="flex flex-col items-center justify-center rounded-xl border border-[#D8CBB8] bg-[#FAF6EB] py-2 px-1.5"
-                  >
-                    <span className="font-mono text-sm sm:text-base font-bold text-[#4A0E17] tabular-nums leading-none">
-                      {String(unit.value).padStart(2, '0')}
-                    </span>
-                    <span className="mt-1 text-[10px] font-semibold text-[#6B5A4D]">
-                      {unit.label}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#3D2E32]">
-              <div className="rounded-xl bg-[#FAF6EB] px-3 py-2 border border-[#EAE0D0]">
-                <strong>1. Sembunyikan Ayat</strong> · Uji hafalan interaktif
-              </div>
-              <div className="rounded-xl bg-[#FAF6EB] px-3 py-2 border border-[#EAE0D0]">
-                <strong>2. Ayat Mutasyabihat</strong> · Kemiripan ayat
-                Al-Jadwal Adz-Dzahabi
-              </div>
-              <div className="rounded-xl bg-[#FAF6EB] px-3 py-2 border border-[#EAE0D0]">
-                <strong>3. Checklist Juz 2–29</strong> · Juz 30 tetap gratis
-              </div>
-              <div className="rounded-xl bg-[#FAF6EB] px-3 py-2 border border-[#EAE0D0]">
-                <strong>4. Pengingat & Qari Dunia</strong> · Notifikasi & Qari
-                internasional
-              </div>
-            </div>
-
-            {!isException && !hasActivatedCode && (
-              <div className="space-y-2.5 pt-1">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <a
-                    href={getProPaymentUrl(language)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#4A0E17] px-4 py-2 text-xs font-bold text-[#FAF6EB] hover:bg-[#3A0B12] transition-colors cursor-pointer"
-                  >
-                    <span>{t.proModal.buyProBtn}</span>
-                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#E5C158]" />
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setProModalContext(undefined);
-                      setShowProModal(true);
-                    }}
-                    className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#4A0E17]/30 bg-[#FAF6EB] px-4 py-2 text-xs font-bold text-[#4A0E17] hover:bg-[#EFE7D6] transition-colors cursor-pointer"
-                  >
-                    <span>{t.proModal.infoProShortBtn}</span>
-                  </button>
-                </div>
-
-                {/* Inline Activation Code Input */}
-                <form
-                  onSubmit={handleActivateProCode}
-                  className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
-                >
-                  <div className="relative flex-1">
-                    <KeyRound className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8E6F2C]" />
-                    <input
-                      type="text"
-                      value={proCodeInput}
-                      disabled={isActivating}
-                      onChange={(e) => {
-                        setProCodeInput(e.target.value);
-                        if (proCodeFeedback) setProCodeFeedback(null);
-                      }}
-                      placeholder={t.proModal.codePlaceholder}
-                      className="w-full min-h-[40px] rounded-xl border border-[#C8B79E] bg-[#FAF6EB] ps-9 pe-3 text-xs font-semibold text-[#241C15] placeholder:text-[#8C7B6E] focus:border-[#4A0E17] focus:outline-none"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={isActivating || !proCodeInput.trim()}
-                    className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#4A0E17] px-4 py-2 text-xs font-bold text-[#FAF6EB] hover:bg-[#3A0B12] disabled:opacity-50 transition-colors cursor-pointer shrink-0"
-                  >
-                    {isActivating && (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0 text-[#E5C158]" />
-                    )}
-                    <span>
-                      {isActivating
-                        ? t.proModal.activatingBtn
-                        : t.proModal.activateBtn}
-                    </span>
-                  </button>
-                </form>
-
-                {proCodeFeedback && (
-                  <p
-                    className={`text-xs font-bold flex items-center gap-1.5 ${
-                      proCodeFeedback.type === 'success'
-                        ? 'text-[#1E5E33]'
-                        : 'text-[#8B1E24]'
-                    }`}
-                  >
-                    {proCodeFeedback.type === 'success' ? (
-                      <CheckCircle2 className="h-4 w-4 shrink-0" />
-                    ) : (
-                      <AlertCircle className="h-4 w-4 shrink-0" />
-                    )}
-                    <span>{proCodeFeedback.text}</span>
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Explicit Skip Button for Step 3 */}
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => {
-                setStep3Skipped(true);
-                scrollToStep(4);
-              }}
-              className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border-2 border-[#4A0E17]/25 bg-white px-5 py-2 text-xs sm:text-sm font-bold text-[#4A0E17] hover:bg-[#EFE7D8] transition-colors cursor-pointer"
-            >
-              <SkipForward className="h-4 w-4 shrink-0" />
-              <span>
-                Lewati Langkah Paket Pro · Lanjut ke Langkah 4 (Unduh Mushaf)
-              </span>
-            </button>
-          </div>
-        </section>
-
-        {/* ===================================================================
-         * LANGKAH 4 — UNDUH TAMPILAN MUSHAF OFFLINE 604 HALAMAN (WAJIB)
-         * =================================================================== */}
-        <section
-          id="onboarding-step-4"
-          aria-labelledby="step-4-heading"
-          className={`scroll-mt-32 rounded-3xl border-2 bg-[#FAF6EB] p-5 sm:p-6 shadow-sm space-y-4 transition-colors ${
-            step4Ready ? 'border-[#1E5E33]/50' : 'border-[#4A0E17]/35'
+            step3Ready ? 'border-[#1E5E33]/50' : 'border-[#4A0E17]/35'
           }`}
         >
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DFD3C0] pb-3.5">
             <div className="flex items-start gap-3 min-w-0">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#4A0E17] text-sm font-bold text-[#FAF6EB] shadow-2xs tabular-nums">
-                4
+                3
               </div>
               <div className="min-w-0">
                 <span className="rounded-md bg-[#4A0E17] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FAF6EB]">
-                  Langkah 4 · Wajib
+                  Langkah 3 · Wajib
                 </span>
                 <h2
-                  id="step-4-heading"
+                  id="step-3-heading"
                   className="mt-1 text-base sm:text-lg font-bold text-[#241C15]"
                 >
                   Unduh Tampilan Mushaf Madinah Offline (604 Halaman)
@@ -1227,12 +958,12 @@ export const FullScreenOnboardingPage: React.FC<
 
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold shrink-0 ${
-                step4Ready
+                step3Ready
                   ? 'bg-[#1E5E33] text-white'
                   : 'border border-[#8B1E24]/35 bg-[#8B1E24]/12 text-[#8B1E24]'
               }`}
             >
-              {step4Ready ? (
+              {step3Ready ? (
                 <>
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
                   <span>Sudah Selesai / Siap (604/604)</span>
@@ -1254,14 +985,14 @@ export const FullScreenOnboardingPage: React.FC<
               <div className="flex items-center gap-3 min-w-0">
                 <div
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                    step4Ready
+                    step3Ready
                       ? 'bg-[#1E5E33] text-white'
                       : isMushafDownloading
                         ? 'bg-[#4A0E17] text-[#FAF6EB]'
                         : 'bg-[#EAE0D0] text-[#4A0E17]'
                   }`}
                 >
-                  {step4Ready ? (
+                  {step3Ready ? (
                     <CheckCircle2 className="h-5 w-5" />
                   ) : isMushafDownloading ? (
                     <Loader2 className="h-5 w-5 animate-spin" />
@@ -1291,7 +1022,7 @@ export const FullScreenOnboardingPage: React.FC<
             <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#EAE0D0]">
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
-                  step4Ready ? 'bg-[#1E5E33]' : 'bg-[#4A0E17]'
+                  step3Ready ? 'bg-[#1E5E33]' : 'bg-[#4A0E17]'
                 }`}
                 style={{ width: `${mushafProgressPct}%` }}
               />
@@ -1312,12 +1043,12 @@ export const FullScreenOnboardingPage: React.FC<
                 <button
                   type="button"
                   onClick={() => mushafOfflineManager.pauseDownload()}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-[#4A0E17] bg-[#FAF6EB] px-4 py-2 text-xs sm:text-sm font-bold text-[#4A0E17] hover:bg-[#EFE7D6] cursor-pointer"
+                  className="btn-liquid-motion inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-[#4A0E17] bg-[#FAF6EB] px-4 py-2 text-xs sm:text-sm font-bold text-[#4A0E17] hover:bg-[#EFE7D6] cursor-pointer"
                 >
                   <Pause className="h-4 w-4 shrink-0" />
                   <span>{t.edgeMenu.pauseDownloadBtn}</span>
                 </button>
-              ) : step4Ready ? (
+              ) : step3Ready ? (
                 <div className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#1E5E33]/35 bg-[#1E5E33]/10 px-4 py-2.5 text-xs sm:text-sm font-bold text-[#1E5E33]">
                   <span className="inline-flex items-center gap-2">
                     <CheckCircle2 className="h-4.5 w-4.5 shrink-0" />
@@ -1327,10 +1058,10 @@ export const FullScreenOnboardingPage: React.FC<
                   </span>
                   <button
                     type="button"
-                    onClick={() => scrollToStep(5)}
+                    onClick={() => scrollToStep(4)}
                     className="underline hover:no-underline cursor-pointer shrink-0"
                   >
-                    Lanjut Langkah 5 →
+                    Lanjut Langkah 4 →
                   </button>
                 </div>
               ) : (
@@ -1338,7 +1069,7 @@ export const FullScreenOnboardingPage: React.FC<
                   type="button"
                   disabled={!isOnline}
                   onClick={() => void mushafOfflineManager.startDownloadAll()}
-                  className="flex w-full min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#4A0E17] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] hover:bg-[#3A0B12] disabled:opacity-50 transition-colors cursor-pointer"
+                  className="btn-liquid-motion flex w-full min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#4A0E17] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] hover:bg-[#3A0B12] disabled:opacity-50 cursor-pointer"
                 >
                   <Download className="h-4 w-4 shrink-0" />
                   <span>
@@ -1353,26 +1084,26 @@ export const FullScreenOnboardingPage: React.FC<
         </section>
 
         {/* ===================================================================
-         * LANGKAH 5 — UNDUH MINIMAL 1 TAFSIR LENGKAP 114 SURAT (WAJIB)
+         * LANGKAH 4 — UNDUH MINIMAL 1 TAFSIR LENGKAP 114 SURAT (WAJIB)
          * =================================================================== */}
         <section
-          id="onboarding-step-5"
-          aria-labelledby="step-5-heading"
+          id="onboarding-step-4"
+          aria-labelledby="step-4-heading"
           className={`scroll-mt-32 rounded-3xl border-2 bg-[#FAF6EB] p-5 sm:p-6 shadow-sm space-y-4 transition-colors ${
-            step5Ready ? 'border-[#1E5E33]/50' : 'border-[#4A0E17]/35'
+            step4Ready ? 'border-[#1E5E33]/50' : 'border-[#4A0E17]/35'
           }`}
         >
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DFD3C0] pb-3.5">
             <div className="flex items-start gap-3 min-w-0">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#4A0E17] text-sm font-bold text-[#FAF6EB] shadow-2xs tabular-nums">
-                5
+                4
               </div>
               <div className="min-w-0">
                 <span className="rounded-md bg-[#4A0E17] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FAF6EB]">
-                  Langkah 5 · Wajib (Minimal 1 Kitab Lengkap 114 Surat)
+                  Langkah 4 · Wajib (Minimal 1 Kitab Lengkap 114 Surat)
                 </span>
                 <h2
-                  id="step-5-heading"
+                  id="step-4-heading"
                   className="mt-1 text-base sm:text-lg font-bold text-[#241C15]"
                 >
                   Unduh Minimal 1 Kitab Tafsir Lengkap (114 Surat Penuh)
@@ -1387,12 +1118,12 @@ export const FullScreenOnboardingPage: React.FC<
 
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold shrink-0 ${
-                step5Ready
+                step4Ready
                   ? 'bg-[#1E5E33] text-white'
                   : 'border border-[#8B1E24]/35 bg-[#8B1E24]/12 text-[#8B1E24]'
               }`}
             >
-              {step5Ready ? (
+              {step4Ready ? (
                 <>
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
                   <span>
@@ -1413,7 +1144,7 @@ export const FullScreenOnboardingPage: React.FC<
           </div>
 
           {/* Explicit Requirement Indicator Banner */}
-          {step5Ready ? (
+          {step4Ready ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#1E5E33]/35 bg-[#1E5E33]/10 px-4 py-3 text-xs sm:text-sm font-bold text-[#1E5E33]">
               <span className="inline-flex items-center gap-2">
                 <CheckCircle2 className="h-4.5 w-4.5 shrink-0" />
@@ -1424,10 +1155,10 @@ export const FullScreenOnboardingPage: React.FC<
               </span>
               <button
                 type="button"
-                onClick={() => scrollToStep(6)}
+                onClick={() => scrollToStep(5)}
                 className="underline hover:no-underline cursor-pointer shrink-0"
               >
-                Lanjut Langkah 6 →
+                Lanjut Langkah 5 →
               </button>
             </div>
           ) : (
@@ -1438,7 +1169,7 @@ export const FullScreenOnboardingPage: React.FC<
                   <p>
                     <strong>Belum Memenuhi Syarat:</strong> Anda baru mengunduh
                     maksimal <strong>{status.maxTafsirSurahCount} / 114</strong>{' '}
-                    surat pada satu kitab. Syarat Langkah 5 mewajibkan minimal{' '}
+                    surat pada satu kitab. Syarat Langkah 4 mewajibkan minimal{' '}
                     <strong>1 kitab tafsir lengkap 114 surat</strong> (tidak
                     cukup hanya 1 surat atau 1 juz).
                   </p>
@@ -1551,7 +1282,7 @@ export const FullScreenOnboardingPage: React.FC<
                   selectedTafsirEdition,
                 ])
               }
-              className="flex w-full min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#4A0E17] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] hover:bg-[#3A0B12] disabled:opacity-50 transition-colors cursor-pointer"
+              className="btn-liquid-motion flex w-full min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#4A0E17] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] hover:bg-[#3A0B12] disabled:opacity-50 cursor-pointer"
             >
               {selectedEditionSavedCount >= 114 ? (
                 <>
@@ -1576,34 +1307,34 @@ export const FullScreenOnboardingPage: React.FC<
         </section>
 
         {/* ===================================================================
-         * LANGKAH 6 — UNDUH AUDIO MUROTTAL (TIDAK WAJIB / BISA DILEWATI)
+         * LANGKAH 5 — UNDUH AUDIO MUROTTAL (TIDAK WAJIB / BISA DILEWATI)
          * =================================================================== */}
         <section
-          id="onboarding-step-6"
-          aria-labelledby="step-6-heading"
+          id="onboarding-step-5"
+          aria-labelledby="step-5-heading"
           className={`scroll-mt-32 rounded-3xl border-2 bg-[#FAF6EB] p-5 sm:p-6 shadow-sm space-y-4 transition-colors ${
-            step6Ready ? 'border-[#1E5E33]/45' : 'border-[#C8B79E]'
+            step5Ready ? 'border-[#1E5E33]/45' : 'border-[#C8B79E]'
           }`}
         >
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DFD3C0] pb-3.5">
             <div className="flex items-start gap-3 min-w-0">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#8C6D33] text-sm font-bold text-white shadow-2xs tabular-nums">
-                6
+                5
               </div>
               <div className="min-w-0">
                 <span className="rounded-md border border-[#C8B79E] bg-[#EDE3D2] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#5B4628]">
-                  Langkah 6 · Tidak Wajib / Bisa Dilewati
+                  Langkah 5 · Tidak Wajib / Bisa Dilewati
                 </span>
                 <h2
-                  id="step-6-heading"
+                  id="step-5-heading"
                   className="mt-1 text-base sm:text-lg font-bold text-[#241C15]"
                 >
-                  Unduh Audio Murottal Offline (Opsional)
+                  Unduh Audio Murottal Offline (Opsional · Semua Qari Gratis)
                 </h2>
                 <p className="mt-0.5 text-xs sm:text-sm text-[#4A3B40]">
-                  Unduh audio tilawah Qari pilihan untuk pemutaran murottal
-                  offline tanpa kuota internet, atau lewati langkah ini jika
-                  ingin mengunduhnya nanti.
+                  Pilih dan unduh audio tilawah dari seluruh Qari pilihan secara
+                  gratis untuk pemutaran murottal offline tanpa kuota internet,
+                  atau lewati langkah ini jika ingin mengunduhnya nanti.
                 </p>
               </div>
             </div>
@@ -1612,7 +1343,7 @@ export const FullScreenOnboardingPage: React.FC<
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold shrink-0 ${
                 murottalSnapshot.totalSurahPackages > 0
                   ? 'bg-[#1E5E33] text-white'
-                  : step6Skipped
+                  : step5Skipped
                     ? 'bg-[#1E5E33]/15 text-[#1E5E33] border border-[#1E5E33]/30'
                     : 'border border-[#C8B79E] bg-[#EDE3D2] text-[#5B4628]'
               }`}
@@ -1624,7 +1355,7 @@ export const FullScreenOnboardingPage: React.FC<
                     Sudah Selesai ({murottalSnapshot.totalSurahPackages} Surat)
                   </span>
                 </>
-              ) : step6Skipped ? (
+              ) : step5Skipped ? (
                 <>
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
                   <span>Dilewati (Siap Lanjut)</span>
@@ -1651,15 +1382,7 @@ export const FullScreenOnboardingPage: React.FC<
             <select
               value={selectedQariId}
               aria-label={t.offlineMedia.qariSelectAria}
-              onChange={(e) => {
-                const nextId = e.target.value;
-                if (!canAccessFeature('qari', { qariId: nextId })) {
-                  setProModalContext(t.proModal.benefit5Title);
-                  setShowProModal(true);
-                  return;
-                }
-                setSelectedQariId(nextId);
-              }}
+              onChange={(e) => setSelectedQariId(e.target.value)}
               className="w-full min-h-[40px] rounded-xl border border-[#C8B79E] bg-[#FAF6EB] px-3 py-2 text-xs sm:text-sm font-bold text-[#241C15] focus:border-[#4A0E17] focus:outline-none cursor-pointer"
             >
               <optgroup label={t.audioPlayer.legendaryGroup}>
@@ -1667,11 +1390,9 @@ export const FullScreenOnboardingPage: React.FC<
                   const savedCount =
                     murottalSnapshot.downloadedByQari[q.id]?.length ?? 0;
                   const maxCount = getAvailableSurahsForQari(q).length;
-                  const isLocked = !canAccessFeature('qari', { qariId: q.id });
                   return (
                     <option key={q.id} value={q.id}>
                       {q.name} ({savedCount}/{maxCount})
-                      {isLocked ? ` · ${t.checklist.proBadge}` : ''}
                     </option>
                   );
                 })}
@@ -1681,11 +1402,9 @@ export const FullScreenOnboardingPage: React.FC<
                   const savedCount =
                     murottalSnapshot.downloadedByQari[q.id]?.length ?? 0;
                   const maxCount = getAvailableSurahsForQari(q).length;
-                  const isLocked = !canAccessFeature('qari', { qariId: q.id });
                   return (
                     <option key={q.id} value={q.id}>
                       {q.name} ({savedCount}/{maxCount})
-                      {isLocked ? ` · ${t.checklist.proBadge}` : ''}
                     </option>
                   );
                 })}
@@ -1744,7 +1463,7 @@ export const FullScreenOnboardingPage: React.FC<
                     JUZ_30_SURAHS
                   )
                 }
-                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#C8B79E] bg-[#FAF6EB] px-3 py-2 text-xs font-bold text-[#4A0E17] hover:bg-[#EFE7D6] disabled:opacity-50 cursor-pointer"
+                className="btn-liquid-motion inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#C8B79E] bg-[#FAF6EB] px-3 py-2 text-xs font-bold text-[#4A0E17] hover:bg-[#EFE7D6] disabled:opacity-50 cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5 shrink-0" />
                 <span>{t.offlineMedia.juz30Tag}</span>
@@ -1759,7 +1478,7 @@ export const FullScreenOnboardingPage: React.FC<
                     POPULAR_SURAHS
                   )
                 }
-                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#C8B79E] bg-[#FAF6EB] px-3 py-2 text-xs font-bold text-[#4A0E17] hover:bg-[#EFE7D6] disabled:opacity-50 cursor-pointer"
+                className="btn-liquid-motion inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#C8B79E] bg-[#FAF6EB] px-3 py-2 text-xs font-bold text-[#4A0E17] hover:bg-[#EFE7D6] disabled:opacity-50 cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5 shrink-0" />
                 <span>{t.offlineMedia.selectedSurahsTag}</span>
@@ -1775,7 +1494,7 @@ export const FullScreenOnboardingPage: React.FC<
                 onClick={() =>
                   void murottalOfflineManager.downloadAllForQari(activeQari.id)
                 }
-                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#4A0E17] px-3 py-2 text-xs font-bold text-[#FAF6EB] hover:bg-[#3A0B12] disabled:opacity-50 cursor-pointer"
+                className="btn-liquid-motion inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#4A0E17] px-3 py-2 text-xs font-bold text-[#FAF6EB] hover:bg-[#3A0B12] disabled:opacity-50 cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">
@@ -1791,30 +1510,30 @@ export const FullScreenOnboardingPage: React.FC<
             </div>
           </div>
 
-          {/* Explicit Skip Button for Step 6 */}
+          {/* Explicit Skip Button for Step 5 */}
           <div className="flex justify-end">
             <button
               type="button"
               onClick={() => {
-                setStep6Skipped(true);
-                scrollToStep(7);
+                setStep5Skipped(true);
+                scrollToStep(6);
               }}
-              className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border-2 border-[#4A0E17]/25 bg-white px-5 py-2 text-xs sm:text-sm font-bold text-[#4A0E17] hover:bg-[#EFE7D8] transition-colors cursor-pointer"
+              className="btn-liquid-motion inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border-2 border-[#4A0E17]/25 bg-white px-5 py-2 text-xs sm:text-sm font-bold text-[#4A0E17] hover:bg-[#EFE7D8] cursor-pointer"
             >
               <SkipForward className="h-4 w-4 shrink-0" />
               <span>
-                Lewati Unduh Audio · Lanjut ke Langkah 7 (Panduan Lengkap)
+                Lewati Unduh Audio · Lanjut ke Langkah 6 (Panduan Lengkap)
               </span>
             </button>
           </div>
         </section>
 
         {/* ===================================================================
-         * LANGKAH 7 — PANDUAN LENGKAP & TOMBOL MULAI APLIKASI (WAJIB SCROLL SAMPAI BAWAH)
+         * LANGKAH 6 — PANDUAN LENGKAP & TOMBOL MULAI APLIKASI (WAJIB SCROLL SAMPAI BAWAH)
          * =================================================================== */}
         <section
-          id="onboarding-step-7"
-          aria-labelledby="step-7-heading"
+          id="onboarding-step-6"
+          aria-labelledby="step-6-heading"
           className={`scroll-mt-32 rounded-3xl border-2 bg-[#FAF6EB] p-5 sm:p-6 shadow-sm space-y-6 transition-colors ${
             canStartApplication
               ? 'border-[#1E5E33]/50'
@@ -1824,17 +1543,17 @@ export const FullScreenOnboardingPage: React.FC<
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DFD3C0] pb-3.5">
             <div className="flex items-start gap-3 min-w-0">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#4A0E17] text-sm font-bold text-[#FAF6EB] shadow-2xs tabular-nums">
-                7
+                6
               </div>
               <div className="min-w-0">
                 <span className="rounded-md bg-[#4A0E17] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FAF6EB]">
-                  Langkah 7 · Wajib Scroll Sampai Bawah
+                  Langkah 6 · Wajib Scroll Sampai Bawah
                 </span>
                 <h2
-                  id="step-7-heading"
+                  id="step-6-heading"
                   className="mt-1 text-base sm:text-lg font-bold text-[#241C15]"
                 >
-                  Panduan Lengkap 10 Fitur & Tombol Mulai Aplikasi
+                  Panduan Lengkap 10 Fitur Gratis & Tombol Mulai Aplikasi
                 </h2>
                 <p className="mt-0.5 text-xs sm:text-sm text-[#4A3B40]">
                   Pelajari ringkasan 10 fitur utama dan video panduan di bawah
@@ -1985,27 +1704,27 @@ export const FullScreenOnboardingPage: React.FC<
                     : 'Belum Masuk Akun Gmail',
                 },
                 {
-                  stepNum: 4,
+                  stepNum: 3,
                   label:
-                    'Langkah 4 (Wajib): Unduh Tampilan Mushaf Offline (604 Halaman)',
-                  ready: step4Ready,
-                  detail: step4Ready
+                    'Langkah 3 (Wajib): Unduh Tampilan Mushaf Offline (604 Halaman)',
+                  ready: step3Ready,
+                  detail: step3Ready
                     ? 'Sudah Selesai (604/604 Halaman)'
                     : `Baru ${mushafSnapshot.downloadedPages}/${mushafSnapshot.totalPages} Halaman`,
                 },
                 {
-                  stepNum: 5,
+                  stepNum: 4,
                   label:
-                    'Langkah 5 (Wajib): Unduh Minimal 1 Kitab Tafsir Lengkap (114 Surat)',
-                  ready: step5Ready,
-                  detail: step5Ready
+                    'Langkah 4 (Wajib): Unduh Minimal 1 Kitab Tafsir Lengkap (114 Surat)',
+                  ready: step4Ready,
+                  detail: step4Ready
                     ? `Sudah Selesai (${status.completeTafsirEditions.length} Kitab Lengkap 114 Surat)`
                     : `Belum Ada Kitab 114 Surat (${status.maxTafsirSurahCount}/114 Surat)`,
                 },
                 {
-                  stepNum: 7,
+                  stepNum: 6,
                   label:
-                    'Langkah 7 (Wajib): Scroll Panduan Lengkap Sampai Paling Bawah',
+                    'Langkah 6 (Wajib): Scroll Panduan Lengkap Sampai Paling Bawah',
                   ready: hasScrolledToBottom,
                   detail: hasScrolledToBottom
                     ? 'Sudah Scroll Sampai Bawah'
@@ -2041,11 +1760,11 @@ export const FullScreenOnboardingPage: React.FC<
                     >
                       {req.detail}
                     </span>
-                    {!req.ready && req.stepNum !== 7 && (
+                    {!req.ready && req.stepNum !== 6 && (
                       <button
                         type="button"
                         onClick={() => scrollToStep(req.stepNum)}
-                        className="rounded-lg bg-[#4A0E17] px-2.5 py-1 text-[11px] font-bold text-[#FAF6EB] hover:bg-[#3A0B12] cursor-pointer"
+                        className="btn-liquid-motion rounded-lg bg-[#4A0E17] px-2.5 py-1 text-[11px] font-bold text-[#FAF6EB] hover:bg-[#3A0B12] cursor-pointer"
                       >
                         Ke Langkah {req.stepNum}
                       </button>
@@ -2064,7 +1783,7 @@ export const FullScreenOnboardingPage: React.FC<
                 <span>
                   Tombol <strong>Mulai Aplikasi</strong> akan aktif secara
                   otomatis setelah seluruh langkah <strong>WAJIB</strong>{' '}
-                  (Langkah 1, Langkah 2, Langkah 4, dan Langkah 5 minimal 1
+                  (Langkah 1, Langkah 2, Langkah 3, dan Langkah 4 minimal 1
                   tafsir lengkap 114 surat) terpenuhi dan Anda telah menggulir
                   hingga bagian paling bawah halaman ini.
                 </span>
@@ -2076,9 +1795,9 @@ export const FullScreenOnboardingPage: React.FC<
               type="button"
               disabled={!canStartApplication}
               onClick={onCompleteOnboarding}
-              className={`flex w-full min-h-[52px] items-center justify-center gap-2.5 rounded-2xl px-6 py-3.5 text-sm sm:text-base font-bold shadow-md transition-all ${
+              className={`btn-liquid-motion flex w-full min-h-[52px] items-center justify-center gap-2.5 rounded-2xl px-6 py-3.5 text-sm sm:text-base font-bold shadow-md ${
                 canStartApplication
-                  ? 'bg-[#1E5E33] text-white hover:bg-[#174927] active:scale-[0.99] cursor-pointer'
+                  ? 'bg-[#1E5E33] text-white hover:bg-[#174927] cursor-pointer'
                   : 'bg-[#C8B79E] text-[#5A4A4F] opacity-75 cursor-not-allowed'
               }`}
             >
@@ -2093,15 +1812,6 @@ export const FullScreenOnboardingPage: React.FC<
         </section>
       </main>
 
-      <ProUpgradeModal
-        isOpen={showProModal}
-        contextMessage={proModalContext}
-        onClose={() => {
-          setShowProModal(false);
-          setProModalContext(undefined);
-        }}
-        userEmail={user?.email}
-      />
     </div>,
     document.body
   );

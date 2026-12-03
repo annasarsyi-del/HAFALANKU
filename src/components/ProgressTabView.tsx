@@ -71,11 +71,10 @@ export const ProgressTabView: React.FC<ProgressTabViewProps> = ({
   bookmarkCount,
   progressMap,
   isTilawahPlaying,
-  onToggleTilawah,
   onOpenJuzInChecklist,
   onOpenMushafPage,
 }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const juzSummaries = useMemo<JuzProgressSummary[]>(() => {
     return PAGES_BY_JUZ.map(({ juzNumber, startPage, endPage, pages }) => {
       let memorizedCount = 0;
@@ -115,10 +114,10 @@ export const ProgressTabView: React.FC<ProgressTabViewProps> = ({
 
   return (
     <div className="space-y-5 pb-24">
-      {/* 1. Motivational Verse Banner (QS. Al-Hijr: 9) + Audio Tilawah Player */}
+      {/* 1. Motivational Verse Banner (QS. Al-Hijr: 9) */}
       <section
         aria-label={t.splash.surahRef}
-        className="rounded-3xl border border-[#CDB89E]/60 bg-[#F5EFE2] p-5 sm:p-6 shadow-[0_6px_24px_rgba(74,29,36,0.06)] space-y-4"
+        className="rounded-3xl border border-[#CDB89E]/60 bg-[#F5EFE2] p-5 sm:p-6 shadow-[0_6px_24px_rgba(74,29,36,0.06)]"
       >
         <div className="mx-auto max-w-2xl text-center space-y-1.5">
           <QcfAyahText
@@ -130,56 +129,11 @@ export const ProgressTabView: React.FC<ProgressTabViewProps> = ({
             className="text-[24px] sm:text-[29px] leading-[1.85] text-[#4A1D24]"
           />
           <p className="text-xs sm:text-sm font-medium leading-relaxed text-[#4A3B40]">
-            {t.splash.ayahTranslation}{' '}
-            <span className="font-semibold text-[#8E6F2C]">
+            {language !== 'ar' && <>{t.splash.ayahTranslation} </>}
+            <span className="font-semibold text-[#2D6A4F]">
               {t.splash.surahRef}
             </span>
           </p>
-        </div>
-
-        {/* Tilawah Audio Player Bar (Syekh Al-Husari) */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 w-full overflow-hidden rounded-2xl border border-[#CDB89E]/55 bg-[#FAF6EE] p-4">
-          <div className="flex items-center gap-3 w-full min-w-0">
-            <div
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
-                isTilawahPlaying
-                  ? 'bg-[#2D6A4F] text-[#FAF6EB]'
-                  : 'bg-[#4A1D24] text-[#FAF6EB]'
-              }`}
-            >
-              <Volume2 className="h-4.5 w-4.5" />
-            </div>
-            <div className="min-w-0 flex-1 text-start space-y-0.5">
-              <p className="text-xs sm:text-sm font-bold text-[#2D1A1F] whitespace-normal break-words leading-snug">
-                {t.progressTab.tilawahTitle}
-              </p>
-              <p className="text-[11px] sm:text-xs text-[#6A5A5F] whitespace-normal break-words leading-snug">
-                {t.progressTab.tilawahSubtitle}
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onToggleTilawah}
-            className={`inline-flex min-h-[42px] w-full sm:w-auto max-w-full shrink-0 items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-bold text-center whitespace-normal leading-snug transition-all active:scale-95 cursor-pointer ${
-              isTilawahPlaying
-                ? 'bg-[#2D6A4F] text-[#FAF6EB] shadow-sm'
-                : 'bg-[#4A1D24] text-[#FDFBF7] shadow-sm hover:bg-[#3A161C]'
-            }`}
-          >
-            {isTilawahPlaying ? (
-              <>
-                <Pause className="h-3.5 w-3.5 shrink-0 fill-current" />
-                <span>{t.overview.tilawahButtonPause}</span>
-              </>
-            ) : (
-              <>
-                <Play className="h-3.5 w-3.5 shrink-0 fill-current" />
-                <span>{t.overview.tilawahButtonPlay}</span>
-              </>
-            )}
-          </button>
         </div>
       </section>
 
@@ -384,7 +338,7 @@ export const ProgressTabView: React.FC<ProgressTabViewProps> = ({
                     onClick={() => onOpenMushafPage(juz.startPage)}
                     aria-label={t.progressTab.openMushafAria(juz.juzNumber)}
                     title={t.progressTab.openMushafTitle(juz.juzNumber)}
-                    className="inline-flex min-h-[30px] items-center gap-1 rounded-full border border-[#D8CBB8] bg-[#FAF6EE] px-2.5 py-0.5 text-[11px] font-semibold text-[#4A1D24] hover:bg-[#EFE7D6] active:scale-95 cursor-pointer shrink-0"
+                    className="btn-liquid-motion inline-flex min-h-[30px] items-center gap-1 rounded-full border border-[#D8CBB8] bg-[#FAF6EE] px-2.5 py-0.5 text-[11px] font-semibold text-[#4A1D24] hover:bg-[#EFE7D6] cursor-pointer shrink-0"
                   >
                     <BookOpen className="h-3 w-3 text-[#8E6F2C]" />
                     <span>{t.progressTab.mushafBtn}</span>

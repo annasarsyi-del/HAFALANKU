@@ -19,7 +19,7 @@ const blobPromiseCache = new Map<AppLanguageCode, Promise<Blob | null>>();
 const objectUrlCache = new Map<AppLanguageCode, string>();
 
 function isValidMp4Bytes(buffer: ArrayBuffer): boolean {
-  if (buffer.byteLength < 12) return false;
+  if (buffer.byteLength < 100_000) return false;
   const view = new Uint8Array(buffer, 4, 4);
   // ISO BMFF MP4 signature: 'ftyp' at bytes 4..7
   return (
@@ -30,9 +30,25 @@ function isValidMp4Bytes(buffer: ArrayBuffer): boolean {
   );
 }
 
+async function fetchVerifiedMp4Buffer(
+  videoPath: string,
+  cacheMode: RequestCache
+): Promise<ArrayBuffer | null> {
+  const response = await fetch(videoPath, {
+    credentials: 'same-origin',
+    cache: cacheMode,
+    headers: {
+      Accept: 'video/mp4,application/octet-stream',
+    },
+  });
+  if (!response.ok) return null;
+  const buffer = await response.arrayBuffer();
+  return isValidMp4Bytes(buffer) ? buffer : null;
+}
+
 /**
  * Fetches the localized promo MP4 with same-origin credentials and verifies it is a real MP4 binary
- * (not an auth HTML redirect). Cached per language code in memory.
+ * (not an auth or SPA HTML redirect). Cached per language code in memory.
  */
 export async function fetchPromoVideoBlob(
   lang: AppLanguageCode
@@ -43,13 +59,11 @@ export async function fetchPromoVideoBlob(
   const videoPath = getPromoVideoPath(lang);
   const promise = (async () => {
     try {
-      const response = await fetch(videoPath, {
-        credentials: 'same-origin',
-        cache: 'default',
-      });
-      if (!response.ok) return null;
-      const buffer = await response.arrayBuffer();
-      if (!isValidMp4Bytes(buffer)) return null;
+      let buffer = await fetchVerifiedMp4Buffer(videoPath, 'no-cache');
+      if (!buffer) {
+        buffer = await fetchVerifiedMp4Buffer(videoPath, 'reload');
+      }
+      if (!buffer) return null;
       return new Blob([buffer], { type: 'video/mp4' });
     } catch {
       return null;
@@ -134,28 +148,21 @@ export async function triggerDirectPromoDownload(
 ): Promise<boolean> {
   const filename = getPromoFilename(lang);
   const blob = await fetchPromoVideoBlob(lang);
-  if (blob) {
-    const objectUrl = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = objectUrl;
-    a.download = filename;
-    a.rel = 'noopener noreferrer';
-    a.style.display = 'none';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
-    return true;
+  if (!blob) {
+    return false;
   }
 
+  const objectUrl = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = getPromoVideoPath(lang);
+  a.href = objectUrl;
   a.download = filename;
   a.rel = 'noopener noreferrer';
+  a.style.display = 'none';
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  return false;
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+  return true;
 }
 
 /**
@@ -166,7 +173,7 @@ export async function triggerDirectPromoDownload(
  */
 export async function downloadPromoViaChrome(
   lang: AppLanguageCode
-): Promise<'redirected' | 'downloaded'> {
+): Promise<'redirected' | 'downloaded' | 'failed'> {
   const { needsChromeRedirect } = detectDeviceBrowser();
   if (needsChromeRedirect) {
     const chromeUrl = getChromeDownloadRedirectUrl(lang);
@@ -174,8 +181,8 @@ export async function downloadPromoViaChrome(
     return 'redirected';
   }
 
-  await triggerDirectPromoDownload(lang);
-  return 'downloaded';
+  const ok = await triggerDirectPromoDownload(lang);
+  return ok ? 'downloaded' : 'failed';
 }
 
 /**
@@ -183,7 +190,7 @@ export async function downloadPromoViaChrome(
  */
 export async function shareOrSavePromoVideo(
   lang: AppLanguageCode
-): Promise<'shared' | 'downloaded' | 'cancelled'> {
+): Promise<'shared' | 'downloaded' | 'cancelled' | 'failed'> {
   const content = getPromoVideoContent(lang);
   const filename = getPromoFilename(lang);
   const blob = await fetchPromoVideoBlob(lang);
@@ -209,8 +216,8 @@ export async function shareOrSavePromoVideo(
     }
   }
 
-  await triggerDirectPromoDownload(lang);
-  return 'downloaded';
+  const ok = await triggerDirectPromoDownload(lang);
+  return ok ? 'downloaded' : 'failed';
 }
 
 export async function copyPromoCaption(lang: AppLanguageCode): Promise<void> {

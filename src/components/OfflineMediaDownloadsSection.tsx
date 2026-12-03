@@ -37,15 +37,12 @@ import {
   type OfflineTafsirEditionKey,
   type TafsirOfflineSnapshot,
 } from '../lib/offlineMediaDb';
-import { useProAccess } from '../lib/proAccess';
 
 interface OfflineMediaDownloadsSectionProps {
   isOnline: boolean;
   isDrawerOpen: boolean;
   forcedTab?: 'murottal' | 'tafsir' | null;
   singleMode?: 'murottal' | 'tafsir';
-  userEmail?: string | null;
-  onRequirePro?: (contextMessage?: string) => void;
 }
 
 const JUZ_30_SURAHS = Array.from({ length: 37 }, (_, i) => 78 + i);
@@ -58,11 +55,8 @@ export const OfflineMediaDownloadsSection: React.FC<
   isDrawerOpen,
   forcedTab = null,
   singleMode,
-  userEmail,
-  onRequirePro,
 }) => {
   const { t } = useLanguage();
-  const { canAccessFeature } = useProAccess(userEmail);
   const [activeTab, setActiveTab] = useState<'murottal' | 'tafsir'>(
     singleMode ?? forcedTab ?? 'murottal'
   );
@@ -82,12 +76,6 @@ export const OfflineMediaDownloadsSection: React.FC<
     () => murottalOfflineManager.getSnapshot()
   );
   const [selectedQariId, setSelectedQariId] = useState<string>(DEFAULT_QARI_ID);
-
-  useEffect(() => {
-    if (!canAccessFeature('qari', { qariId: selectedQariId })) {
-      setSelectedQariId(DEFAULT_QARI_ID);
-    }
-  }, [canAccessFeature, selectedQariId]);
   const [murottalSearch, setMurottalSearch] = useState('');
   const [selectedMurottalSurahs, setSelectedMurottalSurahs] = useState<
     Set<number>
@@ -256,7 +244,7 @@ export const OfflineMediaDownloadsSection: React.FC<
               role="tab"
               aria-selected={effectiveTab === 'murottal'}
               onClick={() => setActiveTab('murottal')}
-              className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+              className={`btn-liquid-motion inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold cursor-pointer whitespace-nowrap ${
                 effectiveTab === 'murottal'
                   ? 'bg-[#4A0E17] text-[#FAF6EE] shadow-xs'
                   : 'text-[#4A0E17]/80 hover:bg-white/60'
@@ -270,7 +258,7 @@ export const OfflineMediaDownloadsSection: React.FC<
               role="tab"
               aria-selected={effectiveTab === 'tafsir'}
               onClick={() => setActiveTab('tafsir')}
-              className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+              className={`btn-liquid-motion inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold cursor-pointer whitespace-nowrap ${
                 effectiveTab === 'tafsir'
                   ? 'bg-[#4A0E17] text-[#FAF6EE] shadow-xs'
                   : 'text-[#4A0E17]/80 hover:bg-white/60'
@@ -311,7 +299,7 @@ export const OfflineMediaDownloadsSection: React.FC<
                   onClick={() => void murottalOfflineManager.clearAll()}
                   title={t.edgeMenu.clearOfflineTitle}
                   aria-label={t.edgeMenu.clearOfflineAria}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#8B1E24]/25 bg-[#8B1E24]/8 text-[#8B1E24] hover:bg-[#8B1E24]/15 cursor-pointer"
+                  className="btn-liquid-motion inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#8B1E24]/25 bg-[#8B1E24]/8 text-[#8B1E24] hover:bg-[#8B1E24]/15 cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -326,10 +314,6 @@ export const OfflineMediaDownloadsSection: React.FC<
                 aria-label={t.offlineMedia.qariSelectAria}
                 onChange={(e) => {
                   const nextId = e.target.value;
-                  if (!canAccessFeature('qari', { qariId: nextId })) {
-                    onRequirePro?.(t.proModal.benefit5Title);
-                    return;
-                  }
                   setSelectedQariId(nextId);
                   setSelectedMurottalSurahs(new Set());
                 }}
@@ -340,11 +324,9 @@ export const OfflineMediaDownloadsSection: React.FC<
                     const savedCount =
                       murottalState.downloadedByQari[q.id]?.length ?? 0;
                     const maxCount = getAvailableSurahsForQari(q).length;
-                    const isLocked = !canAccessFeature('qari', { qariId: q.id });
                     return (
                       <option key={q.id} value={q.id}>
                         {q.name} ({savedCount}/{maxCount})
-                        {isLocked ? ` · ${t.checklist.proBadge}` : ''}
                       </option>
                     );
                   })}
@@ -354,11 +336,9 @@ export const OfflineMediaDownloadsSection: React.FC<
                     const savedCount =
                       murottalState.downloadedByQari[q.id]?.length ?? 0;
                     const maxCount = getAvailableSurahsForQari(q).length;
-                    const isLocked = !canAccessFeature('qari', { qariId: q.id });
                     return (
                       <option key={q.id} value={q.id}>
                         {q.name} ({savedCount}/{maxCount})
-                        {isLocked ? ` · ${t.checklist.proBadge}` : ''}
                       </option>
                     );
                   })}
@@ -446,7 +426,7 @@ export const OfflineMediaDownloadsSection: React.FC<
                       JUZ_30_SURAHS
                     )
                   }
-                  className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-xl border border-[#CDB89E] bg-[#FAF6EE] px-2.5 py-1.5 text-[11px] font-bold text-[#4A0E17] hover:bg-[#EFE7D6] disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                  className="btn-liquid-motion inline-flex min-h-[36px] items-center justify-center gap-1 rounded-xl border border-[#CDB89E] bg-[#FAF6EE] px-2.5 py-1.5 text-[11px] font-bold text-[#4A0E17] hover:bg-[#EFE7D6] disabled:opacity-50 cursor-pointer whitespace-nowrap"
                 >
                   <Download className="h-3 w-3 shrink-0" />
                   <span className="truncate">{t.offlineMedia.juz30Tag}</span>
@@ -461,7 +441,7 @@ export const OfflineMediaDownloadsSection: React.FC<
                       POPULAR_SURAHS
                     )
                   }
-                  className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-xl border border-[#CDB89E] bg-[#FAF6EE] px-2.5 py-1.5 text-[11px] font-bold text-[#4A0E17] hover:bg-[#EFE7D6] disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                  className="btn-liquid-motion inline-flex min-h-[36px] items-center justify-center gap-1 rounded-xl border border-[#CDB89E] bg-[#FAF6EE] px-2.5 py-1.5 text-[11px] font-bold text-[#4A0E17] hover:bg-[#EFE7D6] disabled:opacity-50 cursor-pointer whitespace-nowrap"
                 >
                   <Download className="h-3 w-3 shrink-0" />
                   <span className="truncate">{t.offlineMedia.selectedSurahsTag}</span>
@@ -472,7 +452,7 @@ export const OfflineMediaDownloadsSection: React.FC<
               <button
                 type="button"
                 onClick={() => setIsMurottalListExpanded((prev) => !prev)}
-                className="flex w-full min-h-[36px] items-center justify-between gap-2 rounded-xl border border-[#CDB89E] bg-[#FAF6EE] px-3 py-1.5 text-[11px] font-bold text-[#4A0E17] hover:bg-[#EFE7D6] transition-colors cursor-pointer"
+                className="btn-liquid-motion flex w-full min-h-[36px] items-center justify-between gap-2 rounded-xl border border-[#CDB89E] bg-[#FAF6EE] px-3 py-1.5 text-[11px] font-bold text-[#4A0E17] hover:bg-[#EFE7D6] cursor-pointer"
               >
                 <span className="truncate">
                   {t.offlineMedia.managePerSurahBtn} ({availableQariSurahs.length})
@@ -509,7 +489,7 @@ export const OfflineMediaDownloadsSection: React.FC<
                           targets
                         );
                       }}
-                      className="flex w-full min-h-[34px] items-center justify-center gap-1.5 rounded-xl bg-[#2D6A4F] px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-50 cursor-pointer"
+                      className="btn-liquid-motion flex w-full min-h-[34px] items-center justify-center gap-1.5 rounded-xl bg-[#2D6A4F] px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-50 cursor-pointer"
                     >
                       <Download className="h-3.5 w-3.5" />
                       <span>
@@ -650,7 +630,7 @@ export const OfflineMediaDownloadsSection: React.FC<
                   onClick={() => void tafsirOfflineManager.clearAll()}
                   title={t.offlineMedia.clearAllTafsirBtn}
                   aria-label={t.offlineMedia.clearAllTafsirBtn}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#8B1E24]/25 bg-[#8B1E24]/8 text-[#8B1E24] hover:bg-[#8B1E24]/15 cursor-pointer"
+                  className="btn-liquid-motion inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#8B1E24]/25 bg-[#8B1E24]/8 text-[#8B1E24] hover:bg-[#8B1E24]/15 cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -674,7 +654,7 @@ export const OfflineMediaDownloadsSection: React.FC<
                         ).map((e) => e.key)
                       )
                     }
-                    className="rounded-lg border border-[#CDB89E] bg-[#FAF6EE] px-2 py-0.5 text-[10px] font-bold text-[#4A0E17] hover:bg-[#EFE7D6] cursor-pointer"
+                    className="btn-liquid-motion rounded-lg border border-[#CDB89E] bg-[#FAF6EE] px-2 py-0.5 text-[10px] font-bold text-[#4A0E17] hover:bg-[#EFE7D6] cursor-pointer"
                   >
                     {t.offlineMedia.selectAll10Btn}
                   </button>
@@ -682,7 +662,7 @@ export const OfflineMediaDownloadsSection: React.FC<
                     <button
                       type="button"
                       onClick={() => setSelectedKitabs(['mukhtasar'])}
-                      className="rounded-lg border border-[#E3D8C5] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#6A5A5F] hover:text-[#4A0E17] cursor-pointer"
+                      className="btn-liquid-motion rounded-lg border border-[#E3D8C5] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#6A5A5F] hover:text-[#4A0E17] cursor-pointer"
                     >
                       {t.offlineMedia.resetBtn}
                     </button>
@@ -847,7 +827,7 @@ export const OfflineMediaDownloadsSection: React.FC<
                   key={tab.id}
                   type="button"
                   onClick={() => setTafsirScope(tab.id)}
-                  className={`min-h-[30px] rounded-lg px-2 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`btn-liquid-motion min-h-[30px] rounded-lg px-2 text-[11px] font-bold cursor-pointer whitespace-nowrap ${
                     tafsirScope === tab.id
                       ? 'bg-white text-[#4A0E17] shadow-2xs'
                       : 'text-[#5B4C3E] hover:text-[#4A0E17]'
@@ -888,7 +868,7 @@ export const OfflineMediaDownloadsSection: React.FC<
                           }
                         }}
                         title={`${t.offlineMedia.juzScopeLabel(juzNum)} (${surahCount})`}
-                        className={`inline-flex min-h-[34px] items-center justify-center gap-0.5 rounded-xl border text-[11px] font-bold tabular-nums transition-colors cursor-pointer disabled:opacity-45 ${
+                        className={`btn-liquid-motion inline-flex min-h-[34px] items-center justify-center gap-0.5 rounded-xl border text-[11px] font-bold tabular-nums cursor-pointer disabled:opacity-45 ${
                           allSelectedKitabsSaved
                             ? 'border-[#2D6A4F]/40 bg-[#2D6A4F]/12 text-[#1E5E33]'
                             : 'border-[#CDB89E] bg-[#FAF6EE] text-[#4A0E17] hover:bg-[#EFE7D6]'
@@ -930,7 +910,7 @@ export const OfflineMediaDownloadsSection: React.FC<
                         targets
                       );
                     }}
-                    className="flex w-full min-h-[34px] items-center justify-center gap-1.5 rounded-xl bg-[#2D6A4F] px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-50 cursor-pointer"
+                    className="btn-liquid-motion flex w-full min-h-[34px] items-center justify-center gap-1.5 rounded-xl bg-[#2D6A4F] px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-50 cursor-pointer"
                   >
                     <Download className="h-3.5 w-3.5" />
                     <span>

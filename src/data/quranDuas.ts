@@ -40,24 +40,23 @@ export const QURAN_DUAS: QuranDuaItem[] = [
   {
     id: 'taha-25-28',
     category: 'hafalan-ilmu',
-    title: 'Doa Kelapangan Dada & Kelancaran Lisan',
+    title: 'Doa Kelapangan Dada & Kemudahan Urusan',
     surahNumber: 20,
     ayahStart: 25,
     ayahEnd: 28,
-    referenceLabel: 'QS. Taha: 25–28',
+    referenceLabel: 'QS. Thaha: 25–28',
     translation:
-      'Ya Tuhanku, lapangkanlah dadaku, mudahkanlah untukku urusanku, dan lepaskanlah kekakuan dari lidahku, agar mereka mengerti perkataanku.',
+      'Ya Tuhanku, lapangkanlah dadaku, dan mudahkanlah untukku urusanku, dan lepaskanlah kekakuan dari lidahku, agar mereka mengerti perkataanku.',
   },
   {
     id: 'taha-114',
     category: 'hafalan-ilmu',
-    title: 'Doa Tambahan Ilmu yang Bermanfaat',
+    title: 'Doa Memohon Ilmu yang Bermanfaat',
     surahNumber: 20,
     ayahStart: 114,
     ayahEnd: 114,
-    referenceLabel: 'QS. Taha: 114',
-    translation:
-      'Ya Tuhanku, tambahkanlah ilmu kepadaku.',
+    referenceLabel: 'QS. Thaha: 114',
+    translation: 'Ya Tuhanku, tambahkanlah ilmu kepadaku.',
   },
   {
     id: 'al-baqarah-32',
@@ -198,7 +197,7 @@ export const QURAN_DUAS: QuranDuaItem[] = [
   {
     id: 'al-baqarah-201',
     category: 'dunia-akhirat',
-    title: 'Doa Kebaikan Dunia & Akhirat (Sapu Jagat)',
+    title: 'Doa Kebaikan Dunia & Akhirat',
     surahNumber: 2,
     ayahStart: 201,
     ayahEnd: 201,

@@ -133,7 +133,7 @@ export const MushafSurahInfoModal: React.FC<MushafSurahInfoModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label={labels.closeAria}
-              className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+              className={`btn-liquid-motion flex h-10 w-10 items-center justify-center rounded-full cursor-pointer ${
                 isNightMode
                   ? 'text-[#D6CFC2] hover:bg-white/10'
                   : 'text-[#5C4938] hover:bg-black/5'

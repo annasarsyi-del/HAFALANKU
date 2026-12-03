@@ -748,7 +748,7 @@ export const TikrarMandiriWidget: React.FC<TikrarMandiriWidgetProps> = ({
                       ? t.tikrar.soundOnTitle
                       : t.tikrar.soundOffTitle
                   }
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/12 text-white hover:bg-white/22 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                  className="btn-liquid-motion flex h-9 w-9 items-center justify-center rounded-full bg-white/12 text-white hover:bg-white/22 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                 >
                   {tikrar.soundEnabled ? (
                     <Volume2 className="h-4 w-4" />
@@ -801,7 +801,7 @@ export const TikrarMandiriWidget: React.FC<TikrarMandiriWidgetProps> = ({
                           type="button"
                           onClick={() => handleSelectTarget(option)}
                           aria-pressed={active}
-                          className={`min-h-[32px] rounded-lg px-2.5 py-1 text-xs font-bold tabular-nums whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D6A4F] ${
+                          className={`btn-liquid-motion min-h-[32px] rounded-lg px-2.5 py-1 text-xs font-bold tabular-nums whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D6A4F] ${
                             active
                               ? 'bg-[#2D6A4F] text-white shadow-xs'
                               : 'bg-[#ECE7DA] text-[#3F5348] border border-[#D8D2C3]/80 hover:bg-[#E1ECDF] hover:text-[#2D6A4F]'
@@ -837,7 +837,7 @@ export const TikrarMandiriWidget: React.FC<TikrarMandiriWidgetProps> = ({
                   onClick={handleDecrement}
                   disabled={tikrar.count === 0}
                   aria-label={t.tikrar.minusOneAria}
-                  className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1 rounded-xl border border-[#D4CEBE] bg-[#F2EDE2] px-3.5 sm:px-4 text-sm font-bold text-[#3B4C42] tabular-nums whitespace-nowrap transition-all duration-150 hover:bg-[#E8E2D3] active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D6A4F]"
+                  className="btn-liquid-motion inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1 rounded-xl border border-[#D4CEBE] bg-[#F2EDE2] px-3.5 sm:px-4 text-sm font-bold text-[#3B4C42] tabular-nums whitespace-nowrap hover:bg-[#E8E2D3] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D6A4F]"
                 >
                   <Minus className="h-3.5 w-3.5 stroke-[2.5]" />
                   <span>1</span>
@@ -846,7 +846,7 @@ export const TikrarMandiriWidget: React.FC<TikrarMandiriWidgetProps> = ({
                 <button
                   type="button"
                   onClick={handleIncrement}
-                  className="inline-flex flex-1 min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-[#2D6A4F] px-4 text-sm sm:text-base font-bold text-white shadow-[0_6px_16px_rgba(45,106,79,0.28)] whitespace-nowrap transition-all duration-150 hover:bg-[#245740] active:scale-[0.97] active:bg-[#1E4A36] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D6A4F] focus-visible:ring-offset-2"
+                  className="btn-liquid-motion inline-flex flex-1 min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-[#2D6A4F] px-4 text-sm sm:text-base font-bold text-white shadow-[0_6px_16px_rgba(45,106,79,0.28)] whitespace-nowrap hover:bg-[#245740] active:bg-[#1E4A36] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D6A4F] focus-visible:ring-offset-2"
                 >
                   <Plus className="h-4.5 w-4.5 stroke-[2.75]" />
                   <span>{t.tikrar.plusOneBtn}</span>
@@ -857,7 +857,7 @@ export const TikrarMandiriWidget: React.FC<TikrarMandiriWidgetProps> = ({
                   onClick={handleReset}
                   disabled={tikrar.count === 0}
                   aria-label={t.tikrar.resetAria}
-                  className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#D4CEBE] bg-[#F2EDE2] px-3.5 sm:px-4 text-xs sm:text-sm font-semibold text-[#5B524A] whitespace-nowrap transition-all duration-150 hover:bg-[#F3E5E3] hover:border-[#CFA8A3] hover:text-[#6B1F27] active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D6A4F]"
+                  className="btn-liquid-motion inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#D4CEBE] bg-[#F2EDE2] px-3.5 sm:px-4 text-xs sm:text-sm font-semibold text-[#5B524A] whitespace-nowrap hover:bg-[#F3E5E3] hover:border-[#CFA8A3] hover:text-[#6B1F27] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D6A4F]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>{t.tikrar.resetBtn}</span>

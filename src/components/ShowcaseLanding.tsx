@@ -149,6 +149,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
   const [promoDownloadStatus, setPromoDownloadStatus] = useState<string | null>(
     null
   );
+  const [isDownloadingPromo, setIsDownloadingPromo] = useState(false);
 
   const { needsChromeRedirect } = detectDeviceBrowser();
 
@@ -157,26 +158,40 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
   }, [language]);
 
   const handleChromePromoDownload = async () => {
+    if (isDownloadingPromo) return;
+    setIsDownloadingPromo(true);
     setPromoDownloadStatus(
       needsChromeRedirect
         ? promoUi.statusOpeningChrome
         : promoUi.statusPreparingDownload
     );
-    const result = await downloadPromoViaChrome(language);
-    if (result === 'downloaded') {
-      setPromoDownloadStatus(promoUi.statusDownloadStarted);
+    try {
+      const result = await downloadPromoViaChrome(language);
+      if (result === 'downloaded') {
+        setPromoDownloadStatus(promoUi.statusDownloadStarted);
+      } else if (result === 'failed') {
+        setPromoDownloadStatus(null);
+      }
+    } finally {
+      setIsDownloadingPromo(false);
     }
   };
 
   const handleShareSavePromo = async () => {
+    if (isDownloadingPromo) return;
+    setIsDownloadingPromo(true);
     setPromoDownloadStatus(promoUi.statusPreparingFile);
-    const result = await shareOrSavePromoVideo(language);
-    if (result === 'shared') {
-      setPromoDownloadStatus(promoUi.statusShareHint);
-    } else if (result === 'downloaded') {
-      setPromoDownloadStatus(promoUi.statusDownloadStarted);
-    } else {
-      setPromoDownloadStatus(null);
+    try {
+      const result = await shareOrSavePromoVideo(language);
+      if (result === 'shared') {
+        setPromoDownloadStatus(promoUi.statusShareHint);
+      } else if (result === 'downloaded') {
+        setPromoDownloadStatus(promoUi.statusDownloadStarted);
+      } else {
+        setPromoDownloadStatus(null);
+      }
+    } finally {
+      setIsDownloadingPromo(false);
     }
   };
 
@@ -271,7 +286,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
       id: 'ceklist-status',
       num: '08',
       title: t.showcase.card6Title,
-      shortLabel: '30 Juz & Pro',
+      shortLabel: '30 Juz',
       desc: t.showcase.card6Desc,
       gifSrc: '/assets/showcase/ceklist-status.gif',
       orientation: 'portrait',
@@ -355,7 +370,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
             type="button"
             onClick={handleFinishOrExit}
             aria-label={t.showcase.backAria}
-            className="btn-liquid-glass inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-[#4A1D24] active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
+            className="btn-liquid-glass inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-[#4A1D24] cursor-pointer whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="h-4.5 w-4.5 shrink-0 rtl:rotate-180" />
             <span>{t.showcase.backBtn}</span>
@@ -369,7 +384,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
             type="button"
             onClick={handleFinishOrExit}
             aria-label={t.showcase.closeAria}
-            className="btn-liquid-glass flex h-10 w-10 min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-[#4A1D24] active:scale-95 cursor-pointer shrink-0"
+            className="btn-liquid-glass flex h-10 w-10 min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-[#4A1D24] cursor-pointer shrink-0"
           >
             <X className="h-5 w-5" />
           </button>
@@ -418,7 +433,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
                 <button
                   type="button"
                   onClick={handleFinishOrExit}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#2D6A4F] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] shadow-sm transition-all hover:bg-[#235740] active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0"
+                  className="btn-liquid-motion inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#2D6A4F] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] shadow-sm hover:bg-[#235740] cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
                   <span>{t.onboarding.step6FinishBtn}</span>
@@ -474,7 +489,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
               <button
                 type="button"
                 onClick={handleFinishOrExit}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#4A1D24] px-6 py-2.5 text-sm font-bold text-[#FAF6EB] shadow-sm transition-all hover:bg-[#3A161C] active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                className="btn-liquid-motion inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#4A1D24] px-6 py-2.5 text-sm font-bold text-[#FAF6EB] shadow-sm hover:bg-[#3A161C] cursor-pointer whitespace-nowrap"
               >
                 {onboardingStepMode ? (
                   <>
@@ -492,7 +507,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
               <button
                 type="button"
                 onClick={onToggleTilawah}
-                className="btn-liquid-glass inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#4A1D24] active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                className="btn-liquid-glass inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#4A1D24] cursor-pointer whitespace-nowrap"
               >
                 {isTilawahPlaying ? (
                   <Pause className="h-4 w-4 shrink-0 text-[#2D6A4F]" />
@@ -536,9 +551,9 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
                     key={f.id}
                     type="button"
                     onClick={() => handleJumpToFeature(f.id)}
-                    className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                       isSelected
-                        ? 'bg-[#4A1D24] text-[#FAF6EB] shadow-xs'
+                        ? 'btn-liquid-motion bg-[#4A1D24] text-[#FAF6EB] shadow-xs'
                         : 'btn-liquid-glass text-[#4A1D24] hover:text-[#241C15]'
                     }`}
                   >
@@ -554,7 +569,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
             {features.map((feature, idx) => {
               const isLandscape = feature.orientation === 'landscape';
               const isHorizontalFull = Boolean(feature.spanFull);
-              const isProCard = feature.id === 'ceklist-status';
+              const isAllFreeCard = feature.id === 'ceklist-status';
 
               if (isHorizontalFull) {
                 return (
@@ -674,18 +689,21 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
                       </p>
                     )}
 
-                    {isProCard && (
+                    {isAllFreeCard && (
                       <div className="pt-2 border-t border-[#D8CBB8]/70 space-y-1.5">
-                        <p className="text-xs font-bold text-[#4A1D24]">
-                          {t.showcase.proGuideTitle}
+                        <p className="text-xs font-bold text-[#1E5E33]">
+                          {t.showcase.freeAccessTitle}
+                        </p>
+                        <p className="text-xs leading-relaxed text-[#4A3B40]">
+                          {t.showcase.freeAccessSummary}
                         </p>
                         <ol className="space-y-1 text-xs text-[#4A3B40]">
-                          {t.showcase.proGuideItems.map((item, itemIdx) => (
+                          {t.showcase.freeAccessItems.map((item, itemIdx) => (
                             <li
                               key={item}
                               className="flex items-baseline gap-2"
                             >
-                              <span className="font-bold text-[#9C7A3C] tabular-nums shrink-0">
+                              <span className="font-bold text-[#1E5E33] tabular-nums shrink-0">
                                 {itemIdx + 1}.
                               </span>
                               <span>{item}</span>
@@ -769,7 +787,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleChromePromoDownload()}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#4A1D24] px-5 py-2.5 text-sm font-bold text-[#FAF6EB] shadow-sm transition-all hover:bg-[#3A161C] active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                  className="btn-liquid-motion inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#4A1D24] px-5 py-2.5 text-sm font-bold text-[#FAF6EB] shadow-sm hover:bg-[#3A161C] cursor-pointer whitespace-nowrap"
                 >
                   {needsChromeRedirect ? (
                     <>
@@ -787,7 +805,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleShareSavePromo()}
-                  className="btn-liquid-glass inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#4A1D24] active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                  className="btn-liquid-glass inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#4A1D24] cursor-pointer whitespace-nowrap"
                 >
                   <Share2 className="h-4 w-4 shrink-0 text-[#2D6A4F]" />
                   <span>{promoUi.shareSaveBtn}</span>
@@ -796,7 +814,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleCopyPromoCaption()}
-                  className="btn-liquid-glass inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#4A1D24] active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                  className="btn-liquid-glass inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#4A1D24] cursor-pointer whitespace-nowrap"
                 >
                   {promoCaptionCopied ? (
                     <>
@@ -833,7 +851,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
           <button
             type="button"
             onClick={handleFinishOrExit}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#2D6A4F] px-6 py-2.5 text-sm font-bold text-[#FAF6EB] shadow-sm transition-all hover:bg-[#235740] active:scale-[0.98] cursor-pointer whitespace-nowrap"
+            className="btn-liquid-motion inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#2D6A4F] px-6 py-2.5 text-sm font-bold text-[#FAF6EB] shadow-sm hover:bg-[#235740] cursor-pointer whitespace-nowrap"
           >
             {onboardingStepMode ? (
               <>
@@ -901,7 +919,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
                   )
                 }
                 aria-label="Previous feature"
-                className="btn-liquid-glass absolute start-2.5 sm:start-4 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[#4A1D24] shadow-md transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+                className="btn-liquid-glass absolute start-2.5 sm:start-4 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[#4A1D24] shadow-md cursor-pointer"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
@@ -929,7 +947,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
                   )
                 }
                 aria-label="Next feature"
-                className="btn-liquid-glass absolute end-2.5 sm:end-4 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[#4A1D24] shadow-md transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+                className="btn-liquid-glass absolute end-2.5 sm:end-4 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[#4A1D24] shadow-md cursor-pointer"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>

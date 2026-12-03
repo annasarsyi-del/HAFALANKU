@@ -448,7 +448,7 @@ class WordPopoverErrorBoundary extends React.Component<
               this.setState({ hasError: false });
               onClose();
             }}
-            className={`inline-flex min-h-[38px] items-center justify-center rounded-full px-5 text-xs font-bold cursor-pointer transition-colors ${
+            className={`btn-liquid-motion inline-flex min-h-[38px] items-center justify-center rounded-full px-5 text-xs font-bold cursor-pointer ${
               isNightMode
                 ? 'bg-[#8E6F2C] text-[#FAF6EB] hover:bg-[#A68335]'
                 : 'bg-[#4A1D24] text-[#FAF6EB] hover:bg-[#3A161C]'
@@ -988,7 +988,7 @@ const MushafWordMeaningPopoverContent: React.FC<
               onClose();
             }}
             aria-label={t.mushafReader.quickJumpCloseAria}
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors cursor-pointer active:scale-95 ${
+            className={`btn-liquid-motion flex h-9 w-9 shrink-0 items-center justify-center rounded-full border cursor-pointer ${
               isNightMode
                 ? 'border-[#3C414E] bg-[#252932] text-[#F0ECE1] hover:bg-[#313643]'
                 : 'border-[#D8CBB8] bg-white/85 text-[#4A1D24] hover:bg-[#EFE7D6]'
@@ -1399,7 +1399,7 @@ const MushafWordMeaningPopoverContent: React.FC<
                       key={k.key}
                       type="button"
                       onClick={() => setSelectedKitab(k.key)}
-                      className={`shrink-0 rounded-xl border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                      className={`btn-liquid-motion shrink-0 rounded-xl border px-2.5 py-1 text-[11px] font-bold cursor-pointer ${
                         isActive
                           ? isNightMode
                             ? 'border-[#D4B475] bg-[#8E6F2C] text-[#FAF6EB]'
@@ -1470,7 +1470,7 @@ const MushafWordMeaningPopoverContent: React.FC<
                   <button
                     type="button"
                     onClick={() => setTafsirReloadNonce((n) => n + 1)}
-                    className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold cursor-pointer ${
+                    className={`btn-liquid-motion inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold cursor-pointer ${
                       isNightMode
                         ? 'border-[#3C414E] bg-[#252932] text-[#F0ECE1] hover:bg-[#313643]'
                         : 'border-[#D8CBB8] bg-[#FAF6EB] text-[#4A1D24] hover:bg-[#EFE7D6]'

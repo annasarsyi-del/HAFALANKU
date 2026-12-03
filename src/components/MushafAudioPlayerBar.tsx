@@ -5,7 +5,6 @@ import {
   HardDrive,
   Infinity as InfinityIcon,
   Loader2,
-  Lock,
   Pause,
   Play,
   Repeat,
@@ -93,8 +92,6 @@ export interface MushafAudioPlayerBarProps {
   onSelectRangeRepeat: (target: TilawahRangeRepeatTarget) => void;
   onSelectAyahRepeat: (target: TilawahAyahRepeatTarget) => void;
   onClose: () => void;
-  canAccessQari?: (qariId: string) => boolean;
-  onRequirePro?: (contextMessage?: string) => void;
 }
 
 export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
@@ -124,8 +121,6 @@ export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
   onSelectRangeRepeat,
   onSelectAyahRepeat,
   onClose,
-  canAccessQari,
-  onRequirePro,
 }) => {
   const { t } = useLanguage();
   const [isQariOpen, setIsQariOpen] = useState(false);
@@ -232,7 +227,6 @@ export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
           offlineSnap.bytesBySurahKey[`${qari.id}:${activeSurahId}`]
         );
         const isSurahSupported = isSurahAvailableForQari(qari, activeSurahId);
-        const isLocked = canAccessQari ? !canAccessQari(qari.id) : false;
 
         return (
           <button
@@ -242,20 +236,13 @@ export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
             aria-selected={active}
             onClick={(e) => {
               e.stopPropagation();
-              if (isLocked) {
-                setIsQariOpen(false);
-                onRequirePro?.(t.proModal.benefit5Title);
-                return;
-              }
               onSelectQari(qari.id);
               setIsQariOpen(false);
             }}
             className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-start transition-colors cursor-pointer ${
               active
                 ? 'bg-[#4A1D24] text-[#FAF6EB]'
-                : isLocked
-                  ? 'text-[#4A1D24]/70 hover:bg-[#EFE7D6]'
-                  : 'text-[#4A1D24] hover:bg-[#EFE7D6]'
+                : 'text-[#4A1D24] hover:bg-[#EFE7D6]'
             }`}
           >
             <div className="min-w-0 flex-1">
@@ -272,13 +259,7 @@ export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
               </p>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-              {isLocked && (
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-[#8E6F2C]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#8E6F2C]">
-                  <Lock className="h-2.5 w-2.5" />
-                  <span>{t.checklist.proBadge}</span>
-                </span>
-              )}
-              {isCurrentSurahOffline && !isLocked && (
+              {isCurrentSurahOffline && (
                 <span
                   title={t.audioPlayer.offlineSavedTitle}
                   className={`inline-flex items-center gap-0.5 text-[10px] font-semibold ${
@@ -422,7 +403,7 @@ export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
               aria-expanded={isQariOpen}
               aria-haspopup="listbox"
               aria-label={`${t.audioPlayer.qariSelectAria}: ${activeQari.name}`}
-              className={`inline-flex min-h-[30px] items-center gap-1 rounded-xl border px-2.5 py-0.5 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+              className={`btn-liquid-motion inline-flex min-h-[30px] items-center gap-1 rounded-xl border px-2.5 py-0.5 text-[11px] font-bold cursor-pointer whitespace-nowrap ${
                 isQariOpen
                   ? 'border-[#4A1D24] bg-[#4A1D24] text-[#FAF6EB]'
                   : 'border-[#D8CBB8] bg-white/85 text-[#4A1D24] hover:bg-white'
@@ -447,7 +428,7 @@ export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
                 onClose();
               }}
               aria-label={t.audioPlayer.closeAria}
-              className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#EFE7D6]/90 text-[#4A1D24] hover:bg-[#E5D9C2] transition-colors cursor-pointer"
+              className="btn-liquid-motion flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#EFE7D6]/90 text-[#4A1D24] hover:bg-[#E5D9C2] cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -607,7 +588,7 @@ export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
                 type="button"
                 onClick={() => setActiveRepeatPicker(null)}
                 aria-label={t.audioPlayer.closeRangeRepeatAria}
-                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EFE7D6] text-[#4A1D24] hover:bg-[#E5D9C2] cursor-pointer"
+                className="btn-liquid-motion flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EFE7D6] text-[#4A1D24] hover:bg-[#E5D9C2] cursor-pointer"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -625,7 +606,7 @@ export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
                       onSelectRangeRepeat(count);
                       setActiveRepeatPicker(null);
                     }}
-                    className={`min-h-[32px] rounded-lg border text-[11.5px] font-bold tabular-nums transition-colors cursor-pointer ${
+                    className={`btn-liquid-motion min-h-[32px] rounded-lg border text-[11.5px] font-bold tabular-nums cursor-pointer ${
                       selected
                         ? 'border-[#4A1D24] bg-[#4A1D24] text-[#FAF6EB] shadow-2xs'
                         : 'border-[#D8CBB8] bg-white text-[#4A1D24] hover:bg-[#EFE7D6]'
@@ -645,7 +626,7 @@ export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
                   onSelectRangeRepeat('infinite');
                   setActiveRepeatPicker(null);
                 }}
-                className={`inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg border px-3 text-[11.5px] font-bold transition-colors cursor-pointer ${
+                className={`btn-liquid-motion inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg border px-3 text-[11.5px] font-bold cursor-pointer ${
                   rangeRepeat === 'infinite'
                     ? 'border-[#4A1D24] bg-[#4A1D24] text-[#FAF6EB] shadow-2xs'
                     : 'border-[#D8CBB8] bg-white text-[#4A1D24] hover:bg-[#EFE7D6]'
@@ -662,7 +643,7 @@ export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
                   onSelectRangeRepeat('off');
                   setActiveRepeatPicker(null);
                 }}
-                className={`min-h-[34px] rounded-lg border px-3.5 text-[11.5px] font-bold transition-colors cursor-pointer ${
+                className={`btn-liquid-motion min-h-[34px] rounded-lg border px-3.5 text-[11.5px] font-bold cursor-pointer ${
                   rangeRepeat === 'off'
                     ? 'border-[#9C7A3C] bg-[#EFE7D6] text-[#4A1D24]'
                     : 'border-[#D8CBB8] bg-white text-[#6B5A4D] hover:bg-[#EFE7D6] hover:text-[#4A1D24]'
@@ -695,7 +676,7 @@ export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
                 type="button"
                 onClick={() => setActiveRepeatPicker(null)}
                 aria-label={t.audioPlayer.closeAyahRepeatAria}
-                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EFE7D6] text-[#4A1D24] hover:bg-[#E5D9C2] cursor-pointer"
+                className="btn-liquid-motion flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EFE7D6] text-[#4A1D24] hover:bg-[#E5D9C2] cursor-pointer"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -713,7 +694,7 @@ export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
                       onSelectAyahRepeat(count);
                       setActiveRepeatPicker(null);
                     }}
-                    className={`min-h-[32px] rounded-lg border text-[11.5px] font-bold tabular-nums transition-colors cursor-pointer ${
+                    className={`btn-liquid-motion min-h-[32px] rounded-lg border text-[11.5px] font-bold tabular-nums cursor-pointer ${
                       selected
                         ? 'border-[#4A1D24] bg-[#4A1D24] text-[#FAF6EB] shadow-2xs'
                         : 'border-[#D8CBB8] bg-white text-[#4A1D24] hover:bg-[#EFE7D6]'
@@ -733,7 +714,7 @@ export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
                   onSelectAyahRepeat('off');
                   setActiveRepeatPicker(null);
                 }}
-                className={`w-full min-h-[32px] rounded-lg border px-3 text-[11.5px] font-bold transition-colors cursor-pointer ${
+                className={`btn-liquid-motion w-full min-h-[32px] rounded-lg border px-3 text-[11.5px] font-bold cursor-pointer ${
                   ayahRepeatTarget === 'off'
                     ? 'border-[#9C7A3C] bg-[#EFE7D6] text-[#4A1D24]'
                     : 'border-[#D8CBB8] bg-white text-[#6B5A4D] hover:bg-[#EFE7D6] hover:text-[#4A1D24]'
@@ -766,7 +747,7 @@ export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
                   ? t.audioPlayer.prevSurahAria
                   : t.audioPlayer.prevAyahAria
               }
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#D8CBB8] bg-white/85 text-[#4A1D24] hover:bg-white active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed transition-all cursor-pointer"
+              className="btn-liquid-motion flex h-9 w-9 items-center justify-center rounded-xl border border-[#D8CBB8] bg-white/85 text-[#4A1D24] hover:bg-white disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
             >
               <SkipBack className="h-4 w-4 rtl:rotate-180" />
             </button>
@@ -782,7 +763,7 @@ export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
               aria-label={
                 isPlaying ? t.audioPlayer.pauseAria : t.audioPlayer.playAria
               }
-              className="inline-flex h-9 min-w-[118px] items-center justify-center gap-1.5 rounded-xl bg-[#4A1D24] px-5 text-xs font-bold text-[#FAF6EB] shadow-[0_4px_14px_rgba(74,29,36,0.28)] hover:bg-[#3A161C] active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+              className="btn-liquid-motion inline-flex h-9 min-w-[118px] items-center justify-center gap-1.5 rounded-xl bg-[#4A1D24] px-5 text-xs font-bold text-[#FAF6EB] shadow-[0_4px_14px_rgba(74,29,36,0.28)] hover:bg-[#3A161C] cursor-pointer whitespace-nowrap"
             >
               {isLoading ? (
                 <>
@@ -819,7 +800,7 @@ export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
                   ? t.audioPlayer.nextSurahAria
                   : t.audioPlayer.nextAyahAria
               }
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#D8CBB8] bg-white/85 text-[#4A1D24] hover:bg-white active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed transition-all cursor-pointer"
+              className="btn-liquid-motion flex h-9 w-9 items-center justify-center rounded-xl border border-[#D8CBB8] bg-white/85 text-[#4A1D24] hover:bg-white disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
             >
               <SkipForward className="h-4 w-4 rtl:rotate-180" />
             </button>
@@ -844,7 +825,7 @@ export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
                   : t.audioPlayer.rangeRepeatBtn
               }
               title={t.audioPlayer.rangeRepeatDesc}
-              className="group flex flex-col items-center gap-1 cursor-pointer active:scale-95 transition-transform"
+              className="btn-liquid-motion group flex flex-col items-center gap-1 rounded-xl px-2 pt-1.5 pb-0.5 cursor-pointer"
             >
               <span
                 className={`relative flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${
@@ -891,7 +872,7 @@ export const MushafAudioPlayerBar: React.FC<MushafAudioPlayerBarProps> = ({
                   : t.audioPlayer.ayahRepeatBtn
               }
               title={t.audioPlayer.ayahRepeatAyahDesc}
-              className="group flex flex-col items-center gap-1 cursor-pointer active:scale-95 transition-transform"
+              className="btn-liquid-motion group flex flex-col items-center gap-1 rounded-xl px-2 pt-1.5 pb-0.5 cursor-pointer"
             >
               <span
                 className={`relative flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${

@@ -197,7 +197,7 @@ export const MushafMutasyabihatModal: React.FC<
               onClose();
             }}
             aria-label={modalUi.closeAria}
-            className={`flex min-h-[44px] min-w-[44px] -m-1.5 shrink-0 items-center justify-center rounded-full border transition-colors cursor-pointer active:scale-95 ${
+            className={`btn-liquid-motion flex min-h-[44px] min-w-[44px] -m-1.5 shrink-0 items-center justify-center rounded-full border cursor-pointer ${
               isNightMode
                 ? 'border-[#3C414E] bg-[#252932] text-[#F0ECE1] hover:bg-[#313643]'
                 : 'border-[#D8CBB8] bg-white/85 text-[#4A1D24] hover:bg-[#EFE7D6]'
@@ -368,7 +368,7 @@ export const MushafMutasyabihatModal: React.FC<
                             onClose();
                             onJumpToPage(pPage);
                           }}
-                          className={`inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                          className={`btn-liquid-motion inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold cursor-pointer ${
                             isNightMode
                               ? 'border-[#3C414E] bg-[#252932] text-[#7AD3B4] hover:bg-[#313643]'
                               : 'border-[#CDB89E] bg-white text-[#145A4A] hover:bg-[#EEF5F2]'
