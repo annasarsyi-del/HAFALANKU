@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { BookOpen, FileText, Pause, Play, Volume2 } from 'lucide-react';
+import { BookOpen, FileText } from 'lucide-react';
 import { ALL_PAGES } from '../data/mushaf';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { MushafPage, PageProgress } from '../types/quran';

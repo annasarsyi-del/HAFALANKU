@@ -1,0 +1,9 @@
+/sw.js
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/manifest.webmanifest
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/assets/promo/*.mp4
+  Content-Type: video/mp4
+  Cache-Control: public, max-age=86400

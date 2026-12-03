@@ -32,7 +32,6 @@ import {
   Smartphone,
   Sparkles,
   User as UserIcon,
-  Volume2,
   X,
 } from 'lucide-react';
 import { getSurahDisplayName, SURAH_BY_NUM } from '../data/mushaf';

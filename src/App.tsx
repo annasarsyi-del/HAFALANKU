@@ -4,10 +4,7 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowUp,
-  Film,
   Menu,
-  Pause,
-  Volume2,
   X,
 } from 'lucide-react';
 import { ChecklistTabView } from './components/ChecklistTabView';
@@ -38,7 +35,6 @@ import {
   type OnboardingStep,
 } from './hooks/useOnboardingTour';
 import { isAppLanguageCode, useLanguage } from './i18n/LanguageContext';
-import { getPromoVideoContent } from './i18n/promoVideoContent';
 import { purgeCorruptLegacyMushafCaches } from './lib/mushafOfflineDb';
 import type { StatusFilter } from './types/quran';
 import {
@@ -51,7 +47,6 @@ import { playMushafPageFlipSound } from './utils/pageFlipSound';
 
 export default function App() {
   const { t, language, setLanguage } = useLanguage();
-  const promoSplashLabel = getPromoVideoContent(language).ui.splashBtn;
   const {
     user,
     authReady,
@@ -126,7 +121,6 @@ export default function App() {
   });
 
   const tilawahAudioRef = useRef<HTMLAudioElement | null>(null);
-  const tilawahButtonRef = useRef<HTMLButtonElement | null>(null);
   const tilawahHandledRef = useRef(false);
   const hasPlayedMushafFlipSoundRef = useRef(false);
   const splashDismissTimerRef = useRef<number | null>(null);
