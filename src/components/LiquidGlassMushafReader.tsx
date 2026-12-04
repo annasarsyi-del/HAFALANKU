@@ -477,7 +477,7 @@ const AyahEndMarker: React.FC<AyahEndMarkerProps> = React.memo(
     // Pure crisp ink color on the native QCF V2 ayah medallion — non-interactive per specification
     const endColorClass = isNightMode
       ? isActive
-        ? 'text-[#FFF4D2] bg-[#8E6F2C]/40 rounded-sm'
+        ? 'mushaf-ayah-glow-end--night'
         : isMutasyabihat
           ? 'mushaf-mutasyabihat-end--night'
           : isFluent
@@ -486,7 +486,7 @@ const AyahEndMarker: React.FC<AyahEndMarkerProps> = React.memo(
               ? 'text-[#E4A9B2]'
               : 'text-[#D0B47E]'
       : isActive
-        ? 'text-[#4A1D24] bg-[#EADDC0]/75 rounded-sm'
+        ? 'mushaf-ayah-glow-end--day'
         : isMutasyabihat
           ? 'mushaf-mutasyabihat-end--day'
           : isFluent
@@ -828,6 +828,12 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
     [pageFontFamily, fontScale, useFallbackFont]
   );
 
+  const activeMicAyahKey = useMemo(() => {
+    if (!isMicFollowActive || !nextExpectedWordKey) return null;
+    const parts = nextExpectedWordKey.split(':');
+    return parts.length >= 2 ? `${parts[0]}:${parts[1]}` : null;
+  }, [isMicFollowActive, nextExpectedWordKey]);
+
   return (
     <div className="mushaf-line-row">
       <div
@@ -835,12 +841,6 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
         dir="rtl"
         lang="ar"
         className={`mushaf-line-text ${
-          isMicFollowActive
-            ? isNightMode
-              ? 'drop-shadow-[0_0_14px_rgba(74,222,128,0.28)]'
-              : 'drop-shadow-[0_0_12px_rgba(16,185,129,0.22)]'
-            : ''
-        } ${
           isNightMode ? 'text-[#F0ECE1]' : 'text-[#241C15]'
         } ${
           centered
@@ -863,11 +863,12 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
             : null;
           const isExactWordSelected =
             activeWordKey !== null && wordTokenKey === activeWordKey;
-          const isWordHighlighted =
-            isExactWordSelected ||
-            (activeAyahKey !== null && wordKey === activeAyahKey);
+          const isCurrentAyahGlowing =
+            (activeAyahKey !== null && wordKey === activeAyahKey) ||
+            (activeMicAyahKey !== null && wordKey === activeMicAyahKey);
           const isEndActive =
-            activeAyahKey !== null && endKey === activeAyahKey;
+            (activeAyahKey !== null && endKey === activeAyahKey) ||
+            (activeMicAyahKey !== null && endKey === activeMicAyahKey);
           const isEndFluent = endKey
             ? (fluentAyahSet?.has(endKey) ?? false)
             : false;
@@ -958,33 +959,29 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
             ? isNextMicWord
               ? 'blur-[5.5px] opacity-50 underline decoration-[#10B981] decoration-2 underline-offset-4 cursor-pointer select-none'
               : 'blur-[5.5px] opacity-35 hover:opacity-55 cursor-pointer select-none'
-            : isNextMicWord
+            : isNextMicWord || isExactWordSelected
               ? isNightMode
-                ? 'mushaf-next-word--night cursor-pointer'
-                : 'mushaf-next-word--day cursor-pointer'
+                ? `mushaf-next-word--night${isMicFollowActive ? ' cursor-pointer' : ''}`
+                : `mushaf-next-word--day${isMicFollowActive ? ' cursor-pointer' : ''}`
               : isRecitedByMic
                 ? isNightMode
                   ? 'mushaf-recited-word--night cursor-pointer'
                   : 'mushaf-recited-word--day cursor-pointer'
-                : isExactWordSelected
+                : isCurrentAyahGlowing
                   ? isNightMode
-                    ? 'text-[#4ADE80] drop-shadow-[0_0_12px_rgba(74,222,128,0.7)]'
-                    : 'text-[#059669] drop-shadow-[0_0_12px_rgba(5,150,105,0.6)]'
-                  : isWordHighlighted
+                    ? `mushaf-ayah-glow-word--night${isMicFollowActive ? ' cursor-pointer' : ''}`
+                    : `mushaf-ayah-glow-word--day${isMicFollowActive ? ' cursor-pointer' : ''}`
+                  : isMutasyabihatWord && testMode === 'normal'
                     ? isNightMode
-                      ? 'text-[#86EFAC] drop-shadow-[0_0_10px_rgba(134,239,172,0.6)]'
-                      : 'text-[#0F766E] drop-shadow-[0_0_10px_rgba(15,118,110,0.5)]'
-                    : isMutasyabihatWord && testMode === 'normal'
+                      ? 'mushaf-mutasyabihat-word--night cursor-pointer'
+                      : 'mushaf-mutasyabihat-word--day cursor-pointer'
+                    : isPeekRevealed
                       ? isNightMode
-                        ? 'mushaf-mutasyabihat-word--night cursor-pointer'
-                        : 'mushaf-mutasyabihat-word--day cursor-pointer'
-                      : isPeekRevealed
-                        ? isNightMode
-                          ? 'text-[#86EFAC] drop-shadow-[0_0_10px_rgba(134,239,172,0.6)] cursor-pointer'
-                          : 'text-[#059669] drop-shadow-[0_0_10px_rgba(5,150,105,0.5)] cursor-pointer'
-                        : isMicFollowActive
-                          ? 'cursor-pointer'
-                          : '';
+                        ? 'mushaf-ayah-glow-word--night cursor-pointer'
+                        : 'mushaf-ayah-glow-word--day cursor-pointer'
+                      : isMicFollowActive
+                        ? 'cursor-pointer'
+                        : '';
 
           const renderedWordGlyph = group.word
             ? useFallbackFont

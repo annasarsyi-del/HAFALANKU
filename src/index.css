@@ -1457,52 +1457,96 @@
 }
 
 /* ============================================================================
- * Mic Recitation Illumination (Emerald Green Text + Diffused Luminous Green Glow)
+ * Mic Recitation & Active Ayah Illumination (No Boxes — Pure Luminous Green)
  * Zero horizontal padding so 15-line Madinah QCF V2 justification stays exact
  * ============================================================================ */
-\.mushaf-recited-word--day {
-  color: #059669;
+.mushaf-ayah-glow-word--day {
+  color: #166534;
   background-color: transparent;
   border-radius: 0;
   box-shadow: none;
   text-shadow:
-    0 0 8px rgba(16, 185, 129, 0.8),
-    0 0 22px rgba(52, 211, 153, 0.6),
-    0 0 35px rgba(16, 185, 129, 0.4);
+    0 0 6px rgba(16, 185, 129, 0.42),
+    0 0 14px rgba(52, 211, 153, 0.32),
+    0 0 24px rgba(16, 185, 129, 0.22);
   transition: color 200ms ease, text-shadow 240ms ease;
 }
 
-\.mushaf-recited-word--night {
-  color: #4ADE80;
+.mushaf-ayah-glow-word--night {
+  color: #DCFCE7;
   background-color: transparent;
   border-radius: 0;
   box-shadow: none;
   text-shadow:
-    0 0 10px rgba(74, 222, 128, 0.9),
-    0 0 26px rgba(52, 211, 153, 0.65),
-    0 0 40px rgba(74, 222, 128, 0.45);
+    0 0 8px rgba(74, 222, 128, 0.48),
+    0 0 18px rgba(34, 197, 94, 0.34),
+    0 0 28px rgba(52, 211, 153, 0.22);
   transition: color 200ms ease, text-shadow 240ms ease;
 }
 
-\.mushaf-next-word--day {
-  color: #047857;
+.mushaf-ayah-glow-end--day {
+  color: #15803D;
   background-color: transparent;
   border-radius: 0;
   box-shadow: none;
   text-shadow:
-    0 0 6px rgba(16, 185, 129, 0.6),
-    0 0 18px rgba(52, 211, 153, 0.4);
-  transition: color 180ms ease, text-shadow 200ms ease;
+    0 0 6px rgba(16, 185, 129, 0.48),
+    0 0 15px rgba(52, 211, 153, 0.34);
 }
 
-\.mushaf-next-word--night {
+.mushaf-ayah-glow-end--night {
   color: #86EFAC;
   background-color: transparent;
   border-radius: 0;
   box-shadow: none;
   text-shadow:
-    0 0 8px rgba(134, 239, 172, 0.75),
-    0 0 22px rgba(52, 211, 153, 0.5);
+    0 0 8px rgba(74, 222, 128, 0.62),
+    0 0 18px rgba(34, 197, 94, 0.38);
+}
+
+.mushaf-recited-word--day {
+  color: #15803D;
+  background-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow:
+    0 0 6px rgba(16, 185, 129, 0.5),
+    0 0 16px rgba(52, 211, 153, 0.36);
+  transition: color 200ms ease, text-shadow 240ms ease;
+}
+
+.mushaf-recited-word--night {
+  color: #86EFAC;
+  background-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow:
+    0 0 8px rgba(74, 222, 128, 0.6),
+    0 0 18px rgba(52, 211, 153, 0.4);
+  transition: color 200ms ease, text-shadow 240ms ease;
+}
+
+.mushaf-next-word--day {
+  color: #059669;
+  background-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow:
+    0 0 4px rgba(16, 185, 129, 0.78),
+    0 0 14px rgba(52, 211, 153, 0.68),
+    0 0 26px rgba(16, 185, 129, 0.48);
+  transition: color 180ms ease, text-shadow 200ms ease;
+}
+
+.mushaf-next-word--night {
+  color: #4ADE80;
+  background-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow:
+    0 0 6px rgba(74, 222, 128, 0.92),
+    0 0 18px rgba(52, 211, 153, 0.72),
+    0 0 32px rgba(74, 222, 128, 0.5);
   transition: color 180ms ease, text-shadow 200ms ease;
 }
 
