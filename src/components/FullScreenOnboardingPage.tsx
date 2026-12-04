@@ -15,7 +15,6 @@ import {
   Copy,
   Download,
   EyeOff,
-  Film,
   Globe,
   HardDrive,
   Headphones,
@@ -31,7 +30,6 @@ import {
   SkipForward,
   Smartphone,
   Sparkles,
-  User as UserIcon,
   X,
 } from 'lucide-react';
 import { getSurahDisplayName, SURAH_BY_NUM } from '../data/mushaf';
@@ -115,9 +113,6 @@ const DEFAULT_EDITION_BY_LANG: Record<string, OfflineTafsirEditionKey> = {
   ja: 'ja_mukhtasar',
   zh: 'zh_mukhtasar',
 };
-
-const MUTASYABIHAT_ARABIC_SOURCE =
-  'الجدول الذهبي - مركز تفسير للدراسات القرآنية';
 
 const JUZ_30_SURAHS = Array.from({ length: 37 }, (_, i) => 78 + i);
 const POPULAR_SURAHS = [1, 18, 36, 55, 56, 67];
@@ -293,17 +288,17 @@ export const FullScreenOnboardingPage: React.FC<
   }[] = [
     {
       id: 'safari',
-      label: tutorialContent.browsers.safari.tabLabel,
+      label: 'Safari',
       Icon: Compass,
     },
     {
       id: 'chrome',
-      label: tutorialContent.browsers.chrome.tabLabel,
+      label: 'Chrome',
       Icon: Globe,
     },
     {
       id: 'firefox',
-      label: tutorialContent.browsers.firefox.tabLabel,
+      label: 'Firefox',
       Icon: Smartphone,
     },
   ];
@@ -370,7 +365,6 @@ export const FullScreenOnboardingPage: React.FC<
       id: 'mushaf-flip',
       num: '01',
       title: t.showcase.card1Title,
-      desc: t.showcase.card1Desc,
       gifSrc: '/assets/showcase/mushaf-flip.gif',
       icon: BookOpen,
     },
@@ -378,7 +372,6 @@ export const FullScreenOnboardingPage: React.FC<
       id: 'uji-hafalan',
       num: '02',
       title: t.showcase.card2Title,
-      desc: t.showcase.card2Desc,
       gifSrc: '/assets/showcase/uji-hafalan.gif?v=2',
       icon: EyeOff,
     },
@@ -386,16 +379,13 @@ export const FullScreenOnboardingPage: React.FC<
       id: 'mutasyabihat',
       num: '03',
       title: t.showcase.card9Title,
-      desc: t.showcase.card9Desc,
       gifSrc: '/assets/showcase/mutasyabihat.gif',
       icon: Sparkles,
-      arabicCitation: MUTASYABIHAT_ARABIC_SOURCE,
     },
     {
       id: 'tafsir-kitab',
       num: '04',
       title: t.showcase.card4Title,
-      desc: t.showcase.card4Desc,
       gifSrc: '/assets/showcase/tafsir-kitab.gif',
       icon: BookMarked,
     },
@@ -403,7 +393,6 @@ export const FullScreenOnboardingPage: React.FC<
       id: 'cari-ayat',
       num: '05',
       title: t.showcase.card10Title,
-      desc: t.showcase.card10Desc,
       gifSrc: '/assets/showcase/cari-ayat.gif',
       icon: Search,
     },
@@ -411,7 +400,6 @@ export const FullScreenOnboardingPage: React.FC<
       id: 'audio-tilawah',
       num: '06',
       title: t.showcase.card3Title,
-      desc: t.showcase.card3Desc,
       gifSrc: '/assets/showcase/audio-tilawah.gif?v=2',
       icon: Headphones,
     },
@@ -419,7 +407,6 @@ export const FullScreenOnboardingPage: React.FC<
       id: 'tikrar-mandiri',
       num: '07',
       title: t.showcase.card5Title,
-      desc: t.showcase.card5Desc,
       gifSrc: '/assets/showcase/tikrar-mandiri.gif?v=2',
       icon: Repeat,
     },
@@ -427,7 +414,6 @@ export const FullScreenOnboardingPage: React.FC<
       id: 'ceklist-status',
       num: '08',
       title: t.showcase.card6Title,
-      desc: t.showcase.card6Desc,
       gifSrc: '/assets/showcase/ceklist-status.gif?v=2',
       icon: ListChecks,
     },
@@ -435,7 +421,6 @@ export const FullScreenOnboardingPage: React.FC<
       id: 'progress-dashboard',
       num: '09',
       title: t.showcase.card7Title,
-      desc: t.showcase.card7Desc,
       gifSrc: '/assets/showcase/progress-dashboard.gif?v=2',
       icon: BarChart3,
     },
@@ -443,7 +428,6 @@ export const FullScreenOnboardingPage: React.FC<
       id: 'offline-doa-bahasa',
       num: '10',
       title: t.showcase.card8Title,
-      desc: t.showcase.card8Desc,
       gifSrc: '/assets/showcase/offline-doa-bahasa.gif?v=2',
       icon: Globe,
     },
@@ -504,10 +488,10 @@ export const FullScreenOnboardingPage: React.FC<
     >
       {/* Opaque Sticky Top Bar with 6-Step Quick Navigation & Readiness Counter */}
       <header className="sticky top-0 z-30 border-b border-[#C8B79E] bg-[#FAF6EB] pt-safe shadow-sm">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 py-3 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 py-2.5 space-y-2">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="aspect-square h-9 w-9 shrink-0 rounded-full overflow-hidden border border-[#C8B79E] shadow-2xs">
+              <div className="aspect-square h-8 w-8 shrink-0 rounded-full overflow-hidden border border-[#C8B79E] shadow-2xs">
                 <img
                   src="/assets/aistudio/logo-hafalanku-centered.png"
                   alt={t.brandName}
@@ -515,14 +499,9 @@ export const FullScreenOnboardingPage: React.FC<
                 />
               </div>
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="truncate text-sm sm:text-base font-bold text-[#4A0E17]">
-                    {guide.headerTitle}
-                  </h1>
-                  <span className="inline-flex items-center rounded-full border border-[#1E5E33]/30 bg-[#1E5E33]/12 px-2 py-0.5 text-[10px] font-bold text-[#1E5E33]">
-                    {guide.freeForeverBadge}
-                  </span>
-                </div>
+                <h1 className="truncate text-sm sm:text-base font-bold text-[#4A0E17]">
+                  {guide.headerTitle}
+                </h1>
                 <p className="text-[11px] font-semibold text-[#6A5A5F] tabular-nums">
                   {guide.mandatoryProgress(mandatoryCompletedCount, 4)}
                   {' · '}
@@ -541,7 +520,7 @@ export const FullScreenOnboardingPage: React.FC<
                   onClick={onExitReplay}
                   title={t.onboarding.exitReplayBtn}
                   aria-label={t.onboarding.exitReplayBtn}
-                  className="btn-liquid-motion inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#C8B79E] bg-[#F3ECE0] px-3 py-1.5 text-xs font-bold text-[#4A0E17] hover:bg-[#EAE0D0] cursor-pointer"
+                  className="btn-liquid-motion inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#C8B79E] bg-[#F3ECE0] px-3 py-1.5 text-xs font-bold text-[#4A0E17] hover:bg-[#EAE0D0] cursor-pointer"
                 >
                   <X className="h-4 w-4 shrink-0" />
                   <span className="hidden sm:inline">
@@ -555,14 +534,14 @@ export const FullScreenOnboardingPage: React.FC<
           {/* 6-Step Quick Jump Bar */}
           <nav
             aria-label={guide.navAria}
-            className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1"
+            className="flex items-center gap-1.5 overflow-x-auto pb-0.5 -mx-1 px-1"
           >
             {stepSummaryChips.map((chip) => (
               <button
                 key={chip.num}
                 type="button"
                 onClick={() => scrollToStep(chip.num)}
-                className={`btn-liquid-motion inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`btn-liquid-motion inline-flex min-h-[30px] items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer ${
                   chip.ready
                     ? 'border-[#1E5E33]/40 bg-[#1E5E33]/12 text-[#1E5E33]'
                     : chip.mandatory
@@ -585,49 +564,37 @@ export const FullScreenOnboardingPage: React.FC<
       </header>
 
       {/* Main Single-Page 6-Step Content */}
-      <main className="mx-auto max-w-4xl px-4 sm:px-6 py-6 sm:py-8 space-y-6 pb-20">
-        {/* Highlight Banner: 100% Gratis Seluruh Fitur */}
-        <div className="rounded-2xl border border-[#1E5E33]/35 bg-[#E3ECE4]/70 px-4 py-3 text-xs sm:text-sm text-[#1E5E33] flex items-start gap-2.5">
-          <CheckCircle2 className="h-4.5 w-4.5 shrink-0 mt-0.5" />
-          <p className="leading-relaxed">
-            <strong>{guide.freeBannerLead}</strong> {guide.freeBannerBody}
-          </p>
-        </div>
+      <main className="mx-auto max-w-4xl px-4 sm:px-6 py-5 sm:py-6 space-y-5 pb-20">
         {/* ===================================================================
-         * LANGKAH 1 — TAMBAHKAN APLIKASI KE LAYAR UTAMA (WAJIB)
+         * STEP 1 — HOME SCREEN (REQUIRED)
          * =================================================================== */}
         <section
           id="onboarding-step-1"
           aria-labelledby="step-1-heading"
-          className={`scroll-mt-32 rounded-3xl border-2 bg-[#FAF6EB] p-5 sm:p-6 shadow-sm space-y-4 transition-colors ${
+          className={`scroll-mt-32 rounded-3xl border-2 bg-[#FAF6EB] p-4 sm:p-5 shadow-sm space-y-3.5 transition-colors ${
             step1Ready ? 'border-[#1E5E33]/50' : 'border-[#4A0E17]/35'
           }`}
         >
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DFD3C0] pb-3.5">
-            <div className="flex items-start gap-3 min-w-0">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#4A0E17] text-sm font-bold text-[#FAF6EB] shadow-2xs tabular-nums">
+          <div className="flex items-center justify-between gap-2.5 border-b border-[#DFD3C0] pb-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#4A0E17] text-sm font-bold text-[#FAF6EB] tabular-nums">
                 1
               </div>
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-md bg-[#4A0E17] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FAF6EB]">
-                    {guide.step1.badge}
-                  </span>
-                </div>
+                <span className="inline-block rounded-md bg-[#4A0E17] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FAF6EB]">
+                  {guide.requiredBadge}
+                </span>
                 <h2
                   id="step-1-heading"
-                  className="mt-1 text-base sm:text-lg font-bold text-[#241C15]"
+                  className="mt-0.5 text-sm sm:text-base font-bold text-[#241C15]"
                 >
                   {guide.step1.title}
                 </h2>
-                <p className="mt-0.5 text-xs sm:text-sm text-[#4A3B40]">
-                  {guide.step1.desc}
-                </p>
               </div>
             </div>
 
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold shrink-0 ${
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold shrink-0 ${
                 step1Ready
                   ? 'bg-[#1E5E33] text-white'
                   : 'border border-[#8B1E24]/35 bg-[#8B1E24]/12 text-[#8B1E24]'
@@ -635,13 +602,13 @@ export const FullScreenOnboardingPage: React.FC<
             >
               {step1Ready ? (
                 <>
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                   <span>{guide.statusReady}</span>
                 </>
               ) : (
                 <>
-                  <AlertCircle className="h-4 w-4 shrink-0" />
-                  <span>{guide.statusNotReady}</span>
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                  <span>{guide.statusPending}</span>
                 </>
               )}
             </span>
@@ -649,8 +616,8 @@ export const FullScreenOnboardingPage: React.FC<
 
           {/* Auto-Install Button if supported by browser */}
           {isInstalled ? (
-            <div className="flex items-center gap-2 rounded-2xl border border-[#1E5E33]/35 bg-[#1E5E33]/10 px-4 py-3 text-xs sm:text-sm font-bold text-[#1E5E33]">
-              <CheckCircle2 className="h-4.5 w-4.5 shrink-0" />
+            <div className="flex items-center gap-2 rounded-2xl border border-[#1E5E33]/35 bg-[#1E5E33]/10 px-3.5 py-2.5 text-xs font-bold text-[#1E5E33]">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>{tutorialContent.alreadyInstalledTag}</span>
             </div>
           ) : (
@@ -661,7 +628,7 @@ export const FullScreenOnboardingPage: React.FC<
                   await install();
                   onConfirmHomeScreen(true);
                 }}
-                className="btn-liquid-motion flex w-full min-h-[44px] items-center justify-center gap-2 rounded-2xl bg-[#1E5E33] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-[#174927] cursor-pointer"
+                className="btn-liquid-motion flex w-full min-h-[42px] items-center justify-center gap-2 rounded-2xl bg-[#1E5E33] px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-[#174927] cursor-pointer"
               >
                 <Download className="h-4 w-4 shrink-0" />
                 <span>{tutorialContent.autoInstallBtn}</span>
@@ -669,11 +636,11 @@ export const FullScreenOnboardingPage: React.FC<
             )
           )}
 
-          {/* Browser Selector Tabs: Safari | Google Chrome | Mozilla Firefox */}
+          {/* Browser Selector Tabs: Safari | Chrome | Firefox */}
           <div
             role="tablist"
             aria-label={guide.step1.browserTabsAria}
-            className="grid grid-cols-3 gap-1.5 rounded-2xl border border-[#D8CBB8] bg-[#EDE3D2] p-1.5"
+            className="grid grid-cols-3 gap-1.5 rounded-2xl border border-[#D8CBB8] bg-[#EDE3D2] p-1"
           >
             {browserTabs.map(({ id, label, Icon }) => {
               const isActive = activeBrowser === id;
@@ -684,7 +651,7 @@ export const FullScreenOnboardingPage: React.FC<
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setActiveBrowser(id)}
-                  className={`btn-liquid-motion flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-bold whitespace-nowrap cursor-pointer ${
+                  className={`btn-liquid-motion flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer ${
                     isActive
                       ? 'bg-[#4A0E17] text-[#FAF6EB] shadow-xs'
                       : 'text-[#4A0E17]/85 hover:bg-[#FAF6EB]/70'
@@ -695,68 +662,59 @@ export const FullScreenOnboardingPage: React.FC<
                       isActive ? 'text-[#E3C992]' : 'text-[#8C6D33]'
                     }`}
                   />
-                  <span className="truncate">{label}</span>
+                  <span>{label}</span>
                 </button>
               );
             })}
           </div>
 
-          {/* Browser Step-by-Step Instructions */}
-          <div className="rounded-2xl border border-[#D8CBB8] bg-white p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#1E5E33]">
-                {browserGuide.platformBadge}
-              </span>
-              <span className="text-xs font-semibold text-[#4A0E17]">
-                {browserGuide.subtitle}
-              </span>
-            </div>
+          {/* Browser Step-by-Step Instructions (concise) */}
+          <div className="rounded-2xl border border-[#D8CBB8] bg-white p-3.5 space-y-2.5">
+            <span className="inline-block text-[11px] font-bold text-[#1E5E33]">
+              {browserGuide.platformBadge}
+            </span>
 
-            <ol className="space-y-2.5 text-xs sm:text-sm text-[#241C15]">
-              <li className="flex items-start gap-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#4A0E17] text-xs font-bold text-[#E3C992] tabular-nums">
+            <ol className="space-y-2 text-xs text-[#241C15]">
+              <li className="flex items-start gap-2.5">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#4A0E17] text-[11px] font-bold text-[#E3C992] tabular-nums">
                   1
                 </span>
-                <div className="leading-relaxed flex-1">
+                <div className="leading-snug flex-1">
                   {activeBrowser === 'safari' ? (
-                    <Share className="inline h-4 w-4 text-[#8C6D33] me-1.5 -mt-0.5" />
+                    <Share className="inline h-3.5 w-3.5 text-[#8C6D33] me-1 -mt-0.5" />
                   ) : (
-                    <MoreVertical className="inline h-4 w-4 text-[#8C6D33] me-1.5 -mt-0.5" />
+                    <MoreVertical className="inline h-3.5 w-3.5 text-[#8C6D33] me-1 -mt-0.5" />
                   )}
                   <span>{browserGuide.step1}</span>
                 </div>
               </li>
-              <li className="flex items-start gap-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#4A0E17] text-xs font-bold text-[#E3C992] tabular-nums">
+              <li className="flex items-start gap-2.5">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#4A0E17] text-[11px] font-bold text-[#E3C992] tabular-nums">
                   2
                 </span>
-                <div className="leading-relaxed flex-1">
-                  <PlusSquare className="inline h-4 w-4 text-[#8C6D33] me-1.5 -mt-0.5" />
+                <div className="leading-snug flex-1">
+                  <PlusSquare className="inline h-3.5 w-3.5 text-[#8C6D33] me-1 -mt-0.5" />
                   <span>{browserGuide.step2}</span>
                 </div>
               </li>
-              <li className="flex items-start gap-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#4A0E17] text-xs font-bold text-[#E3C992] tabular-nums">
+              <li className="flex items-start gap-2.5">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#4A0E17] text-[11px] font-bold text-[#E3C992] tabular-nums">
                   3
                 </span>
-                <div className="leading-relaxed flex-1">
-                  <CheckCircle2 className="inline h-4 w-4 text-[#1E5E33] me-1.5 -mt-0.5" />
+                <div className="leading-snug flex-1">
+                  <CheckCircle2 className="inline h-3.5 w-3.5 text-[#1E5E33] me-1 -mt-0.5" />
                   <span>{browserGuide.step3}</span>
                 </div>
               </li>
             </ol>
-
-            <p className="border-t border-[#E3D8C5] pt-2 text-[11px] font-medium text-[#5A4A4F]">
-              {browserGuide.tip}
-            </p>
           </div>
 
           {/* Action Row: Copy Link + Confirm Step 1 */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <button
               type="button"
               onClick={() => void handleCopyLink()}
-              className="btn-liquid-motion inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-[#C8B79E] bg-white px-4 py-2 text-xs font-bold text-[#4A0E17] hover:bg-[#EFE7D8] cursor-pointer"
+              className="btn-liquid-motion inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl border border-[#C8B79E] bg-white px-3.5 py-2 text-xs font-bold text-[#4A0E17] hover:bg-[#EFE7D8] cursor-pointer"
             >
               {copiedLink ? (
                 <>
@@ -779,7 +737,7 @@ export const FullScreenOnboardingPage: React.FC<
                 onConfirmHomeScreen(true);
                 scrollToStep(2);
               }}
-              className={`btn-liquid-motion flex-1 inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-bold cursor-pointer ${
+              className={`btn-liquid-motion flex-1 inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer ${
                 step1Ready
                   ? 'bg-[#1E5E33] text-white hover:bg-[#174927]'
                   : 'bg-[#4A0E17] text-[#FAF6EB] hover:bg-[#3A0B12]'
@@ -794,38 +752,35 @@ export const FullScreenOnboardingPage: React.FC<
         </section>
 
         {/* ===================================================================
-         * LANGKAH 2 — MASUK AKUN GMAIL TERLEBIH DAHULU (WAJIB)
+         * STEP 2 — GOOGLE SIGN IN (REQUIRED)
          * =================================================================== */}
         <section
           id="onboarding-step-2"
           aria-labelledby="step-2-heading"
-          className={`scroll-mt-32 rounded-3xl border-2 bg-[#FAF6EB] p-5 sm:p-6 shadow-sm space-y-4 transition-colors ${
+          className={`scroll-mt-32 rounded-3xl border-2 bg-[#FAF6EB] p-4 sm:p-5 shadow-sm space-y-3.5 transition-colors ${
             step2Ready ? 'border-[#1E5E33]/50' : 'border-[#4A0E17]/35'
           }`}
         >
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DFD3C0] pb-3.5">
-            <div className="flex items-start gap-3 min-w-0">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#4A0E17] text-sm font-bold text-[#FAF6EB] shadow-2xs tabular-nums">
+          <div className="flex items-center justify-between gap-2.5 border-b border-[#DFD3C0] pb-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#4A0E17] text-sm font-bold text-[#FAF6EB] tabular-nums">
                 2
               </div>
               <div className="min-w-0">
-                <span className="rounded-md bg-[#4A0E17] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FAF6EB]">
-                  {guide.step2.badge}
+                <span className="inline-block rounded-md bg-[#4A0E17] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FAF6EB]">
+                  {guide.requiredBadge}
                 </span>
                 <h2
                   id="step-2-heading"
-                  className="mt-1 text-base sm:text-lg font-bold text-[#241C15]"
+                  className="mt-0.5 text-sm sm:text-base font-bold text-[#241C15]"
                 >
                   {guide.step2.title}
                 </h2>
-                <p className="mt-0.5 text-xs sm:text-sm text-[#4A3B40]">
-                  {guide.step2.desc}
-                </p>
               </div>
             </div>
 
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold shrink-0 ${
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold shrink-0 ${
                 step2Ready
                   ? 'bg-[#1E5E33] text-white'
                   : 'border border-[#8B1E24]/35 bg-[#8B1E24]/12 text-[#8B1E24]'
@@ -833,30 +788,30 @@ export const FullScreenOnboardingPage: React.FC<
             >
               {step2Ready ? (
                 <>
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                   <span>{guide.statusReady}</span>
                 </>
               ) : (
                 <>
-                  <AlertCircle className="h-4 w-4 shrink-0" />
-                  <span>{guide.statusNotReady}</span>
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                  <span>{guide.statusPending}</span>
                 </>
               )}
             </span>
           </div>
 
           {authReady && user ? (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[#1E5E33]/35 bg-white p-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[#1E5E33]/35 bg-white p-3.5">
               <div className="flex items-center gap-3 min-w-0">
                 {user.photoURL ? (
                   <img
                     src={user.photoURL}
                     alt={user.displayName ?? user.email ?? t.auth.profileAlt}
                     referrerPolicy="no-referrer"
-                    className="h-11 w-11 shrink-0 rounded-full object-cover border border-[#1E5E33]/40"
+                    className="h-10 w-10 shrink-0 rounded-full object-cover border border-[#1E5E33]/40"
                   />
                 ) : (
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1E5E33] text-sm font-bold text-white">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1E5E33] text-sm font-bold text-white">
                     {(
                       user.displayName?.[0] ??
                       user.email?.[0] ??
@@ -868,12 +823,7 @@ export const FullScreenOnboardingPage: React.FC<
                   <p className="truncate text-sm font-bold text-[#241C15]">
                     {user.displayName ?? user.email}
                   </p>
-                  {user.email && (
-                    <p className="truncate text-xs text-[#6A5A5F]">
-                      {user.email}
-                    </p>
-                  )}
-                  <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-bold text-[#1E5E33]">
+                  <p className="inline-flex items-center gap-1 text-xs font-bold text-[#1E5E33]">
                     <Cloud className="h-3.5 w-3.5 shrink-0" />
                     <span>{t.edgeMenu.cloudSynced}</span>
                   </p>
@@ -883,112 +833,80 @@ export const FullScreenOnboardingPage: React.FC<
               <button
                 type="button"
                 onClick={() => scrollToStep(3)}
-                className="btn-liquid-motion inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#1E5E33] px-4 py-2 text-xs font-bold text-white hover:bg-[#174927] cursor-pointer shrink-0"
+                className="btn-liquid-motion inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-[#1E5E33] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#174927] cursor-pointer shrink-0"
               >
                 <span>{guide.step2.nextBtn}</span>
                 <ChevronRight className="h-4 w-4 rtl:rotate-180" />
               </button>
             </div>
           ) : (
-            <div className="rounded-2xl border border-[#D8CBB8] bg-white p-4 space-y-3">
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EAE0D0] text-[#4A0E17]">
-                  <UserIcon className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-[#241C15]">
-                    {t.edgeMenu.guestTitle}
-                  </p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-[#4A3B40]">
-                    {t.edgeMenu.guestDesc}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                disabled={authLoading || !isOnline}
-                onClick={async () => {
-                  await onSignIn();
-                }}
-                className="btn-liquid-motion flex w-full min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#4A0E17] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] hover:bg-[#3A0B12] disabled:opacity-50 cursor-pointer"
-              >
-                <LogIn className="h-4 w-4 shrink-0" />
-                <span>
-                  {authLoading ? t.auth.loading : t.auth.signInGoogle}
-                </span>
-              </button>
-            </div>
+            <button
+              type="button"
+              disabled={authLoading || !isOnline}
+              onClick={async () => {
+                await onSignIn();
+              }}
+              className="btn-liquid-motion flex w-full min-h-[44px] items-center justify-center gap-2 rounded-2xl bg-[#4A0E17] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] hover:bg-[#3A0B12] disabled:opacity-50 cursor-pointer"
+            >
+              <LogIn className="h-4 w-4 shrink-0" />
+              <span>
+                {authLoading ? t.auth.loading : t.auth.signInGoogle}
+              </span>
+            </button>
           )}
         </section>
 
         {/* ===================================================================
-         * LANGKAH 3 — UNDUH TAMPILAN MUSHAF OFFLINE 604 HALAMAN (WAJIB)
+         * STEP 3 — OFFLINE MUSHAF 604 PAGES (REQUIRED)
          * =================================================================== */}
         <section
           id="onboarding-step-3"
           aria-labelledby="step-3-heading"
-          className={`scroll-mt-32 rounded-3xl border-2 bg-[#FAF6EB] p-5 sm:p-6 shadow-sm space-y-4 transition-colors ${
+          className={`scroll-mt-32 rounded-3xl border-2 bg-[#FAF6EB] p-4 sm:p-5 shadow-sm space-y-3.5 transition-colors ${
             step3Ready ? 'border-[#1E5E33]/50' : 'border-[#4A0E17]/35'
           }`}
         >
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DFD3C0] pb-3.5">
-            <div className="flex items-start gap-3 min-w-0">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#4A0E17] text-sm font-bold text-[#FAF6EB] shadow-2xs tabular-nums">
+          <div className="flex items-center justify-between gap-2.5 border-b border-[#DFD3C0] pb-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#4A0E17] text-sm font-bold text-[#FAF6EB] tabular-nums">
                 3
               </div>
               <div className="min-w-0">
-                <span className="rounded-md bg-[#4A0E17] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FAF6EB]">
-                  {guide.step3.badge}
+                <span className="inline-block rounded-md bg-[#4A0E17] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FAF6EB]">
+                  {guide.requiredBadge}
                 </span>
                 <h2
                   id="step-3-heading"
-                  className="mt-1 text-base sm:text-lg font-bold text-[#241C15]"
+                  className="mt-0.5 text-sm sm:text-base font-bold text-[#241C15]"
                 >
                   {guide.step3.title}
                 </h2>
-                <p className="mt-0.5 text-xs sm:text-sm text-[#4A3B40]">
-                  {guide.step3.desc}
-                </p>
               </div>
             </div>
 
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold shrink-0 ${
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold shrink-0 tabular-nums ${
                 step3Ready
                   ? 'bg-[#1E5E33] text-white'
                   : 'border border-[#8B1E24]/35 bg-[#8B1E24]/12 text-[#8B1E24]'
               }`}
             >
               {step3Ready ? (
-                <>
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>
-                    {guide.step3.readyBadge(
-                      mushafSnapshot.downloadedPages,
-                      mushafSnapshot.totalPages
-                    )}
-                  </span>
-                </>
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
               ) : (
-                <>
-                  <AlertCircle className="h-4 w-4 shrink-0" />
-                  <span>
-                    {guide.step3.notReadyBadge(
-                      mushafSnapshot.downloadedPages,
-                      mushafSnapshot.totalPages
-                    )}
-                  </span>
-                </>
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
               )}
+              <span>
+                {mushafSnapshot.downloadedPages}/{mushafSnapshot.totalPages}
+              </span>
             </span>
           </div>
 
-          <div className="rounded-2xl border border-[#D8CBB8] bg-white p-4 space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
+          <div className="rounded-2xl border border-[#D8CBB8] bg-white p-3.5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <div
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                     step3Ready
                       ? 'bg-[#1E5E33] text-white'
                       : isMushafDownloading
@@ -997,33 +915,28 @@ export const FullScreenOnboardingPage: React.FC<
                   }`}
                 >
                   {step3Ready ? (
-                    <CheckCircle2 className="h-5 w-5" />
+                    <CheckCircle2 className="h-4.5 w-4.5" />
                   ) : isMushafDownloading ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <Loader2 className="h-4.5 w-4.5 animate-spin" />
                   ) : (
-                    <HardDrive className="h-5 w-5" />
+                    <HardDrive className="h-4.5 w-4.5" />
                   )}
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-[#241C15] tabular-nums">
+                  <p className="text-xs sm:text-sm font-bold text-[#241C15] tabular-nums">
                     {t.edgeMenu.mushafOfflineCount(
                       mushafSnapshot.downloadedPages,
                       mushafSnapshot.totalPages
                     )}
                   </p>
-                  <p className="text-xs text-[#6A5A5F] tabular-nums">
-                    {t.edgeMenu.storageSizeLabel}{' '}
-                    <strong className="text-[#4A0E17]">
-                      {formatStorageSize(mushafSnapshot.totalBytes)}
-                    </strong>{' '}
-                    ({mushafProgressPct}%)
+                  <p className="text-[11px] text-[#6A5A5F] tabular-nums">
+                    {formatStorageSize(mushafSnapshot.totalBytes)} ({mushafProgressPct}%)
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Progress Bar */}
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#EAE0D0]">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-[#EAE0D0]">
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
                   step3Ready ? 'bg-[#1E5E33]' : 'bg-[#4A0E17]'
@@ -1042,20 +955,20 @@ export const FullScreenOnboardingPage: React.FC<
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               {isMushafDownloading ? (
                 <button
                   type="button"
                   onClick={() => mushafOfflineManager.pauseDownload()}
-                  className="btn-liquid-motion inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-[#4A0E17] bg-[#FAF6EB] px-4 py-2 text-xs sm:text-sm font-bold text-[#4A0E17] hover:bg-[#EFE7D6] cursor-pointer"
+                  className="btn-liquid-motion inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl border border-[#4A0E17] bg-[#FAF6EB] px-4 py-2 text-xs font-bold text-[#4A0E17] hover:bg-[#EFE7D6] cursor-pointer"
                 >
                   <Pause className="h-4 w-4 shrink-0" />
                   <span>{t.edgeMenu.pauseDownloadBtn}</span>
                 </button>
               ) : step3Ready ? (
-                <div className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#1E5E33]/35 bg-[#1E5E33]/10 px-4 py-2.5 text-xs sm:text-sm font-bold text-[#1E5E33]">
-                  <span className="inline-flex items-center gap-2">
-                    <CheckCircle2 className="h-4.5 w-4.5 shrink-0" />
+                <div className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#1E5E33]/35 bg-[#1E5E33]/10 px-3.5 py-2 text-xs font-bold text-[#1E5E33]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
                     <span>{guide.step3.completeBanner}</span>
                   </span>
                   <button
@@ -1071,7 +984,7 @@ export const FullScreenOnboardingPage: React.FC<
                   type="button"
                   disabled={!isOnline}
                   onClick={() => void mushafOfflineManager.startDownloadAll()}
-                  className="btn-liquid-motion flex w-full min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#4A0E17] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] hover:bg-[#3A0B12] disabled:opacity-50 cursor-pointer"
+                  className="btn-liquid-motion flex w-full min-h-[42px] items-center justify-center gap-2 rounded-xl bg-[#4A0E17] px-4 py-2 text-xs sm:text-sm font-bold text-[#FAF6EB] hover:bg-[#3A0B12] disabled:opacity-50 cursor-pointer"
                 >
                   <Download className="h-4 w-4 shrink-0" />
                   <span>
@@ -1086,40 +999,35 @@ export const FullScreenOnboardingPage: React.FC<
         </section>
 
         {/* ===================================================================
-         * LANGKAH 4 — UNDUH MINIMAL 1 TAFSIR LENGKAP 114 SURAT (WAJIB)
+         * STEP 4 — 1 COMPLETE TAFSIR 114 SURAHS (REQUIRED)
          * =================================================================== */}
         <section
           id="onboarding-step-4"
           aria-labelledby="step-4-heading"
-          className={`scroll-mt-32 rounded-3xl border-2 bg-[#FAF6EB] p-5 sm:p-6 shadow-sm space-y-4 transition-colors ${
+          className={`scroll-mt-32 rounded-3xl border-2 bg-[#FAF6EB] p-4 sm:p-5 shadow-sm space-y-3.5 transition-colors ${
             step4Ready ? 'border-[#1E5E33]/50' : 'border-[#4A0E17]/35'
           }`}
         >
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DFD3C0] pb-3.5">
-            <div className="flex items-start gap-3 min-w-0">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#4A0E17] text-sm font-bold text-[#FAF6EB] shadow-2xs tabular-nums">
+          <div className="flex items-center justify-between gap-2.5 border-b border-[#DFD3C0] pb-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#4A0E17] text-sm font-bold text-[#FAF6EB] tabular-nums">
                 4
               </div>
               <div className="min-w-0">
-                <span className="rounded-md bg-[#4A0E17] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FAF6EB]">
+                <span className="inline-block rounded-md bg-[#4A0E17] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FAF6EB]">
                   {guide.step4.badge}
                 </span>
                 <h2
                   id="step-4-heading"
-                  className="mt-1 text-base sm:text-lg font-bold text-[#241C15]"
+                  className="mt-0.5 text-sm sm:text-base font-bold text-[#241C15]"
                 >
                   {guide.step4.title}
                 </h2>
-                <p className="mt-0.5 text-xs sm:text-sm text-[#4A3B40]">
-                  {guide.step4.descPrefix}
-                  <strong>{guide.step4.descStrong}</strong>
-                  {guide.step4.descSuffix}
-                </p>
               </div>
             </div>
 
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold shrink-0 ${
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold shrink-0 tabular-nums ${
                 step4Ready
                   ? 'bg-[#1E5E33] text-white'
                   : 'border border-[#8B1E24]/35 bg-[#8B1E24]/12 text-[#8B1E24]'
@@ -1127,7 +1035,7 @@ export const FullScreenOnboardingPage: React.FC<
             >
               {step4Ready ? (
                 <>
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                   <span>
                     {guide.step4.readyBadge(
                       status.completeTafsirEditions.length
@@ -1136,20 +1044,17 @@ export const FullScreenOnboardingPage: React.FC<
                 </>
               ) : (
                 <>
-                  <AlertCircle className="h-4 w-4 shrink-0" />
-                  <span>
-                    {guide.step4.notReadyBadge(status.maxTafsirSurahCount)}
-                  </span>
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                  <span>{status.maxTafsirSurahCount}/114</span>
                 </>
               )}
             </span>
           </div>
 
-          {/* Explicit Requirement Indicator Banner */}
           {step4Ready ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#1E5E33]/35 bg-[#1E5E33]/10 px-4 py-3 text-xs sm:text-sm font-bold text-[#1E5E33]">
-              <span className="inline-flex items-center gap-2">
-                <CheckCircle2 className="h-4.5 w-4.5 shrink-0" />
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#1E5E33]/35 bg-[#1E5E33]/10 px-3.5 py-2.5 text-xs font-bold text-[#1E5E33]">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
                 <span>
                   {guide.step4.completeBanner(
                     status.completeTafsirEditions.length
@@ -1165,58 +1070,39 @@ export const FullScreenOnboardingPage: React.FC<
               </button>
             </div>
           ) : (
-            <div className="flex items-start gap-2.5 rounded-2xl border border-[#8B1E24]/30 bg-[#8B1E24]/10 px-4 py-3 text-xs sm:text-sm font-semibold text-[#8B1E24]">
-              <AlertCircle className="mt-0.5 h-4.5 w-4.5 shrink-0" />
-              <div>
-                {status.maxTafsirSurahCount > 0 ? (
-                  <p>
-                    <strong>{guide.step4.partialAlertLead}</strong>{' '}
-                    {guide.step4.partialAlertBody(status.maxTafsirSurahCount)}
-                  </p>
-                ) : (
-                  <p>
-                    <strong>{guide.step4.emptyAlertLead}</strong>{' '}
-                    {guide.step4.emptyAlertBody}
-                  </p>
-                )}
-              </div>
-            </div>
+            status.maxTafsirSurahCount > 0 && (
+              <p className="text-xs font-semibold text-[#8B1E24]">
+                {guide.step4.partialHint(status.maxTafsirSurahCount)}
+              </p>
+            )
           )}
 
           {/* Kitab Selector + One-Click Full 114 Surahs Download */}
-          <div className="rounded-2xl border border-[#D8CBB8] bg-white p-4 space-y-3">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="onboarding-tafsir-edition-select"
-                className="block text-xs font-bold text-[#4A0E17]"
-              >
-                {guide.step4.selectLabel}
-              </label>
-              <select
-                id="onboarding-tafsir-edition-select"
-                value={selectedTafsirEdition}
-                onChange={(e) =>
-                  setSelectedTafsirEdition(
-                    e.target.value as OfflineTafsirEditionKey
-                  )
-                }
-                className="w-full min-h-[42px] rounded-xl border border-[#C8B79E] bg-[#FAF6EB] px-3 py-2 text-xs sm:text-sm font-bold text-[#241C15] focus:border-[#4A0E17] focus:outline-none cursor-pointer"
-              >
-                {OFFLINE_TAFSIR_EDITIONS.map((edition) => {
-                  const savedCount =
-                    tafsirSnapshot.downloadedByKitab[edition.key]?.length ?? 0;
-                  const isComplete = savedCount >= 114;
-                  return (
-                    <option key={edition.key} value={edition.key}>
-                      {edition.shortTitle} · {edition.langLabel}
-                      {guide.step4.optionSuffix(savedCount, isComplete)}
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
+          <div className="rounded-2xl border border-[#D8CBB8] bg-white p-3.5 space-y-3">
+            <select
+              id="onboarding-tafsir-edition-select"
+              aria-label={guide.step4.title}
+              value={selectedTafsirEdition}
+              onChange={(e) =>
+                setSelectedTafsirEdition(
+                  e.target.value as OfflineTafsirEditionKey
+                )
+              }
+              className="w-full min-h-[40px] rounded-xl border border-[#C8B79E] bg-[#FAF6EB] px-3 py-2 text-xs sm:text-sm font-bold text-[#241C15] focus:border-[#4A0E17] focus:outline-none cursor-pointer"
+            >
+              {OFFLINE_TAFSIR_EDITIONS.map((edition) => {
+                const savedCount =
+                  tafsirSnapshot.downloadedByKitab[edition.key]?.length ?? 0;
+                const isComplete = savedCount >= 114;
+                return (
+                  <option key={edition.key} value={edition.key}>
+                    {edition.shortTitle} · {edition.langLabel}
+                    {guide.step4.optionSuffix(savedCount, isComplete)}
+                  </option>
+                );
+              })}
+            </select>
 
-            {/* Active Tafsir Download Progress */}
             {isTafsirDownloading && (
               <div className="rounded-xl border border-[#4A0E17]/25 bg-[#FAF6EB] p-3 space-y-2">
                 <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#4A0E17]">
@@ -1282,7 +1168,7 @@ export const FullScreenOnboardingPage: React.FC<
                   selectedTafsirEdition,
                 ])
               }
-              className="btn-liquid-motion flex w-full min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#4A0E17] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#FAF6EB] hover:bg-[#3A0B12] disabled:opacity-50 cursor-pointer"
+              className="btn-liquid-motion flex w-full min-h-[42px] items-center justify-center gap-2 rounded-xl bg-[#4A0E17] px-4 py-2 text-xs sm:text-sm font-bold text-[#FAF6EB] hover:bg-[#3A0B12] disabled:opacity-50 cursor-pointer"
             >
               {selectedEditionSavedCount >= 114 ? (
                 <>
@@ -1298,10 +1184,7 @@ export const FullScreenOnboardingPage: React.FC<
                   <Download className="h-4 w-4 shrink-0" />
                   <span>
                     {selectedEditionSavedCount > 0
-                      ? guide.step4.resumeBtn(
-                          selectedEditionMeta.shortTitle,
-                          selectedEditionSavedCount
-                        )
+                      ? guide.step4.resumeBtn(selectedEditionSavedCount)
                       : guide.step4.downloadBtn(selectedEditionMeta.shortTitle)}
                   </span>
                 </>
@@ -1311,64 +1194,52 @@ export const FullScreenOnboardingPage: React.FC<
         </section>
 
         {/* ===================================================================
-         * LANGKAH 5 — UNDUH AUDIO MUROTTAL (TIDAK WAJIB / BISA DILEWATI)
+         * STEP 5 — OFFLINE MUROTTAL AUDIO (OPTIONAL)
          * =================================================================== */}
         <section
           id="onboarding-step-5"
           aria-labelledby="step-5-heading"
-          className={`scroll-mt-32 rounded-3xl border-2 bg-[#FAF6EB] p-5 sm:p-6 shadow-sm space-y-4 transition-colors ${
+          className={`scroll-mt-32 rounded-3xl border-2 bg-[#FAF6EB] p-4 sm:p-5 shadow-sm space-y-3.5 transition-colors ${
             step5Ready ? 'border-[#1E5E33]/45' : 'border-[#C8B79E]'
           }`}
         >
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DFD3C0] pb-3.5">
-            <div className="flex items-start gap-3 min-w-0">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#8C6D33] text-sm font-bold text-white shadow-2xs tabular-nums">
+          <div className="flex items-center justify-between gap-2.5 border-b border-[#DFD3C0] pb-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#8C6D33] text-sm font-bold text-white tabular-nums">
                 5
               </div>
               <div className="min-w-0">
-                <span className="rounded-md border border-[#C8B79E] bg-[#EDE3D2] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#5B4628]">
-                  {guide.step5.badge}
+                <span className="inline-block rounded-md border border-[#C8B79E] bg-[#EDE3D2] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#5B4628]">
+                  {guide.optionalBadge}
                 </span>
                 <h2
                   id="step-5-heading"
-                  className="mt-1 text-base sm:text-lg font-bold text-[#241C15]"
+                  className="mt-0.5 text-sm sm:text-base font-bold text-[#241C15]"
                 >
                   {guide.step5.title}
                 </h2>
-                <p className="mt-0.5 text-xs sm:text-sm text-[#4A3B40]">
-                  {guide.step5.desc}
-                </p>
               </div>
             </div>
 
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold shrink-0 ${
-                murottalSnapshot.totalSurahPackages > 0
-                  ? 'bg-[#1E5E33] text-white'
-                  : step5Skipped
-                    ? 'bg-[#1E5E33]/15 text-[#1E5E33] border border-[#1E5E33]/30'
-                    : 'border border-[#C8B79E] bg-[#EDE3D2] text-[#5B4628]'
-              }`}
-            >
-              {murottalSnapshot.totalSurahPackages > 0 ? (
-                <>
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>
-                    {guide.step5.doneBadge(murottalSnapshot.totalSurahPackages)}
-                  </span>
-                </>
-              ) : step5Skipped ? (
-                <>
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>{guide.step5.skippedBadge}</span>
-                </>
-              ) : (
-                <span>{guide.step5.optionalBadge}</span>
-              )}
-            </span>
+            {(murottalSnapshot.totalSurahPackages > 0 || step5Skipped) && (
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold shrink-0 ${
+                  murottalSnapshot.totalSurahPackages > 0
+                    ? 'bg-[#1E5E33] text-white'
+                    : 'bg-[#1E5E33]/15 text-[#1E5E33] border border-[#1E5E33]/30'
+                }`}
+              >
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                <span>
+                  {murottalSnapshot.totalSurahPackages > 0
+                    ? guide.step5.doneBadge(murottalSnapshot.totalSurahPackages)
+                    : guide.step5.skippedBadge}
+                </span>
+              </span>
+            )}
           </div>
 
-          <div className="rounded-2xl border border-[#D8CBB8] bg-white p-4 space-y-3">
+          <div className="rounded-2xl border border-[#D8CBB8] bg-white p-3.5 space-y-3">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-bold text-[#241C15] tabular-nums">
                 {murottalSnapshot.totalSurahPackages}{' '}
@@ -1465,7 +1336,7 @@ export const FullScreenOnboardingPage: React.FC<
                     JUZ_30_SURAHS
                   )
                 }
-                className="btn-liquid-motion inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#C8B79E] bg-[#FAF6EB] px-3 py-2 text-xs font-bold text-[#4A0E17] hover:bg-[#EFE7D6] disabled:opacity-50 cursor-pointer"
+                className="btn-liquid-motion inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-[#C8B79E] bg-[#FAF6EB] px-3 py-2 text-xs font-bold text-[#4A0E17] hover:bg-[#EFE7D6] disabled:opacity-50 cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5 shrink-0" />
                 <span>{t.offlineMedia.juz30Tag}</span>
@@ -1480,7 +1351,7 @@ export const FullScreenOnboardingPage: React.FC<
                     POPULAR_SURAHS
                   )
                 }
-                className="btn-liquid-motion inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#C8B79E] bg-[#FAF6EB] px-3 py-2 text-xs font-bold text-[#4A0E17] hover:bg-[#EFE7D6] disabled:opacity-50 cursor-pointer"
+                className="btn-liquid-motion inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-[#C8B79E] bg-[#FAF6EB] px-3 py-2 text-xs font-bold text-[#4A0E17] hover:bg-[#EFE7D6] disabled:opacity-50 cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5 shrink-0" />
                 <span>{t.offlineMedia.selectedSurahsTag}</span>
@@ -1496,7 +1367,7 @@ export const FullScreenOnboardingPage: React.FC<
                 onClick={() =>
                   void murottalOfflineManager.downloadAllForQari(activeQari.id)
                 }
-                className="btn-liquid-motion inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#4A0E17] px-3 py-2 text-xs font-bold text-[#FAF6EB] hover:bg-[#3A0B12] disabled:opacity-50 cursor-pointer"
+                className="btn-liquid-motion inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-[#4A0E17] px-3 py-2 text-xs font-bold text-[#FAF6EB] hover:bg-[#3A0B12] disabled:opacity-50 cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">
@@ -1512,7 +1383,6 @@ export const FullScreenOnboardingPage: React.FC<
             </div>
           </div>
 
-          {/* Explicit Skip Button for Step 5 */}
           <div className="flex justify-end">
             <button
               type="button"
@@ -1520,51 +1390,46 @@ export const FullScreenOnboardingPage: React.FC<
                 setStep5Skipped(true);
                 scrollToStep(6);
               }}
-              className="btn-liquid-motion inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border-2 border-[#4A0E17]/25 bg-white px-5 py-2 text-xs sm:text-sm font-bold text-[#4A0E17] hover:bg-[#EFE7D8] cursor-pointer"
+              className="btn-liquid-motion inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-[#4A0E17]/25 bg-white px-4 py-1.5 text-xs font-bold text-[#4A0E17] hover:bg-[#EFE7D8] cursor-pointer"
             >
-              <SkipForward className="h-4 w-4 shrink-0" />
+              <SkipForward className="h-3.5 w-3.5 shrink-0" />
               <span>{guide.step5.skipBtn}</span>
             </button>
           </div>
         </section>
 
         {/* ===================================================================
-         * LANGKAH 6 — PANDUAN LENGKAP & TOMBOL MULAI APLIKASI (WAJIB SCROLL SAMPAI BAWAH)
+         * STEP 6 — FEATURE OVERVIEW & START APP
          * =================================================================== */}
         <section
           id="onboarding-step-6"
           aria-labelledby="step-6-heading"
-          className={`scroll-mt-32 rounded-3xl border-2 bg-[#FAF6EB] p-5 sm:p-6 shadow-sm space-y-6 transition-colors ${
+          className={`scroll-mt-32 rounded-3xl border-2 bg-[#FAF6EB] p-4 sm:p-5 shadow-sm space-y-5 transition-colors ${
             canStartApplication
               ? 'border-[#1E5E33]/50'
               : 'border-[#4A0E17]/35'
           }`}
         >
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DFD3C0] pb-3.5">
-            <div className="flex items-start gap-3 min-w-0">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#4A0E17] text-sm font-bold text-[#FAF6EB] shadow-2xs tabular-nums">
+          <div className="flex items-center justify-between gap-2.5 border-b border-[#DFD3C0] pb-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#4A0E17] text-sm font-bold text-[#FAF6EB] tabular-nums">
                 6
               </div>
               <div className="min-w-0">
-                <span className="rounded-md bg-[#4A0E17] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FAF6EB]">
+                <span className="inline-block rounded-md bg-[#4A0E17] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FAF6EB]">
                   {guide.step6.badge}
                 </span>
                 <h2
                   id="step-6-heading"
-                  className="mt-1 text-base sm:text-lg font-bold text-[#241C15]"
+                  className="mt-0.5 text-sm sm:text-base font-bold text-[#241C15]"
                 >
                   {guide.step6.title}
                 </h2>
-                <p className="mt-0.5 text-xs sm:text-sm text-[#4A3B40]">
-                  {guide.step6.descPrefix}
-                  <strong>{guide.step6.descStrong}</strong>
-                  {guide.step6.descSuffix}
-                </p>
               </div>
             </div>
 
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold shrink-0 ${
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold shrink-0 ${
                 hasScrolledToBottom
                   ? 'bg-[#1E5E33] text-white'
                   : 'border border-[#8B1E24]/35 bg-[#8B1E24]/12 text-[#8B1E24]'
@@ -1572,49 +1437,35 @@ export const FullScreenOnboardingPage: React.FC<
             >
               {hasScrolledToBottom ? (
                 <>
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                   <span>{guide.scrolledDoneShort}</span>
                 </>
               ) : (
                 <>
-                  <ArrowDown className="h-4 w-4 shrink-0 animate-bounce" />
+                  <ArrowDown className="h-3.5 w-3.5 shrink-0 animate-bounce" />
                   <span>{guide.scrolledRequiredShort}</span>
                 </>
               )}
             </span>
           </div>
 
-          {/* 10 Features Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* 10 Features Grid (Visual-first, concise) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             {showcaseFeatures.map((feature) => {
               const Icon = feature.icon;
               return (
                 <article
                   key={feature.id}
-                  className="flex flex-col justify-between gap-3 rounded-2xl border border-[#D8CBB8] bg-white p-4 shadow-2xs"
+                  className="flex flex-col justify-between gap-2.5 rounded-2xl border border-[#D8CBB8] bg-white p-3.5 shadow-2xs"
                 >
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#4A0E17] text-xs font-bold text-[#E3C992] tabular-nums">
-                        {feature.num}
-                      </span>
-                      <Icon className="h-4 w-4 text-[#8C6D33] shrink-0" />
-                      <h3 className="text-sm font-bold text-[#241C15]">
-                        {feature.title}
-                      </h3>
-                    </div>
-                    <p className="text-xs leading-relaxed text-[#4A3B40]">
-                      {feature.desc}
-                    </p>
-                    {feature.arabicCitation && (
-                      <p
-                        dir="rtl"
-                        lang="ar"
-                        className="font-arabic-quran text-sm text-[#5C2B6E]"
-                      >
-                        {feature.arabicCitation}
-                      </p>
-                    )}
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#4A0E17] text-[11px] font-bold text-[#E3C992] tabular-nums">
+                      {feature.num}
+                    </span>
+                    <Icon className="h-4 w-4 text-[#8C6D33] shrink-0" />
+                    <h3 className="text-xs sm:text-sm font-bold text-[#241C15]">
+                      {feature.title}
+                    </h3>
                   </div>
 
                   <div className="overflow-hidden rounded-xl border border-[#E3D8C5] bg-[#F4EDE1] p-2 flex justify-center">
@@ -1631,47 +1482,32 @@ export const FullScreenOnboardingPage: React.FC<
             })}
           </div>
 
-          {/* Official Promo & Tutorial Video Section */}
-          <div className="rounded-2xl border border-[#D8CBB8] bg-white p-4 sm:p-5">
-            <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-5">
-              <div className="md:col-span-7 space-y-2.5">
-                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#8C6D33]">
-                  <Film className="h-4 w-4 text-[#4A0E17]" />
-                  <span>{promoContent.ui.sectionKicker}</span>
-                </div>
-                <h3 className="text-base sm:text-lg font-bold text-[#241C15]">
-                  {promoContent.ui.sectionTitle}
-                </h3>
-                <p className="text-xs sm:text-sm leading-relaxed text-[#4A3B40]">
-                  {promoContent.ui.sectionDesc}
-                </p>
-              </div>
-              <div className="md:col-span-5 flex justify-center">
-                <PromoVideoPlayer
-                  onWillPlay={() => {
-                    if (isTilawahPlaying) {
-                      onToggleTilawah();
-                    }
-                  }}
-                  className="w-[210px] sm:w-[230px]"
-                />
-              </div>
-            </div>
+          {/* Official Promo Video (compact) */}
+          <div className="rounded-2xl border border-[#D8CBB8] bg-white p-4 flex flex-col items-center gap-3">
+            <h3 className="text-sm sm:text-base font-bold text-[#241C15] text-center">
+              {promoContent.ui.sectionTitle}
+            </h3>
+            <PromoVideoPlayer
+              onWillPlay={() => {
+                if (isTilawahPlaying) {
+                  onToggleTilawah();
+                }
+              }}
+              className="w-[210px] sm:w-[230px]"
+            />
           </div>
 
-          {/* =================================================================
-           * FINAL READINESS CHECKLIST & TOMBOL "MULAI APLIKASI" (PALING BAWAH)
-           * ================================================================= */}
+          {/* Final Readiness Checklist & Start Button */}
           <div
             ref={bottomSentinelRef}
-            className="rounded-3xl border-2 border-[#4A0E17] bg-[#FFFDF9] p-5 sm:p-6 shadow-md space-y-4"
+            className="rounded-3xl border-2 border-[#4A0E17] bg-[#FFFDF9] p-4 sm:p-5 shadow-md space-y-3.5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-base sm:text-lg font-bold text-[#4A0E17]">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm sm:text-base font-bold text-[#4A0E17]">
                 {guide.checklist.title}
               </h3>
               <span
-                className={`rounded-full px-3 py-1 text-xs font-bold ${
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                   canStartApplication
                     ? 'bg-[#1E5E33] text-white'
                     : 'bg-[#8B1E24]/12 text-[#8B1E24] border border-[#8B1E24]/30'
@@ -1683,16 +1519,13 @@ export const FullScreenOnboardingPage: React.FC<
               </span>
             </div>
 
-            {/* Detailed Checklist of 5 Mandatory Conditions */}
-            <ul className="divide-y divide-[#EAE0D0] rounded-2xl border border-[#D8CBB8] bg-[#FAF6EB] overflow-hidden text-xs sm:text-sm">
+            <ul className="divide-y divide-[#EAE0D0] rounded-2xl border border-[#D8CBB8] bg-[#FAF6EB] overflow-hidden text-xs">
               {[
                 {
                   stepNum: 1,
                   label: guide.checklist.req1Label,
                   ready: step1Ready,
-                  detail: step1Ready
-                    ? guide.statusReady
-                    : guide.checklist.req1Pending,
+                  detail: step1Ready ? guide.statusReady : guide.statusPending,
                 },
                 {
                   stepNum: 2,
@@ -1704,18 +1537,13 @@ export const FullScreenOnboardingPage: React.FC<
                           user?.displayName ??
                           guide.checklist.req2DefaultAccount
                       )
-                    : guide.checklist.req2Pending,
+                    : guide.statusPending,
                 },
                 {
                   stepNum: 3,
                   label: guide.checklist.req3Label,
                   ready: step3Ready,
-                  detail: step3Ready
-                    ? guide.checklist.req3Done
-                    : guide.checklist.req3Pending(
-                        mushafSnapshot.downloadedPages,
-                        mushafSnapshot.totalPages
-                      ),
+                  detail: `${mushafSnapshot.downloadedPages}/${mushafSnapshot.totalPages}`,
                 },
                 {
                   stepNum: 4,
@@ -1725,29 +1553,29 @@ export const FullScreenOnboardingPage: React.FC<
                     ? guide.checklist.req4Done(
                         status.completeTafsirEditions.length
                       )
-                    : guide.checklist.req4Pending(status.maxTafsirSurahCount),
+                    : `${status.maxTafsirSurahCount}/114`,
                 },
                 {
                   stepNum: 6,
                   label: guide.checklist.req6Label,
                   ready: hasScrolledToBottom,
                   detail: hasScrolledToBottom
-                    ? guide.scrolledDoneShort
-                    : guide.checklist.req6Pending,
+                    ? guide.statusReady
+                    : guide.statusPending,
                 },
               ].map((req) => (
                 <li
                   key={req.stepNum}
-                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+                  className="flex items-center justify-between gap-2 px-3.5 py-2.5"
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-center gap-2 min-w-0">
                     {req.ready ? (
-                      <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-[#1E5E33]" />
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1E5E33]" />
                     ) : (
-                      <AlertCircle className="h-4.5 w-4.5 shrink-0 text-[#8B1E24]" />
+                      <AlertCircle className="h-4 w-4 shrink-0 text-[#8B1E24]" />
                     )}
                     <span
-                      className={`font-bold ${
+                      className={`truncate font-bold ${
                         req.ready ? 'text-[#241C15]' : 'text-[#8B1E24]'
                       }`}
                     >
@@ -1755,9 +1583,9 @@ export const FullScreenOnboardingPage: React.FC<
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                      className={`max-w-[130px] truncate rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
                         req.ready
                           ? 'bg-[#1E5E33]/12 text-[#1E5E33]'
                           : 'bg-[#8B1E24]/12 text-[#8B1E24]'
@@ -1769,9 +1597,9 @@ export const FullScreenOnboardingPage: React.FC<
                       <button
                         type="button"
                         onClick={() => scrollToStep(req.stepNum)}
-                        className="btn-liquid-motion rounded-lg bg-[#4A0E17] px-2.5 py-1 text-[11px] font-bold text-[#FAF6EB] hover:bg-[#3A0B12] cursor-pointer"
+                        className="btn-liquid-motion rounded-lg bg-[#4A0E17] px-2 py-1 text-[11px] font-bold text-[#FAF6EB] hover:bg-[#3A0B12] cursor-pointer"
                       >
-                        {guide.checklist.goToStepBtn(req.stepNum)}
+                        {guide.checklist.openStepBtn}
                       </button>
                     )}
                   </div>
@@ -1779,22 +1607,11 @@ export const FullScreenOnboardingPage: React.FC<
               ))}
             </ul>
 
-            {!canStartApplication && (
-              <div
-                role="status"
-                className="flex items-start gap-2.5 rounded-2xl border border-[#8B1E24]/30 bg-[#8B1E24]/10 px-4 py-3 text-xs sm:text-sm font-semibold text-[#8B1E24]"
-              >
-                <AlertCircle className="mt-0.5 h-4.5 w-4.5 shrink-0" />
-                <span>{guide.checklist.startLockedHint}</span>
-              </div>
-            )}
-
-            {/* Primary "Mulai Aplikasi" Button at the Very Bottom */}
             <button
               type="button"
               disabled={!canStartApplication}
               onClick={onCompleteOnboarding}
-              className={`btn-liquid-motion flex w-full min-h-[52px] items-center justify-center gap-2.5 rounded-2xl px-6 py-3.5 text-sm sm:text-base font-bold shadow-md ${
+              className={`btn-liquid-motion flex w-full min-h-[48px] items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold shadow-md ${
                 canStartApplication
                   ? 'bg-[#1E5E33] text-white hover:bg-[#174927] cursor-pointer'
                   : 'bg-[#C8B79E] text-[#5A4A4F] opacity-75 cursor-not-allowed'
