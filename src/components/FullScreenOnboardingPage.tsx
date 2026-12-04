@@ -50,6 +50,7 @@ import {
   type TutorialBrowserTab,
 } from '../i18n/homeScreenTutorialContent';
 import { useLanguage } from '../i18n/LanguageContext';
+import { getOnboardingPageContent } from '../i18n/onboardingPageContent';
 import { getPromoVideoContent } from '../i18n/promoVideoContent';
 import {
   formatStorageSize,
@@ -150,6 +151,7 @@ export const FullScreenOnboardingPage: React.FC<
     () => getPromoVideoContent(language),
     [language]
   );
+  const ob = useMemo(() => getOnboardingPageContent(language), [language]);
   const { isInstallable, isInstalled, install } = usePWAInstall();
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -447,37 +449,37 @@ export const FullScreenOnboardingPage: React.FC<
   const stepSummaryChips = [
     {
       num: 1,
-      shortTitle: '1. Layar Utama',
+      shortTitle: ob.chips.step1,
       mandatory: true,
       ready: step1Ready,
     },
     {
       num: 2,
-      shortTitle: '2. Akun Gmail',
+      shortTitle: ob.chips.step2,
       mandatory: true,
       ready: step2Ready,
     },
     {
       num: 3,
-      shortTitle: '3. Mushaf Offline',
+      shortTitle: ob.chips.step3,
       mandatory: true,
       ready: step3Ready,
     },
     {
       num: 4,
-      shortTitle: '4. 1 Tafsir Lengkap',
+      shortTitle: ob.chips.step4,
       mandatory: true,
       ready: step4Ready,
     },
     {
       num: 5,
-      shortTitle: '5. Audio Murottal',
+      shortTitle: ob.chips.step5,
       mandatory: false,
       ready: step5Ready,
     },
     {
       num: 6,
-      shortTitle: '6. Panduan & Mulai',
+      shortTitle: ob.chips.step6,
       mandatory: true,
       ready: step6Ready && allMandatoryStepsReady,
     },
@@ -487,9 +489,10 @@ export const FullScreenOnboardingPage: React.FC<
     <div
       ref={scrollContainerRef}
       onScroll={checkScrollBottom}
+      dir={ob.dir}
       role="dialog"
       aria-modal="true"
-      aria-label="Panduan Persiapan Awal Aplikasi Hafalanku (6 Langkah)"
+      aria-label={ob.dialogAria}
       data-no-splash-dismiss="true"
       className="fixed inset-0 z-[85] h-dvh w-screen overflow-y-auto overflow-x-hidden bg-[#F4EDE1] text-[#241C15] selection:bg-[#4A0E17] selection:text-[#FAF6EB]"
     >
@@ -508,18 +511,18 @@ export const FullScreenOnboardingPage: React.FC<
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="truncate text-sm sm:text-base font-bold text-[#4A0E17]">
-                    Panduan Persiapan Aplikasi · 6 Langkah
+                    {ob.headerTitle}
                   </h1>
                   <span className="inline-flex items-center rounded-full border border-[#1E5E33]/30 bg-[#1E5E33]/12 px-2 py-0.5 text-[10px] font-bold text-[#1E5E33]">
-                    100% Gratis Selamanya · Semua Fitur Terbuka
+                    {ob.freeForeverBadge}
                   </span>
                 </div>
                 <p className="text-[11px] font-semibold text-[#6A5A5F] tabular-nums">
-                  Syarat Wajib Terpenuhi: {mandatoryCompletedCount} / 4 Langkah
+                  {ob.mandatorySummary(mandatoryCompletedCount)}
                   {' · '}
                   {hasScrolledToBottom
-                    ? 'Sudah Scroll Sampai Bawah'
-                    : 'Wajib Scroll Sampai Bawah'}
+                    ? ob.scrolledToBottom
+                    : ob.mustScrollToBottom}
                 </p>
               </div>
             </div>
@@ -545,7 +548,7 @@ export const FullScreenOnboardingPage: React.FC<
 
           {/* 6-Step Quick Jump Bar */}
           <nav
-            aria-label="Daftar 6 Langkah Onboarding"
+            aria-label={ob.navAria}
             className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1"
           >
             {stepSummaryChips.map((chip) => (
@@ -581,10 +584,7 @@ export const FullScreenOnboardingPage: React.FC<
         <div className="rounded-2xl border border-[#1E5E33]/35 bg-[#E3ECE4]/70 px-4 py-3 text-xs sm:text-sm text-[#1E5E33] flex items-start gap-2.5">
           <CheckCircle2 className="h-4.5 w-4.5 shrink-0 mt-0.5" />
           <p className="leading-relaxed">
-            <strong>100% Gratis Sejak Hari Pertama:</strong> Seluruh fitur
-            Hafalanku (Sembunyikan Ayat, Ayat Mutasyabihat, Ceklist 30 Juz,
-            Pengingat Harian, dan semua Qari Dunia) terbuka penuh secara gratis
-            tanpa biaya, kode aktivasi, atau batas waktu percobaan.
+            <strong>{ob.freeBannerTitle}</strong> {ob.freeBannerBody}
           </p>
         </div>
         {/* ===================================================================
@@ -605,19 +605,17 @@ export const FullScreenOnboardingPage: React.FC<
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="rounded-md bg-[#4A0E17] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FAF6EB]">
-                    Langkah 1 · Wajib
+                    {ob.step1.badge}
                   </span>
                 </div>
                 <h2
                   id="step-1-heading"
                   className="mt-1 text-base sm:text-lg font-bold text-[#241C15]"
                 >
-                  Tambahkan Aplikasi ke Layar Utama (Home Screen)
+                  {ob.step1.title}
                 </h2>
                 <p className="mt-0.5 text-xs sm:text-sm text-[#4A3B40]">
-                  Pilih browser perangkat Anda (Safari, Google Chrome, atau
-                  Mozilla Firefox) dan pasang aplikasi ke layar utama agar
-                  tampil penuh layar seperti aplikasi native.
+                  {ob.step1.desc}
                 </p>
               </div>
             </div>
@@ -632,12 +630,12 @@ export const FullScreenOnboardingPage: React.FC<
               {step1Ready ? (
                 <>
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>Sudah Selesai / Siap</span>
+                  <span>{ob.statusReady}</span>
                 </>
               ) : (
                 <>
                   <AlertCircle className="h-4 w-4 shrink-0" />
-                  <span>Belum Memenuhi Syarat</span>
+                  <span>{ob.statusNotReady}</span>
                 </>
               )}
             </span>
@@ -668,7 +666,7 @@ export const FullScreenOnboardingPage: React.FC<
           {/* Browser Selector Tabs: Safari | Google Chrome | Mozilla Firefox */}
           <div
             role="tablist"
-            aria-label="Pilih Browser Perangkat"
+            aria-label={ob.step1.browserTablistAria}
             className="grid grid-cols-3 gap-1.5 rounded-2xl border border-[#D8CBB8] bg-[#EDE3D2] p-1.5"
           >
             {browserTabs.map(({ id, label, Icon }) => {
@@ -783,9 +781,7 @@ export const FullScreenOnboardingPage: React.FC<
             >
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>
-                {step1Ready
-                  ? 'Terkonfirmasi: Sudah Ditambahkan ke Layar Utama (Lanjut Langkah 2)'
-                  : 'Konfirmasi: Saya Sudah Menambahkan ke Layar Utama'}
+                {step1Ready ? ob.step1.confirmedBtn : ob.step1.confirmBtn}
               </span>
             </button>
           </div>
@@ -808,18 +804,16 @@ export const FullScreenOnboardingPage: React.FC<
               </div>
               <div className="min-w-0">
                 <span className="rounded-md bg-[#4A0E17] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FAF6EB]">
-                  Langkah 2 · Wajib
+                  {ob.step2.badge}
                 </span>
                 <h2
                   id="step-2-heading"
                   className="mt-1 text-base sm:text-lg font-bold text-[#241C15]"
                 >
-                  Masuk Akun Gmail Terlebih Dahulu
+                  {ob.step2.title}
                 </h2>
                 <p className="mt-0.5 text-xs sm:text-sm text-[#4A3B40]">
-                  Hubungkan akun Google/Gmail Anda agar seluruh progres hafalan
-                  30 Juz, catatan mutasyabihat, dan markah halaman tersimpan
-                  aman di Cloud serta tersinkronisasi otomatis.
+                  {ob.step2.desc}
                 </p>
               </div>
             </div>
@@ -834,12 +828,12 @@ export const FullScreenOnboardingPage: React.FC<
               {step2Ready ? (
                 <>
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>Sudah Selesai / Siap</span>
+                  <span>{ob.statusReady}</span>
                 </>
               ) : (
                 <>
                   <AlertCircle className="h-4 w-4 shrink-0" />
-                  <span>Belum Memenuhi Syarat</span>
+                  <span>{ob.statusNotReady}</span>
                 </>
               )}
             </span>
@@ -885,7 +879,7 @@ export const FullScreenOnboardingPage: React.FC<
                 onClick={() => scrollToStep(3)}
                 className="btn-liquid-motion inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#1E5E33] px-4 py-2 text-xs font-bold text-white hover:bg-[#174927] cursor-pointer shrink-0"
               >
-                <span>Lanjut ke Langkah 3</span>
+                <span>{ob.step2.continueStep3Btn}</span>
                 <ChevronRight className="h-4 w-4 rtl:rotate-180" />
               </button>
             </div>
@@ -939,18 +933,16 @@ export const FullScreenOnboardingPage: React.FC<
               </div>
               <div className="min-w-0">
                 <span className="rounded-md bg-[#4A0E17] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FAF6EB]">
-                  Langkah 3 · Wajib
+                  {ob.step3.badge}
                 </span>
                 <h2
                   id="step-3-heading"
                   className="mt-1 text-base sm:text-lg font-bold text-[#241C15]"
                 >
-                  Unduh Tampilan Mushaf Madinah Offline (604 Halaman)
+                  {ob.step3.title}
                 </h2>
                 <p className="mt-0.5 text-xs sm:text-sm text-[#4A3B40]">
-                  Simpan seluruh 604 halaman font & tata letak Mushaf Madinah
-                  QCF V2 ke penyimpanan perangkat agar mushaf terbuka instan
-                  tanpa koneksi internet.
+                  {ob.step3.desc}
                 </p>
               </div>
             </div>
@@ -965,14 +957,16 @@ export const FullScreenOnboardingPage: React.FC<
               {step3Ready ? (
                 <>
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>Sudah Selesai / Siap (604/604)</span>
+                  <span>{ob.step3.readyBadge}</span>
                 </>
               ) : (
                 <>
                   <AlertCircle className="h-4 w-4 shrink-0" />
                   <span>
-                    Belum Memenuhi Syarat ({mushafSnapshot.downloadedPages}/
-                    {mushafSnapshot.totalPages})
+                    {ob.step3.notReadyBadge(
+                      mushafSnapshot.downloadedPages,
+                      mushafSnapshot.totalPages
+                    )}
                   </span>
                 </>
               )}
@@ -1051,16 +1045,14 @@ export const FullScreenOnboardingPage: React.FC<
                 <div className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#1E5E33]/35 bg-[#1E5E33]/10 px-4 py-2.5 text-xs sm:text-sm font-bold text-[#1E5E33]">
                   <span className="inline-flex items-center gap-2">
                     <CheckCircle2 className="h-4.5 w-4.5 shrink-0" />
-                    <span>
-                      Seluruh 604 Halaman Mushaf Madinah Siap Offline
-                    </span>
+                    <span>{ob.step3.allPagesReady}</span>
                   </span>
                   <button
                     type="button"
                     onClick={() => scrollToStep(4)}
                     className="underline hover:no-underline cursor-pointer shrink-0"
                   >
-                    Lanjut Langkah 4 →
+                    {ob.step3.continueStep4Btn}
                   </button>
                 </div>
               ) : (
@@ -1099,18 +1091,18 @@ export const FullScreenOnboardingPage: React.FC<
               </div>
               <div className="min-w-0">
                 <span className="rounded-md bg-[#4A0E17] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FAF6EB]">
-                  Langkah 4 · Wajib (Minimal 1 Kitab Lengkap 114 Surat)
+                  {ob.step4.badge}
                 </span>
                 <h2
                   id="step-4-heading"
                   className="mt-1 text-base sm:text-lg font-bold text-[#241C15]"
                 >
-                  Unduh Minimal 1 Kitab Tafsir Lengkap (114 Surat Penuh)
+                  {ob.step4.title}
                 </h2>
                 <p className="mt-0.5 text-xs sm:text-sm text-[#4A3B40]">
-                  Pilih salah satu kitab tafsir/terjemahan di bawah ini dan
-                  unduh lengkap seluruh <strong>114 surat</strong> (tidak cukup
-                  hanya mengunduh 1 surat atau 1 juz).
+                  {ob.step4.descBefore}
+                  <strong>{ob.step4.descStrong}</strong>
+                  {ob.step4.descAfter}
                 </p>
               </div>
             </div>
@@ -1126,16 +1118,14 @@ export const FullScreenOnboardingPage: React.FC<
                 <>
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
                   <span>
-                    Sudah Selesai / Siap ({status.completeTafsirEditions.length}{' '}
-                    Kitab Lengkap)
+                    {ob.step4.readyBadge(status.completeTafsirEditions.length)}
                   </span>
                 </>
               ) : (
                 <>
                   <AlertCircle className="h-4 w-4 shrink-0" />
                   <span>
-                    Belum Memenuhi Syarat ({status.maxTafsirSurahCount}/114
-                    Surat)
+                    {ob.step4.notReadyBadge(status.maxTafsirSurahCount)}
                   </span>
                 </>
               )}
@@ -1148,8 +1138,7 @@ export const FullScreenOnboardingPage: React.FC<
               <span className="inline-flex items-center gap-2">
                 <CheckCircle2 className="h-4.5 w-4.5 shrink-0" />
                 <span>
-                  Syarat Terpenuhi: {status.completeTafsirEditions.length} Kitab
-                  Tafsir Lengkap (114/114 Surat) Sudah Tersimpan Offline.
+                  {ob.step4.readyBanner(status.completeTafsirEditions.length)}
                 </span>
               </span>
               <button
@@ -1157,7 +1146,7 @@ export const FullScreenOnboardingPage: React.FC<
                 onClick={() => scrollToStep(5)}
                 className="underline hover:no-underline cursor-pointer shrink-0"
               >
-                Lanjut Langkah 5 →
+                {ob.step4.continueStep5Btn}
               </button>
             </div>
           ) : (
@@ -1166,18 +1155,18 @@ export const FullScreenOnboardingPage: React.FC<
               <div>
                 {status.maxTafsirSurahCount > 0 ? (
                   <p>
-                    <strong>Belum Memenuhi Syarat:</strong> Anda baru mengunduh
-                    maksimal <strong>{status.maxTafsirSurahCount} / 114</strong>{' '}
-                    surat pada satu kitab. Syarat Langkah 4 mewajibkan minimal{' '}
-                    <strong>1 kitab tafsir lengkap 114 surat</strong> (tidak
-                    cukup hanya 1 surat atau 1 juz).
+                    <strong>{ob.step4.notReadyLabel}</strong>{' '}
+                    {ob.step4.partialWarnBefore}
+                    <strong>{status.maxTafsirSurahCount} / 114</strong>
+                    {ob.step4.partialWarnMid}
+                    <strong>{ob.step4.partialWarnStrong}</strong>
+                    {ob.step4.partialWarnAfter}
                   </p>
                 ) : (
                   <p>
-                    <strong>Belum Memenuhi Syarat:</strong> Belum ada kitab
-                    tafsir lengkap yang diunduh. Pilih kitab tafsir di bawah
-                    lalu tekan tombol{' '}
-                    <strong>Unduh 1 Kitab Lengkap (114 Surat)</strong>.
+                    <strong>{ob.step4.notReadyLabel}</strong>{' '}
+                    {ob.step4.emptyWarnBefore}
+                    <strong>{ob.step4.emptyWarnStrong}</strong>.
                   </p>
                 )}
               </div>
@@ -1191,7 +1180,7 @@ export const FullScreenOnboardingPage: React.FC<
                 htmlFor="onboarding-tafsir-edition-select"
                 className="block text-xs font-bold text-[#4A0E17]"
               >
-                Pilih Kitab Tafsir untuk Diunduh Lengkap (114 Surat):
+                {ob.step4.selectKitabLabel}
               </label>
               <select
                 id="onboarding-tafsir-edition-select"
@@ -1209,8 +1198,9 @@ export const FullScreenOnboardingPage: React.FC<
                   const isComplete = savedCount >= 114;
                   return (
                     <option key={edition.key} value={edition.key}>
-                      {edition.shortTitle} · {edition.langLabel} ({savedCount}
-                      /114 Surat){isComplete ? ' ✓ LENGKAP' : ''}
+                      {edition.shortTitle} · {edition.langLabel}{' '}
+                      {ob.step4.optionSurahsSuffix(savedCount)}
+                      {isComplete ? ob.step4.optionCompleteTag : ''}
                     </option>
                   );
                 })}
@@ -1224,7 +1214,7 @@ export const FullScreenOnboardingPage: React.FC<
                   <span className="inline-flex items-center gap-1.5 truncate">
                     <Loader2 className="h-4 w-4 animate-spin shrink-0" />
                     <span className="truncate">
-                      Mengunduh {selectedEditionMeta.shortTitle} ·{' '}
+                      {ob.step4.downloadingKitab(selectedEditionMeta.shortTitle)} ·{' '}
                       {tafsirSnapshot.activeSurahId
                         ? resolveSurahName(tafsirSnapshot.activeSurahId)
                         : '...'}
@@ -1287,8 +1277,7 @@ export const FullScreenOnboardingPage: React.FC<
                 <>
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[#86EFAC]" />
                   <span>
-                    Kitab {selectedEditionMeta.shortTitle} Sudah Lengkap
-                    (114/114 Surat)
+                    {ob.step4.kitabCompleteBtn(selectedEditionMeta.shortTitle)}
                   </span>
                 </>
               ) : (
@@ -1296,8 +1285,13 @@ export const FullScreenOnboardingPage: React.FC<
                   <Download className="h-4 w-4 shrink-0" />
                   <span>
                     {selectedEditionSavedCount > 0
-                      ? `Lanjutkan Unduh Lengkap ${selectedEditionMeta.shortTitle} (${selectedEditionSavedCount}/114 Surat)`
-                      : `Unduh 1 Kitab Lengkap: ${selectedEditionMeta.shortTitle} (114 Surat)`}
+                      ? ob.step4.resumeKitabBtn(
+                          selectedEditionMeta.shortTitle,
+                          selectedEditionSavedCount
+                        )
+                      : ob.step4.downloadKitabBtn(
+                          selectedEditionMeta.shortTitle
+                        )}
                   </span>
                 </>
               )}
@@ -1322,18 +1316,16 @@ export const FullScreenOnboardingPage: React.FC<
               </div>
               <div className="min-w-0">
                 <span className="rounded-md border border-[#C8B79E] bg-[#EDE3D2] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#5B4628]">
-                  Langkah 5 · Tidak Wajib / Bisa Dilewati
+                  {ob.step5.badge}
                 </span>
                 <h2
                   id="step-5-heading"
                   className="mt-1 text-base sm:text-lg font-bold text-[#241C15]"
                 >
-                  Unduh Audio Murottal Offline (Opsional · Semua Qari Gratis)
+                  {ob.step5.title}
                 </h2>
                 <p className="mt-0.5 text-xs sm:text-sm text-[#4A3B40]">
-                  Pilih dan unduh audio tilawah dari seluruh Qari pilihan secara
-                  gratis untuk pemutaran murottal offline tanpa kuota internet,
-                  atau lewati langkah ini jika ingin mengunduhnya nanti.
+                  {ob.step5.desc}
                 </p>
               </div>
             </div>
@@ -1351,16 +1343,16 @@ export const FullScreenOnboardingPage: React.FC<
                 <>
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
                   <span>
-                    Sudah Selesai ({murottalSnapshot.totalSurahPackages} Surat)
+                    {ob.step5.readyBadge(murottalSnapshot.totalSurahPackages)}
                   </span>
                 </>
               ) : step5Skipped ? (
                 <>
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>Dilewati (Siap Lanjut)</span>
+                  <span>{ob.step5.skippedBadge}</span>
                 </>
               ) : (
-                <span>Opsional / Bisa Dilewati</span>
+                <span>{ob.step5.optionalBadge}</span>
               )}
             </span>
           </div>
@@ -1520,9 +1512,7 @@ export const FullScreenOnboardingPage: React.FC<
               className="btn-liquid-motion inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border-2 border-[#4A0E17]/25 bg-white px-5 py-2 text-xs sm:text-sm font-bold text-[#4A0E17] hover:bg-[#EFE7D8] cursor-pointer"
             >
               <SkipForward className="h-4 w-4 shrink-0" />
-              <span>
-                Lewati Unduh Audio · Lanjut ke Langkah 6 (Panduan Lengkap)
-              </span>
+              <span>{ob.step5.skipBtn}</span>
             </button>
           </div>
         </section>
@@ -1546,18 +1536,18 @@ export const FullScreenOnboardingPage: React.FC<
               </div>
               <div className="min-w-0">
                 <span className="rounded-md bg-[#4A0E17] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FAF6EB]">
-                  Langkah 6 · Wajib Scroll Sampai Bawah
+                  {ob.step6.badge}
                 </span>
                 <h2
                   id="step-6-heading"
                   className="mt-1 text-base sm:text-lg font-bold text-[#241C15]"
                 >
-                  Panduan Lengkap 10 Fitur Gratis & Tombol Mulai Aplikasi
+                  {ob.step6.title}
                 </h2>
                 <p className="mt-0.5 text-xs sm:text-sm text-[#4A3B40]">
-                  Pelajari ringkasan 10 fitur utama dan video panduan di bawah
-                  ini. Gulir (scroll) terus hingga bagian paling bawah halaman
-                  untuk mengaktifkan tombol <strong>Mulai Aplikasi</strong>.
+                  {ob.step6.descBefore}
+                  <strong>{ob.step6.descStrong}</strong>
+                  {ob.step6.descAfter}
                 </p>
               </div>
             </div>
@@ -1572,12 +1562,12 @@ export const FullScreenOnboardingPage: React.FC<
               {hasScrolledToBottom ? (
                 <>
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>Sudah Scroll Sampai Bawah</span>
+                  <span>{ob.scrolledToBottom}</span>
                 </>
               ) : (
                 <>
                   <ArrowDown className="h-4 w-4 shrink-0 animate-bounce" />
-                  <span>Wajib Scroll Sampai Bawah</span>
+                  <span>{ob.mustScrollToBottom}</span>
                 </>
               )}
             </span>
@@ -1667,7 +1657,7 @@ export const FullScreenOnboardingPage: React.FC<
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-base sm:text-lg font-bold text-[#4A0E17]">
-                Status Syarat Wajib Sebelum Mulai Aplikasi
+                {ob.step6.checklistTitle}
               </h3>
               <span
                 className={`rounded-full px-3 py-1 text-xs font-bold ${
@@ -1677,8 +1667,8 @@ export const FullScreenOnboardingPage: React.FC<
                 }`}
               >
                 {canStartApplication
-                  ? 'Semua Syarat Terpenuhi · Siap Mulai'
-                  : 'Masih Ada Syarat Wajib Belum Terpenuhi'}
+                  ? ob.step6.allReadyPill
+                  : ob.step6.missingReqPill}
               </span>
             </div>
 
@@ -1687,47 +1677,48 @@ export const FullScreenOnboardingPage: React.FC<
               {[
                 {
                   stepNum: 1,
-                  label:
-                    'Langkah 1 (Wajib): Tambahkan Aplikasi ke Layar Utama',
+                  label: ob.step6.req1Label,
                   ready: step1Ready,
-                  detail: step1Ready
-                    ? 'Sudah Selesai / Siap'
-                    : 'Belum Dikonfirmasi',
+                  detail: step1Ready ? ob.statusReady : ob.step6.req1Pending,
                 },
                 {
                   stepNum: 2,
-                  label: 'Langkah 2 (Wajib): Masuk Akun Gmail Terlebih Dahulu',
+                  label: ob.step6.req2Label,
                   ready: step2Ready,
                   detail: step2Ready
-                    ? `Masuk sebagai ${user?.email ?? user?.displayName ?? 'Akun Google'}`
-                    : 'Belum Masuk Akun Gmail',
+                    ? ob.step6.req2Ready(
+                        user?.email ??
+                          user?.displayName ??
+                          ob.step6.req2FallbackAccount
+                      )
+                    : ob.step6.req2Pending,
                 },
                 {
                   stepNum: 3,
-                  label:
-                    'Langkah 3 (Wajib): Unduh Tampilan Mushaf Offline (604 Halaman)',
+                  label: ob.step6.req3Label,
                   ready: step3Ready,
                   detail: step3Ready
-                    ? 'Sudah Selesai (604/604 Halaman)'
-                    : `Baru ${mushafSnapshot.downloadedPages}/${mushafSnapshot.totalPages} Halaman`,
+                    ? ob.step6.req3Ready
+                    : ob.step6.req3Pending(
+                        mushafSnapshot.downloadedPages,
+                        mushafSnapshot.totalPages
+                      ),
                 },
                 {
                   stepNum: 4,
-                  label:
-                    'Langkah 4 (Wajib): Unduh Minimal 1 Kitab Tafsir Lengkap (114 Surat)',
+                  label: ob.step6.req4Label,
                   ready: step4Ready,
                   detail: step4Ready
-                    ? `Sudah Selesai (${status.completeTafsirEditions.length} Kitab Lengkap 114 Surat)`
-                    : `Belum Ada Kitab 114 Surat (${status.maxTafsirSurahCount}/114 Surat)`,
+                    ? ob.step6.req4Ready(status.completeTafsirEditions.length)
+                    : ob.step6.req4Pending(status.maxTafsirSurahCount),
                 },
                 {
                   stepNum: 6,
-                  label:
-                    'Langkah 6 (Wajib): Scroll Panduan Lengkap Sampai Paling Bawah',
+                  label: ob.step6.req6Label,
                   ready: hasScrolledToBottom,
                   detail: hasScrolledToBottom
-                    ? 'Sudah Scroll Sampai Bawah'
-                    : 'Belum Scroll Sampai Paling Bawah',
+                    ? ob.scrolledToBottom
+                    : ob.step6.req6Pending,
                 },
               ].map((req) => (
                 <li
@@ -1765,7 +1756,7 @@ export const FullScreenOnboardingPage: React.FC<
                         onClick={() => scrollToStep(req.stepNum)}
                         className="btn-liquid-motion rounded-lg bg-[#4A0E17] px-2.5 py-1 text-[11px] font-bold text-[#FAF6EB] hover:bg-[#3A0B12] cursor-pointer"
                       >
-                        Ke Langkah {req.stepNum}
+                        {ob.step6.goToStepBtn(req.stepNum)}
                       </button>
                     )}
                   </div>
@@ -1780,11 +1771,11 @@ export const FullScreenOnboardingPage: React.FC<
               >
                 <AlertCircle className="mt-0.5 h-4.5 w-4.5 shrink-0" />
                 <span>
-                  Tombol <strong>Mulai Aplikasi</strong> akan aktif secara
-                  otomatis setelah seluruh langkah <strong>WAJIB</strong>{' '}
-                  (Langkah 1, Langkah 2, Langkah 3, dan Langkah 4 minimal 1
-                  tafsir lengkap 114 surat) terpenuhi dan Anda telah menggulir
-                  hingga bagian paling bawah halaman ini.
+                  {ob.step6.lockedNoticeBefore}
+                  <strong>{ob.step6.lockedNoticeStrongBtn}</strong>
+                  {ob.step6.lockedNoticeMid}
+                  <strong>{ob.step6.lockedNoticeStrongReq}</strong>
+                  {ob.step6.lockedNoticeAfter}
                 </span>
               </div>
             )}
@@ -1803,8 +1794,8 @@ export const FullScreenOnboardingPage: React.FC<
               <CheckCircle2 className="h-5 w-5 shrink-0" />
               <span>
                 {canStartApplication
-                  ? 'Mulai Aplikasi Hafalanku Sekarang'
-                  : 'Mulai Aplikasi (Lengkapi Syarat Wajib Terlebih Dahulu)'}
+                  ? ob.step6.startNowBtn
+                  : ob.step6.startLockedBtn}
               </span>
             </button>
           </div>
