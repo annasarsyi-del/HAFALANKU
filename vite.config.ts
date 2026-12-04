@@ -1,15 +1,66 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
+function getOnnxRuntimeWebVersion(): string {
+  try {
+    const pkgPath = path.join(
+      rootDir,
+      'node_modules',
+      'onnxruntime-web',
+      'package.json'
+    );
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as {
+      version?: string;
+    };
+    return pkg.version || '1.22.0';
+  } catch {
+    return '1.22.0';
+  }
+}
+
+/**
+ * Prevents Vite from copying the 26.8 MB ONNX Runtime WASM binary into dist/assets/
+ * (which exceeds the 25 MiB single-file limit on static hosts like Cloudflare Pages).
+ * Transformers.js automatically downloads and caches the WASM binary in Browser Cache Storage.
+ */
+function externalizeOnnxWasmToCdn(): Plugin {
+  const ortVersion = getOnnxRuntimeWebVersion();
+  const cdnBase = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ortVersion}/dist/`;
+  const wasmUrlPattern =
+    /new\s+URL\(\s*(['"])(ort-wasm[^'"]*\.wasm)\1\s*,\s*import\.meta\.url\s*\)/g;
+
+  return {
+    name: 'externalize-onnx-wasm-to-cdn',
+    enforce: 'pre',
+    transform(code, id) {
+      if (
+        !id.includes('onnxruntime-web') &&
+        !id.includes('@huggingface/transformers')
+      ) {
+        return null;
+      }
+      if (!code.includes('ort-wasm')) return null;
+      const transformed = code.replace(
+        wasmUrlPattern,
+        (_match, _quote, fileName) => `new URL(${JSON.stringify(cdnBase + fileName)})`
+      );
+      if (transformed === code) return null;
+      return { code: transformed, map: null };
+    },
+  };
+}
+
 export default defineConfig(() => {
   return {
     plugins: [
+      externalizeOnnxWasmToCdn(),
       react(),
       tailwindcss(),
       VitePWA({
@@ -62,11 +113,7 @@ export default defineConfig(() => {
         },
         injectManifest: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,json,mp3}'],
-          globIgnores: [
-            'assets/promo/**',
-            'assets/aistudio/image_*.png',
-            'assets/aistudio/D9BCC94B*.png',
-          ],
+          globIgnores: ['assets/promo/**'],
           maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
         },
         devOptions: {
@@ -77,6 +124,7 @@ export default defineConfig(() => {
     ],
     worker: {
       format: 'es' as const,
+      plugins: () => [externalizeOnnxWasmToCdn()],
     },
     build: {
       chunkSizeWarningLimit: 4500,

@@ -300,14 +300,17 @@ function buildPrioritizedKitabs(
 const FALLBACK_KITAB_META: OfflineTafsirEditionMeta =
   OFFLINE_TAFSIR_EDITIONS[0] ?? {
     key: 'mukhtasar',
-    group: 'primary',
     title: 'Al-Mukhtashar fi Tafsir Al-Qur’an',
-    shortTitle: 'Al-Mukhtashar',
+    shortTitle: 'Al-Mukhtashar (ID)',
+    subtitle: 'Ringkasan Makna Ayat · Bahasa Indonesia',
     langCode: 'id',
     langLabel: 'Indonesia',
     dir: 'ltr',
-    quranEncKey: 'indonesian_mokhtasar',
-    description: 'Tafsir ringkas Al-Qur’an',
+    provider: 'spa5k',
+    spa5kSlug: 'indonesian-mokhtasar',
+    quranencKey: 'indonesian_mokhtasar',
+    sourceLabel: 'Al-Mukhtashar fi Tafsir Al-Qur’an (Bahasa Indonesia)',
+    group: 'primary',
   };
 
 const ERROR_FALLBACK_COPY: Record<
