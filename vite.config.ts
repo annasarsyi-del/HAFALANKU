@@ -75,6 +75,9 @@ export default defineConfig(() => {
         },
       }),
     ],
+    worker: {
+      format: 'es' as const,
+    },
     build: {
       chunkSizeWarningLimit: 4500,
     },

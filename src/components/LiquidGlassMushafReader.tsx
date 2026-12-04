@@ -19,6 +19,7 @@ import {
   EyeOff,
   GitCompareArrows,
   Menu,
+  Mic,
   Moon,
   RefreshCw,
   Search,
@@ -40,7 +41,10 @@ import {
   toArabicIndicDigits,
 } from '../data/mushaf';
 import { useLanguage } from '../i18n/LanguageContext';
+import { getRecitationMicContent } from '../i18n/recitationMicContent';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { useQuranRecitationMic } from '../hooks/useQuranRecitationMic';
+import { buildPageRecitationTokens } from '../lib/quranRecitationMatcher';
 import {
   murottalAudioEngine,
   type MurottalEngineSnapshot,
@@ -90,6 +94,7 @@ import {
 } from './MushafWordMeaningPopover';
 import { MushafSurahInfoModal } from './MushafSurahInfoModal';
 import { MushafVerseSearchModal } from './MushafVerseSearchModal';
+import { MushafRecitationMicBar } from './MushafRecitationMicBar';
 
 /* ============================================================================
  * Constants & Helpers
@@ -667,6 +672,11 @@ interface MushafTextLineProps {
   onOpenMutasyabihat?: (target: MushafMutasyabihatTarget) => void;
   memorizedAyahSet?: Set<string>;
   fluentAyahSet?: Set<string>;
+  isMicFollowActive?: boolean;
+  isMicHideWords?: boolean;
+  recitedWordKeys?: Set<string>;
+  nextExpectedWordKey?: string | null;
+  onMicTapWord?: (wordKey: string) => void;
   onLongPressWord: (target: MushafWordLongPressTarget) => void;
 }
 
@@ -693,6 +703,11 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
   onOpenMutasyabihat,
   memorizedAyahSet,
   fluentAyahSet,
+  isMicFollowActive = false,
+  isMicHideWords = false,
+  recitedWordKeys,
+  nextExpectedWordKey = null,
+  onMicTapWord,
   onLongPressWord,
 }) => {
   const rowRef = useRef<HTMLDivElement | null>(null);
@@ -820,6 +835,12 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
         dir="rtl"
         lang="ar"
         className={`mushaf-line-text ${
+          isMicFollowActive
+            ? isNightMode
+              ? 'drop-shadow-[0_0_14px_rgba(74,222,128,0.28)]'
+              : 'drop-shadow-[0_0_12px_rgba(16,185,129,0.22)]'
+            : ''
+        } ${
           isNightMode ? 'text-[#F0ECE1]' : 'text-[#241C15]'
         } ${
           centered
@@ -865,9 +886,21 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
               group.endMarker.ayahNumber
             );
 
+          const isRecitedByMic =
+            isMicFollowActive &&
+            wordTokenKey !== null &&
+            (recitedWordKeys?.has(wordTokenKey) ?? false);
+          const isNextMicWord =
+            isMicFollowActive &&
+            wordTokenKey !== null &&
+            nextExpectedWordKey === wordTokenKey;
+
           const isAyahRevealed = wordKey ? revealedAyahs.has(wordKey) : false;
           const isWordHiddenByTest = (() => {
-            if (!group.word || testMode === 'normal' || isAyahRevealed) {
+            if (!group.word) return false;
+            if (isRecitedByMic) return false;
+            if (isMicHideWords) return true;
+            if (testMode === 'normal' || isAyahRevealed) {
               return false;
             }
             if (testMode === 'hide_all') {
@@ -891,50 +924,67 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
             />
           ) : null;
 
-          // Intercept short click on words for Uji Hafalan peek OR Mutasyabihat card when mode active
+          // Intercept short click on words for Mic cursor jump, Uji Hafalan peek, or Mutasyabihat card
           const handleWordClick =
-            testMode !== 'normal' &&
-            (isWordHiddenByTest || isPeekRevealed) &&
-            wordKey &&
-            onToggleRevealAyah
+            isMicFollowActive && wordTokenKey && onMicTapWord
               ? (e: React.MouseEvent<HTMLSpanElement>) => {
                   e.stopPropagation();
-                  onToggleRevealAyah(wordKey);
+                  onMicTapWord(wordTokenKey);
                 }
-              : testMode === 'normal' &&
-                  isMutasyabihatWord &&
-                  group.word &&
-                  onOpenMutasyabihat
+              : testMode !== 'normal' &&
+                  (isWordHiddenByTest || isPeekRevealed) &&
+                  wordKey &&
+                  onToggleRevealAyah
                 ? (e: React.MouseEvent<HTMLSpanElement>) => {
                     e.stopPropagation();
-                    onOpenMutasyabihat({
-                      pageNumber,
-                      surahId: group.word!.surahId,
-                      ayahNumber: group.word!.ayahNumber,
-                    });
+                    onToggleRevealAyah(wordKey);
                   }
-                : undefined;
+                : testMode === 'normal' &&
+                    isMutasyabihatWord &&
+                    group.word &&
+                    onOpenMutasyabihat
+                  ? (e: React.MouseEvent<HTMLSpanElement>) => {
+                      e.stopPropagation();
+                      onOpenMutasyabihat({
+                        pageNumber,
+                        surahId: group.word!.surahId,
+                        ayahNumber: group.word!.ayahNumber,
+                      });
+                    }
+                  : undefined;
 
           // Zero horizontal padding (no px-0.5) so highlighting never shifts line width or ayah position
           const wordVisualClass = isWordHiddenByTest
-            ? 'blur-[5.5px] opacity-35 hover:opacity-55 cursor-pointer select-none'
-            : isExactWordSelected
+            ? isNextMicWord
+              ? 'blur-[5.5px] opacity-50 underline decoration-[#10B981] decoration-2 underline-offset-4 cursor-pointer select-none'
+              : 'blur-[5.5px] opacity-35 hover:opacity-55 cursor-pointer select-none'
+            : isNextMicWord
               ? isNightMode
-                ? 'rounded bg-[#D4B475]/22 ring-1 ring-[#D4B475]/60 text-[#FFF8E7]'
-                : 'rounded bg-[#4A1D24]/15 ring-1 ring-[#4A1D24]/40 text-[#4A1D24]'
-              : isWordHighlighted
+                ? 'mushaf-next-word--night cursor-pointer'
+                : 'mushaf-next-word--day cursor-pointer'
+              : isRecitedByMic
                 ? isNightMode
-                  ? 'rounded bg-[#8E6F2C]/30 text-[#FFF8E7]'
-                  : 'rounded bg-[#EADDC0]/90 text-[#4A1D24]'
-                : isMutasyabihatWord && testMode === 'normal'
+                  ? 'mushaf-recited-word--night cursor-pointer'
+                  : 'mushaf-recited-word--day cursor-pointer'
+                : isExactWordSelected
                   ? isNightMode
-                    ? 'mushaf-mutasyabihat-word--night cursor-pointer'
-                    : 'mushaf-mutasyabihat-word--day cursor-pointer'
-                  : isPeekRevealed
+                    ? 'text-[#4ADE80] drop-shadow-[0_0_12px_rgba(74,222,128,0.7)]'
+                    : 'text-[#059669] drop-shadow-[0_0_12px_rgba(5,150,105,0.6)]'
+                  : isWordHighlighted
                     ? isNightMode
-                      ? 'rounded bg-[#1F4E3A]/45 text-[#B7E4C7] cursor-pointer'
-                      : 'rounded bg-[#E6EFE9]/85 text-[#1F4E3A] cursor-pointer'
-                    : '';
+                      ? 'text-[#86EFAC] drop-shadow-[0_0_10px_rgba(134,239,172,0.6)]'
+                      : 'text-[#0F766E] drop-shadow-[0_0_10px_rgba(15,118,110,0.5)]'
+                    : isMutasyabihatWord && testMode === 'normal'
+                      ? isNightMode
+                        ? 'mushaf-mutasyabihat-word--night cursor-pointer'
+                        : 'mushaf-mutasyabihat-word--day cursor-pointer'
+                      : isPeekRevealed
+                        ? isNightMode
+                          ? 'text-[#86EFAC] drop-shadow-[0_0_10px_rgba(134,239,172,0.6)] cursor-pointer'
+                          : 'text-[#059669] drop-shadow-[0_0_10px_rgba(5,150,105,0.5)] cursor-pointer'
+                        : isMicFollowActive
+                          ? 'cursor-pointer'
+                          : '';
 
           const renderedWordGlyph = group.word
             ? useFallbackFont
@@ -1156,6 +1206,11 @@ interface MushafPageColumnProps {
   revealedAyahs: Set<string>;
   memorizedAyahSet: Set<string>;
   fluentAyahSet: Set<string>;
+  isMicFollowActive?: boolean;
+  isMicHideWords?: boolean;
+  recitedWordKeys?: Set<string>;
+  nextExpectedWordKey?: string | null;
+  onMicTapWord?: (wordKey: string) => void;
   isDraggingPage: boolean;
   dragOffsetX: number;
   onRetry: () => void;
@@ -1182,6 +1237,11 @@ const MushafPageColumn: React.FC<MushafPageColumnProps> = React.memo(
     revealedAyahs,
     memorizedAyahSet,
     fluentAyahSet,
+    isMicFollowActive = false,
+    isMicHideWords = false,
+    recitedWordKeys,
+    nextExpectedWordKey = null,
+    onMicTapWord,
     isDraggingPage,
     dragOffsetX,
     onRetry,
@@ -1468,6 +1528,11 @@ const MushafPageColumn: React.FC<MushafPageColumnProps> = React.memo(
                         onOpenMutasyabihat={onOpenMutasyabihat}
                         memorizedAyahSet={memorizedAyahSet}
                         fluentAyahSet={fluentAyahSet}
+                        isMicFollowActive={isMicFollowActive}
+                        isMicHideWords={isMicHideWords}
+                        recitedWordKeys={recitedWordKeys}
+                        nextExpectedWordKey={nextExpectedWordKey}
+                        onMicTapWord={onMicTapWord}
                         onLongPressWord={onLongPressWord}
                       />
                     );
@@ -1625,6 +1690,11 @@ interface DynamicFlipPageColumnProps {
   revealedAyahs: Set<string>;
   getMemorizedSetForPage: (pageNum: number) => Set<string>;
   getFluentSetForPage: (pageNum: number) => Set<string>;
+  isMicFollowActive?: boolean;
+  isMicHideWords?: boolean;
+  recitedWordKeys?: Set<string>;
+  nextExpectedWordKey?: string | null;
+  onMicTapWord?: (wordKey: string) => void;
   onRetry: () => void;
   onToggleRevealAyah: (ayahKey: string) => void;
   onOpenMutasyabihat: (target: MushafMutasyabihatTarget) => void;
@@ -1650,6 +1720,11 @@ const DynamicFlipPageColumn: React.FC<DynamicFlipPageColumnProps> = React.memo(
     revealedAyahs,
     getMemorizedSetForPage,
     getFluentSetForPage,
+    isMicFollowActive = false,
+    isMicHideWords = false,
+    recitedWordKeys,
+    nextExpectedWordKey = null,
+    onMicTapWord,
     onRetry,
     onToggleRevealAyah,
     onOpenMutasyabihat,
@@ -1683,6 +1758,11 @@ const DynamicFlipPageColumn: React.FC<DynamicFlipPageColumnProps> = React.memo(
         revealedAyahs={revealedAyahs}
         memorizedAyahSet={memorizedAyahSet}
         fluentAyahSet={fluentAyahSet}
+        isMicFollowActive={isMicFollowActive}
+        isMicHideWords={isMicHideWords}
+        recitedWordKeys={recitedWordKeys}
+        nextExpectedWordKey={nextExpectedWordKey}
+        onMicTapWord={onMicTapWord}
         isDraggingPage={false}
         dragOffsetX={0}
         onRetry={onRetry}
@@ -1745,7 +1825,11 @@ export const LiquidGlassMushafReader: React.FC<
   onOpenEdgeMenu,
   onSelectPage,
 }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const micStrings = useMemo(
+    () => getRecitationMicContent(language),
+    [language]
+  );
   const isOnline = useOnlineStatus();
   const prefersReducedMotion = useReducedMotion();
   const viewportMode = useMushafViewportMode();
@@ -2358,19 +2442,128 @@ export const LiquidGlassMushafReader: React.FC<
     []
   );
 
+  // Mic Follow-Along Recitation (Ikuti Bacaan) state:
+  // isRecitationSessionActive stays true even when the user clicks X to hide the panel (isMicPanelOpen = false)
+  const [isRecitationSessionActive, setIsRecitationSessionActive] =
+    useState(false);
+  const [isMicPanelOpen, setIsMicPanelOpen] = useState(false);
+  const [isMicHideRecitationMode, setIsMicHideRecitationMode] = useState(false);
+
+  const visibleRecitationTokens = useMemo(
+    () =>
+      buildPageRecitationTokens(
+        isSpreadMode && leftPageNum
+          ? [rightLoaded.data, leftLoaded.data]
+          : [rightLoaded.data]
+      ),
+    [isSpreadMode, leftPageNum, rightLoaded.data, leftLoaded.data]
+  );
+
+  const micPageSignature = `${rightPageNum}:${leftPageNum ?? 0}:${isSpreadMode ? 1 : 0}`;
+
+  const handleMicPageCompleted = useCallback(() => {
+    if (canGoNext) {
+      triggerStepFlip(1);
+    }
+  }, [canGoNext, triggerStepFlip]);
+
+  const handleMicWillStartListening = useCallback(() => {
+    murottalAudioEngine.closePlayer();
+  }, []);
+
+  const recitationMic = useQuranRecitationMic({
+    tokens: visibleRecitationTokens,
+    pageSignature: micPageSignature,
+    isOnline,
+    onPageCompleted: handleMicPageCompleted,
+    onWillStartListening: handleMicWillStartListening,
+  });
+
+  const recitedWordKeys = useMemo(() => {
+    if (!isRecitationSessionActive || recitationMic.cursorIndex <= 0) {
+      return undefined;
+    }
+    const set = new Set<string>();
+    const limit = Math.min(
+      recitationMic.cursorIndex,
+      visibleRecitationTokens.length
+    );
+    for (let i = 0; i < limit; i++) {
+      set.add(visibleRecitationTokens[i].key);
+    }
+    return set;
+  }, [
+    isRecitationSessionActive,
+    recitationMic.cursorIndex,
+    visibleRecitationTokens,
+  ]);
+
+  const nextExpectedWordKey = useMemo(() => {
+    if (!isRecitationSessionActive) return null;
+    return visibleRecitationTokens[recitationMic.cursorIndex]?.key ?? null;
+  }, [
+    isRecitationSessionActive,
+    recitationMic.cursorIndex,
+    visibleRecitationTokens,
+  ]);
+
+  // Toolbar Mic icon: starts session + opens panel when off; stops session + mic when already active
+  const handleToggleMicFollowBar = useCallback(() => {
+    setIsPageJumpPopoverOpen(false);
+    setIsTestModePopoverOpen(false);
+    setIsVerseSearchOpen(false);
+    if (isRecitationSessionActive) {
+      recitationMic.stopListening();
+      setIsRecitationSessionActive(false);
+      setIsMicPanelOpen(false);
+    } else {
+      murottalAudioEngine.closePlayer();
+      setIsRecitationSessionActive(true);
+      setIsMicPanelOpen(true);
+      if (recitationMic.isSupported) {
+        recitationMic.startListening();
+      }
+    }
+  }, [isRecitationSessionActive, recitationMic]);
+
+  // Panel X button strictly hides the floating panel WITHOUT stopping the microphone or clearing green glow
+  const handleMinimizeMicPanel = useCallback(() => {
+    setIsMicPanelOpen(false);
+  }, []);
+
+  const handleMicTapWord = useCallback(
+    (wordKey: string) => {
+      if (Date.now() - lastSwipeTsRef.current < 350) return;
+      if (Date.now() - lastDragMoveTsRef.current < 320) return;
+      if (Date.now() - lastLongPressTsRef.current < 650) return;
+      recitationMic.jumpToWordKey(wordKey);
+    },
+    [recitationMic]
+  );
+
   const handleOpenOrToggleTilawahBar = useCallback(() => {
     setIsPageJumpPopoverOpen(false);
     setIsTestModePopoverOpen(false);
     if (murottalAudioEngine.getSnapshot().isPlayerOpen) {
       murottalAudioEngine.closePlayer();
     } else {
+      if (isRecitationSessionActive) {
+        recitationMic.stopListening();
+        setIsRecitationSessionActive(false);
+        setIsMicPanelOpen(false);
+      }
       const defaultPos = visibleAyahPlaylist[0] ?? {
         surahId: PAGE_BY_NUM[rightPageNum]?.s?.[0] ?? 1,
         ayahNumber: 1,
       };
       murottalAudioEngine.openPlayer(defaultPos);
     }
-  }, [visibleAyahPlaylist, rightPageNum]);
+  }, [
+    visibleAyahPlaylist,
+    rightPageNum,
+    isRecitationSessionActive,
+    recitationMic,
+  ]);
 
   const handleLongPressWord = useCallback(
     (target: MushafWordLongPressTarget) => {
@@ -3087,6 +3280,13 @@ export const LiquidGlassMushafReader: React.FC<
             revealedAyahs={revealedAyahs}
             memorizedAyahSet={rightMemorizedSet}
             fluentAyahSet={rightFluentSet}
+            isMicFollowActive={isRecitationSessionActive}
+            isMicHideWords={
+              isRecitationSessionActive && isMicHideRecitationMode
+            }
+            recitedWordKeys={recitedWordKeys}
+            nextExpectedWordKey={nextExpectedWordKey}
+            onMicTapWord={handleMicTapWord}
             isDraggingPage={false}
             dragOffsetX={0}
             onRetry={handleRetryPageLoad}
@@ -3116,6 +3316,13 @@ export const LiquidGlassMushafReader: React.FC<
             revealedAyahs={revealedAyahs}
             memorizedAyahSet={leftMemorizedSet}
             fluentAyahSet={leftFluentSet}
+            isMicFollowActive={isRecitationSessionActive}
+            isMicHideWords={
+              isRecitationSessionActive && isMicHideRecitationMode
+            }
+            recitedWordKeys={recitedWordKeys}
+            nextExpectedWordKey={nextExpectedWordKey}
+            onMicTapWord={handleMicTapWord}
             isDraggingPage={false}
             dragOffsetX={0}
             onRetry={handleRetryPageLoad}
@@ -3145,6 +3352,11 @@ export const LiquidGlassMushafReader: React.FC<
           revealedAyahs={revealedAyahs}
           getMemorizedSetForPage={getMemorizedSetForPage}
           getFluentSetForPage={getFluentSetForPage}
+          isMicFollowActive={isRecitationSessionActive}
+          isMicHideWords={isRecitationSessionActive && isMicHideRecitationMode}
+          recitedWordKeys={recitedWordKeys}
+          nextExpectedWordKey={nextExpectedWordKey}
+          onMicTapWord={handleMicTapWord}
           onRetry={handleRetryPageLoad}
           onToggleRevealAyah={handleToggleRevealAyah}
           onOpenMutasyabihat={handleOpenMutasyabihat}
@@ -3161,21 +3373,26 @@ export const LiquidGlassMushafReader: React.FC<
       getMemorizedSetForPage,
       handleLongPressSurah,
       handleLongPressWord,
+      handleMicTapWord,
       handleOpenMutasyabihat,
       handleRetryPageLoad,
       handleSurahLongPressFired,
       handleToggleRevealAyah,
       isLandscapeSingleMode,
+      isMicHideRecitationMode,
       isMutasyabihatMode,
       isNightMode,
       isOnline,
       isPhoneLandscape,
+      isRecitationSessionActive,
       isSpreadMode,
       isTabletLandscape,
       leftFluentSet,
       leftLoaded,
       leftMemorizedSet,
       leftPageNum,
+      nextExpectedWordKey,
+      recitedWordKeys,
       reloadNonce,
       revealedAyahs,
       rightFluentSet,
@@ -3694,6 +3911,36 @@ export const LiquidGlassMushafReader: React.FC<
       />
 
       {/* ====================================================================
+       * 4B. FLOATING MIC FOLLOW-ALONG RECITATION BAR (Ikuti Bacaan)
+       * ==================================================================== */}
+      <MushafRecitationMicBar
+        isOpen={isMicPanelOpen}
+        isChromeVisible={isChromeVisible}
+        isNightMode={isNightMode}
+        isOnline={isOnline}
+        status={recitationMic.status}
+        errorCode={recitationMic.errorCode}
+        isListening={recitationMic.isListening}
+        isPreparingOffline={recitationMic.isPreparingOffline}
+        isSpeechActive={recitationMic.isSpeechActive}
+        activeEngine={recitationMic.activeEngine}
+        offlineAsr={recitationMic.offlineAsr}
+        matchedCount={recitationMic.matchedCount}
+        totalWords={recitationMic.totalWords}
+        lastTranscript={recitationMic.lastTranscript}
+        isHideRecitationMode={isMicHideRecitationMode}
+        onToggleListening={recitationMic.toggleListening}
+        onDownloadOfflineModel={() => void recitationMic.downloadOfflineModel()}
+        onSwitchEngine={recitationMic.switchEngine}
+        onToggleHideRecitationMode={() =>
+          setIsMicHideRecitationMode((prev) => !prev)
+        }
+        onPeekNextWord={recitationMic.peekNextWord}
+        onResetPageProgress={recitationMic.resetPageProgress}
+        onMinimize={handleMinimizeMicPanel}
+      />
+
+      {/* ====================================================================
        * 5. MODERN FLOATING BOTTOM CONTROL DOCK (Above FloatingBottomNav)
        *    Includes:
        *    - Upward Uji Hafalan Popover
@@ -4016,6 +4263,50 @@ export const LiquidGlassMushafReader: React.FC<
                   />
                 ) : (
                   <EyeOff className="h-[18px] w-[18px]" strokeWidth={2.4} />
+                )}
+              </button>
+
+              {/* 4B. Follow Recitation with Microphone (Ikuti Bacaan — Emerald Liquid Glass) */}
+              <button
+                type="button"
+                tabIndex={isChromeVisible ? 0 : -1}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleToggleMicFollowBar();
+                }}
+                aria-pressed={isRecitationSessionActive}
+                aria-label={
+                  isRecitationSessionActive
+                    ? micStrings.toolbarStopAria
+                    : micStrings.toolbarOpenAria
+                }
+                title={
+                  isRecitationSessionActive
+                    ? micStrings.toolbarStopAria
+                    : micStrings.toolbarTitle
+                }
+                className={`lg-ctrl relative flex flex-1 h-10 items-center justify-center rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                  isRecitationSessionActive || recitationMic.isListening
+                    ? isNightMode
+                      ? 'lg-ctrl--active-olive-night'
+                      : 'lg-ctrl--active-olive-day'
+                    : isNightMode
+                      ? 'lg-ctrl--idle-night'
+                      : 'lg-ctrl--idle-day'
+                }`}
+              >
+                <Mic
+                  className={`h-[18px] w-[18px] ${
+                    recitationMic.isListening ? 'animate-pulse' : ''
+                  }`}
+                  strokeWidth={isRecitationSessionActive ? 2.4 : 2}
+                />
+                {(recitationMic.isListening ||
+                  recitationMic.isPreparingOffline) && (
+                  <span className="absolute top-1.5 right-2 flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[#22C55E]" />
+                  </span>
                 )}
               </button>
 

@@ -1457,6 +1457,56 @@
 }
 
 /* ============================================================================
+ * Mic Recitation Illumination (Emerald Green Text + Diffused Luminous Green Glow)
+ * Zero horizontal padding so 15-line Madinah QCF V2 justification stays exact
+ * ============================================================================ */
+\.mushaf-recited-word--day {
+  color: #059669;
+  background-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow:
+    0 0 8px rgba(16, 185, 129, 0.8),
+    0 0 22px rgba(52, 211, 153, 0.6),
+    0 0 35px rgba(16, 185, 129, 0.4);
+  transition: color 200ms ease, text-shadow 240ms ease;
+}
+
+\.mushaf-recited-word--night {
+  color: #4ADE80;
+  background-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow:
+    0 0 10px rgba(74, 222, 128, 0.9),
+    0 0 26px rgba(52, 211, 153, 0.65),
+    0 0 40px rgba(74, 222, 128, 0.45);
+  transition: color 200ms ease, text-shadow 240ms ease;
+}
+
+\.mushaf-next-word--day {
+  color: #047857;
+  background-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow:
+    0 0 6px rgba(16, 185, 129, 0.6),
+    0 0 18px rgba(52, 211, 153, 0.4);
+  transition: color 180ms ease, text-shadow 200ms ease;
+}
+
+\.mushaf-next-word--night {
+  color: #86EFAC;
+  background-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow:
+    0 0 8px rgba(134, 239, 172, 0.75),
+    0 0 22px rgba(52, 211, 153, 0.5);
+  transition: color 180ms ease, text-shadow 200ms ease;
+}
+
+/* ============================================================================
  * Phone Landscape 2-Page Spread (Authentic 4:3 Open-Book Spread Geometry: Two 2:3 Pages)
  * ============================================================================ */
 .mushaf-phone-landscape-viewport {
