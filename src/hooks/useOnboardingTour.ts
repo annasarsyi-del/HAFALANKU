@@ -1,21 +1,43 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
+import type { AppLanguageCode } from '../i18n/types';
 import {
-  mushafOfflineManager,
-  type OfflineDownloadSnapshot,
-} from '../lib/mushafOfflineDb';
-import {
-  murottalOfflineManager,
+  OFFLINE_TAFSIR_EDITIONS,
   tafsirOfflineManager,
-  type MurottalOfflineSnapshot,
   type OfflineTafsirEditionKey,
+  type OfflineTafsirEditionMeta,
   type TafsirOfflineSnapshot,
 } from '../lib/offlineMediaDb';
 
-export type OnboardingStep = 1 | 2 | 3 | 4 | 5 | 6;
+export type OnboardingStep = 1 | 2;
 
-const ONBOARDING_COMPLETED_KEY = 'hafalanku_onboarding_7steps_v1';
-const STEP1_CONFIRMED_KEY = 'hafalanku_onboarding_step1_confirmed_v1';
+const SETUP_COMPLETED_KEY = 'hafalanku_google_setup_v2';
+
+/**
+ * Standard Tafsir Al-Mukhtashar edition resolved from the user's chosen app language.
+ * Languages without a dedicated Mukhtashar edition (Malay, Fulfulde) fall back to Arabic Al-Mukhtashar.
+ */
+export const MUKHTASHAR_EDITION_BY_LANG: Record<
+  AppLanguageCode,
+  OfflineTafsirEditionKey
+> = {
+  id: 'mukhtasar',
+  en: 'en_mukhtasar',
+  ar: 'ar_mukhtasar',
+  fr: 'fr_mukhtasar',
+  th: 'th_mukhtasar',
+  tl: 'tl_mukhtasar',
+  ja: 'ja_mukhtasar',
+  zh: 'zh_mukhtasar',
+  ms: 'ar_mukhtasar',
+  ff: 'ar_mukhtasar',
+};
+
+export function resolveMukhtasharEditionForLanguage(
+  language: AppLanguageCode
+): OfflineTafsirEditionKey {
+  return MUKHTASHAR_EDITION_BY_LANG[language] ?? 'ar_mukhtasar';
+}
 
 function readBooleanStorage(key: string, fallback = false): boolean {
   if (typeof window === 'undefined') return fallback;
@@ -40,186 +62,113 @@ function writeBooleanStorage(key: string, value: boolean): void {
 }
 
 export interface OnboardingStepStatus {
-  /** Legacy compatibility fields */
-  step1Done: boolean;
-  step2Done: boolean;
-  step3Done: boolean;
-  /** 6-Step explicit readiness fields */
-  homeScreenConfirmed: boolean;
   gmailSignedIn: boolean;
-  mushafComplete: boolean;
-  fullTafsirComplete: boolean;
-  completeTafsirEditions: OfflineTafsirEditionKey[];
-  maxTafsirSurahCount: number;
-  mushafDownloadedPages: number;
-  mushafTotalPages: number;
-  tafsirSavedPackages: number;
-  murottalSavedPackages: number;
+  mukhtasharEditionKey: OfflineTafsirEditionKey;
+  mukhtasharEditionMeta: OfflineTafsirEditionMeta;
+  mukhtasharDownloadedSurahs: number;
+  mukhtasharComplete: boolean;
 }
 
-export function useOnboardingTour(user: User | null) {
+export function useOnboardingTour(
+  user: User | null,
+  authReady: boolean,
+  language: AppLanguageCode
+) {
   const [hasCompleted, setHasCompleted] = useState<boolean>(() =>
-    readBooleanStorage(ONBOARDING_COMPLETED_KEY, false)
+    readBooleanStorage(SETUP_COMPLETED_KEY, false)
   );
-  const [step1Confirmed, setStep1Confirmed] = useState<boolean>(() =>
-    readBooleanStorage(STEP1_CONFIRMED_KEY, false)
-  );
-  const [isActive, setIsActive] = useState<boolean>(false);
-  const [isReplayMode, setIsReplayMode] = useState<boolean>(false);
-  const [step, setStep] = useState<OnboardingStep>(1);
-
-  const [mushafSnapshot, setMushafSnapshot] =
-    useState<OfflineDownloadSnapshot>(() => mushafOfflineManager.getSnapshot());
   const [tafsirSnapshot, setTafsirSnapshot] = useState<TafsirOfflineSnapshot>(
     () => tafsirOfflineManager.getSnapshot()
   );
-  const [murottalSnapshot, setMurottalSnapshot] =
-    useState<MurottalOfflineSnapshot>(() =>
-      murottalOfflineManager.getSnapshot()
-    );
+
+  // Guard so automatic 30-Juz Mukhtashar download triggers cleanly once per signed-in user + edition
+  const autoDownloadTriggeredKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
-    const unsubMushaf = mushafOfflineManager.subscribe(setMushafSnapshot);
     const unsubTafsir = tafsirOfflineManager.subscribe(setTafsirSnapshot);
-    const unsubMurottal = murottalOfflineManager.subscribe(setMurottalSnapshot);
-
-    // Refresh offline stats on startup so step readiness is accurate immediately
-    void mushafOfflineManager.refreshStats();
     void tafsirOfflineManager.refreshStats();
-    void murottalOfflineManager.refreshStats();
-
     return () => {
-      unsubMushaf();
       unsubTafsir();
-      unsubMurottal();
     };
   }, []);
 
-  const gmailSignedIn = Boolean(user);
-  const mushafComplete =
-    mushafSnapshot.status === 'completed' ||
-    (mushafSnapshot.totalPages > 0 &&
-      mushafSnapshot.downloadedPages >= mushafSnapshot.totalPages);
-
-  const completeTafsirEditions = (
-    Object.entries(tafsirSnapshot.downloadedByKitab) as [
-      OfflineTafsirEditionKey,
-      number[],
-    ][]
-  )
-    .filter(([, surahs]) => surahs.length >= 114)
-    .map(([kitab]) => kitab);
-
-  const maxTafsirSurahCount = (
-    Object.values(tafsirSnapshot.downloadedByKitab) as number[][]
-  ).reduce((max, surahs) => Math.max(max, surahs.length), 0);
-
-  const fullTafsirComplete = completeTafsirEditions.length >= 1;
-
-  const status: OnboardingStepStatus = {
-    step1Done: gmailSignedIn,
-    step2Done: mushafComplete,
-    step3Done: fullTafsirComplete,
-    homeScreenConfirmed: step1Confirmed,
-    gmailSignedIn,
-    mushafComplete,
-    fullTafsirComplete,
-    completeTafsirEditions,
-    maxTafsirSurahCount,
-    mushafDownloadedPages: mushafSnapshot.downloadedPages,
-    mushafTotalPages: mushafSnapshot.totalPages,
-    tafsirSavedPackages: tafsirSnapshot.totalPackages,
-    murottalSavedPackages: murottalSnapshot.totalSurahPackages,
-  };
-
-  const isLocked = isActive && !isReplayMode;
-
-  const confirmHomeScreenStep = useCallback((confirmed = true) => {
-    writeBooleanStorage(STEP1_CONFIRMED_KEY, confirmed);
-    setStep1Confirmed(confirmed);
-  }, []);
-
-  const canAdvanceFromStep = useCallback(
-    (targetStep: OnboardingStep): boolean => {
-      if (isReplayMode) return true;
-      switch (targetStep) {
-        case 1:
-          return step1Confirmed;
-        case 2:
-          return gmailSignedIn;
-        case 3:
-          return mushafComplete;
-        case 4:
-          return fullTafsirComplete;
-        case 5:
-        case 6:
-          return true;
-      }
-    },
-    [
-      isReplayMode,
-      step1Confirmed,
-      gmailSignedIn,
-      mushafComplete,
-      fullTafsirComplete,
-    ]
+  const mukhtasharEditionKey = useMemo(
+    () => resolveMukhtasharEditionForLanguage(language),
+    [language]
   );
 
-  /**
-   * Starts first-run onboarding right after the user dismisses the Splash Screen
-   * if they have not completed onboarding yet.
-   */
-  const startFirstRunIfNeeded = useCallback((): boolean => {
-    if (hasCompleted) return false;
+  const mukhtasharEditionMeta = useMemo(
+    () =>
+      OFFLINE_TAFSIR_EDITIONS.find((e) => e.key === mukhtasharEditionKey) ??
+      OFFLINE_TAFSIR_EDITIONS[0],
+    [mukhtasharEditionKey]
+  );
 
-    setIsReplayMode(false);
-    setStep(1);
-    setIsActive(true);
-    return true;
-  }, [hasCompleted]);
+  const mukhtasharDownloadedSurahs =
+    tafsirSnapshot.downloadedByKitab[mukhtasharEditionKey]?.length ?? 0;
+  const mukhtasharComplete = mukhtasharDownloadedSurahs >= 114;
 
-  /**
-   * Lets returning users replay the full-screen 6-step guide from inside the Edge Menu.
-   */
-  const startReplay = useCallback(() => {
-    setIsReplayMode(true);
-    setStep(1);
-    setIsActive(true);
-  }, []);
+  // Automatically start downloading complete 30-Juz (114 surahs) Tafsir Al-Mukhtashar
+  // immediately after Google sign-in succeeds. Audio (murottal) is NEVER downloaded here.
+  useEffect(() => {
+    if (!authReady || !user) return;
+    if (mukhtasharComplete) return;
 
-  const goToStep = useCallback((nextStep: OnboardingStep) => {
-    setStep(nextStep);
-  }, []);
+    const triggerKey = `${user.uid}:${mukhtasharEditionKey}`;
+    if (autoDownloadTriggeredKeyRef.current === triggerKey) return;
+    autoDownloadTriggeredKeyRef.current = triggerKey;
+
+    void (async () => {
+      await tafsirOfflineManager.refreshStats();
+      const latest = tafsirOfflineManager.getSnapshot();
+      const alreadyCount =
+        latest.downloadedByKitab[mukhtasharEditionKey]?.length ?? 0;
+      if (alreadyCount >= 114) return;
+      if (latest.status === 'downloading') return;
+      await tafsirOfflineManager.downloadFullEditions([mukhtasharEditionKey]);
+    })();
+  }, [authReady, user, mukhtasharEditionKey, mukhtasharComplete]);
+
+  // Reset trigger key when user signs out so a fresh sign-in re-checks Mukhtashar readiness
+  useEffect(() => {
+    if (authReady && !user) {
+      autoDownloadTriggeredKeyRef.current = null;
+    }
+  }, [authReady, user]);
+
+  const retryMukhtasharDownload = useCallback(() => {
+    void tafsirOfflineManager.downloadFullEditions([mukhtasharEditionKey]);
+  }, [mukhtasharEditionKey]);
 
   const completeOnboarding = useCallback(() => {
-    writeBooleanStorage(ONBOARDING_COMPLETED_KEY, true);
+    writeBooleanStorage(SETUP_COMPLETED_KEY, true);
     setHasCompleted(true);
-    setIsActive(false);
-    setIsReplayMode(false);
   }, []);
 
-  const exitReplay = useCallback(() => {
-    if (!isReplayMode) return;
-    setIsActive(false);
-    setIsReplayMode(false);
-  }, [isReplayMode]);
+  // Gate is strictly active whenever:
+  // 1) Auth session is still resolving (prevents flash of unlocked app before authReady)
+  // 2) User is NOT signed in with Google (mandatory Google login)
+  // 3) User signed in for the first time and has not dismissed the Chrome/Safari Home Screen guide yet
+  const isActive = !authReady || !user || !hasCompleted;
+  const isLocked = isActive;
+  const step: OnboardingStep = user ? 2 : 1;
+
+  const status: OnboardingStepStatus = {
+    gmailSignedIn: Boolean(user),
+    mukhtasharEditionKey,
+    mukhtasharEditionMeta,
+    mukhtasharDownloadedSurahs,
+    mukhtasharComplete,
+  };
 
   return {
     hasCompleted,
     isActive,
-    isReplayMode,
     isLocked,
     step,
     status,
-    mushafSnapshot,
     tafsirSnapshot,
-    murottalSnapshot,
-    confirmHomeScreenStep,
-    canAdvanceFromStep,
-    startFirstRunIfNeeded,
-    startReplay,
-    goToStep,
+    retryMukhtasharDownload,
     completeOnboarding,
-    exitReplay,
   };
 }

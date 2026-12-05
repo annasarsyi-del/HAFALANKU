@@ -30,10 +30,7 @@ import { useBookmarks } from './hooks/useBookmarks';
 import { useDailyReminder } from './hooks/useDailyReminder';
 import { useEdgeSwipeBack } from './hooks/useEdgeSwipeBack';
 import { useHafalanSync } from './hooks/useHafalanSync';
-import {
-  useOnboardingTour,
-  type OnboardingStep,
-} from './hooks/useOnboardingTour';
+import { useOnboardingTour } from './hooks/useOnboardingTour';
 import { isAppLanguageCode, useLanguage } from './i18n/LanguageContext';
 import { purgeCorruptLegacyMushafCaches } from './lib/mushafOfflineDb';
 import type { StatusFilter } from './types/quran';
@@ -44,6 +41,8 @@ import {
   resolveMemorizedAyahSet,
 } from './utils/hafalanProgress';
 import { playMushafPageFlipSound } from './utils/pageFlipSound';
+
+const AL_HIJR_TILAWAH_VOLUME = 0.35;
 
 export default function App() {
   const { t, language, setLanguage } = useLanguage();
@@ -114,7 +113,7 @@ export default function App() {
   const [promoAutoDownload, setPromoAutoDownload] = useState(false);
   const [showInstallTutorialModal, setShowInstallTutorialModal] = useState(false);
 
-  const onboarding = useOnboardingTour(user);
+  const onboarding = useOnboardingTour(user, authReady, language);
   const { edgeSwipeHandlers, edgeSwipeVisual } = useEdgeSwipeBack({
     enabled: canGoBack && !onboarding.isLocked,
     onTriggerBack: goBack,
@@ -166,10 +165,19 @@ export default function App() {
     }
   }, [setLanguage]);
 
+  // Enforce 35% volume on the QS. Al-Hijr:9 recitation audio element on mount
+  useEffect(() => {
+    const audio = tilawahAudioRef.current;
+    if (audio) {
+      audio.volume = AL_HIJR_TILAWAH_VOLUME;
+    }
+  }, []);
+
   const handlePlayTilawahFromReminder = useCallback(() => {
     const audio = tilawahAudioRef.current;
     if (!audio) return;
     tilawahHandledRef.current = true;
+    audio.volume = AL_HIJR_TILAWAH_VOLUME;
     audio.currentTime = 0;
     void audio.play().catch(() => {
       // If browser blocks background autoplay, user can tap "Putar Al-Hijr: 9" on the toast
@@ -202,6 +210,7 @@ export default function App() {
 
     let cleanedUp = false;
     audio.muted = false;
+    audio.volume = AL_HIJR_TILAWAH_VOLUME;
 
     const removeUnlockListeners = () => {
       window.removeEventListener('pointerdown', handleFirstInteraction, true);
@@ -213,6 +222,7 @@ export default function App() {
       removeUnlockListeners();
       if (cleanedUp) return;
       tilawahHandledRef.current = true;
+      audio.volume = AL_HIJR_TILAWAH_VOLUME;
       if (audio.paused) {
         if (audio.ended) audio.currentTime = 0;
         void audio.play().catch(() => {
@@ -223,6 +233,7 @@ export default function App() {
 
     const tryAutoplay = async () => {
       try {
+        audio.volume = AL_HIJR_TILAWAH_VOLUME;
         if (audio.paused) {
           if (audio.ended) audio.currentTime = 0;
           await audio.play();
@@ -315,6 +326,7 @@ export default function App() {
     const audio = tilawahAudioRef.current;
     if (!audio) return;
     tilawahHandledRef.current = true;
+    audio.volume = AL_HIJR_TILAWAH_VOLUME;
     if (audio.paused) {
       if (audio.ended) audio.currentTime = 0;
       void audio.play().catch(() => {
@@ -347,10 +359,25 @@ export default function App() {
 
   // Full-screen Mushaf chrome visibility (defaults hidden upon entering Mushaf tab)
   const [isMushafChromeVisible, setIsMushafChromeVisible] = useState(false);
+  // Brief grace window so users see the sliding pill glide into the Mushaf tab before auto-hide
+  const [isMushafNavSlideVisible, setIsMushafNavSlideVisible] = useState(false);
+  const prevNavTabRef = useRef(activeNavTab);
 
   useEffect(() => {
+    const prevTab = prevNavTabRef.current;
+    prevNavTabRef.current = activeNavTab;
+
     if (activeNavTab === 'mushaf') {
       setIsMushafChromeVisible(false);
+      if (prevTab !== 'mushaf') {
+        setIsMushafNavSlideVisible(true);
+        const timerId = window.setTimeout(() => {
+          setIsMushafNavSlideVisible(false);
+        }, 680);
+        return () => window.clearTimeout(timerId);
+      }
+    } else {
+      setIsMushafNavSlideVisible(false);
     }
   }, [activeNavTab]);
 
@@ -526,11 +553,8 @@ export default function App() {
 
   const handleCloseEdgeMenu = useCallback(() => {
     if (onboarding.isLocked) return;
-    if (onboarding.isReplayMode) {
-      onboarding.exitReplay();
-    }
     closeOverlay((s) => !s.showEdgeMenu, { showEdgeMenu: false });
-  }, [closeOverlay, onboarding]);
+  }, [closeOverlay, onboarding.isLocked]);
 
   const handleCloseReminderModal = useCallback(() => {
     closeOverlay((s) => !s.showReminderModal, { showReminderModal: false });
@@ -556,30 +580,17 @@ export default function App() {
     };
   }, []);
 
-  // Ensure first-run full-screen onboarding opens whenever splash is dismissed and onboarding has not completed yet
-  useEffect(() => {
-    if (!showSplash && !onboarding.hasCompleted && !onboarding.isActive) {
-      onboarding.startFirstRunIfNeeded();
-    }
-  }, [
-    showSplash,
-    onboarding.hasCompleted,
-    onboarding.isActive,
-    onboarding.startFirstRunIfNeeded,
-  ]);
-
   const commitSplashDismiss = useCallback(() => {
     if (splashDismissTimerRef.current !== null) {
       window.clearTimeout(splashDismissTimerRef.current);
       splashDismissTimerRef.current = null;
     }
-    onboarding.startFirstRunIfNeeded();
     pushNav({
       showSplash: false,
       showEdgeMenu: false,
     });
     setIsSplashSlidingUp(false);
-  }, [onboarding, pushNav]);
+  }, [pushNav]);
 
   const handleDismissSplash = useCallback(() => {
     if (!showSplash || isSplashSlidingUp) return;
@@ -603,65 +614,6 @@ export default function App() {
     }, 560);
   }, [commitSplashDismiss, isSplashSlidingUp, showSplash]);
 
-  const handleAdvanceFromStep1ToStep2 = useCallback(() => {
-    setShowInstallTutorialModal(false);
-    onboarding.goToStep(2);
-  }, [onboarding]);
-
-  const handleStartOnboardingReplay = useCallback(() => {
-    setShowInstallTutorialModal(false);
-    onboarding.startReplay();
-    replaceNav({
-      showEdgeMenu: false,
-      showShowcase: false,
-    });
-  }, [onboarding, replaceNav]);
-
-  const handleOnboardingNext = useCallback(() => {
-    if (!onboarding.canAdvanceFromStep(onboarding.step)) return;
-    if (onboarding.step === 1) {
-      handleAdvanceFromStep1ToStep2();
-      return;
-    }
-    if (onboarding.step < 5) {
-      onboarding.goToStep((onboarding.step + 1) as OnboardingStep);
-      return;
-    }
-    if (onboarding.step === 5) {
-      // Transition directly from Audio (Step 5) to Tentang & Fitur (Step 6)
-      onboarding.goToStep(6);
-      replaceNav({
-        showEdgeMenu: false,
-        showShowcase: true,
-      });
-      window.scrollTo({ top: 0 });
-    }
-  }, [handleAdvanceFromStep1ToStep2, onboarding, replaceNav]);
-
-  const handleOnboardingPrev = useCallback(() => {
-    if (onboarding.step === 2) {
-      onboarding.goToStep(1);
-      replaceNav({
-        showEdgeMenu: false,
-        showShowcase: false,
-      });
-      setShowInstallTutorialModal(true);
-      return;
-    }
-    if (onboarding.step > 2) {
-      onboarding.goToStep((onboarding.step - 1) as OnboardingStep);
-    }
-  }, [onboarding, replaceNav]);
-
-  const handleOnboardingBackFromStep6 = useCallback(() => {
-    onboarding.goToStep(5);
-    replaceNav({
-      showShowcase: false,
-      showEdgeMenu: true,
-    });
-    window.scrollTo({ top: 0 });
-  }, [onboarding, replaceNav]);
-
   const handleCompleteOnboarding = useCallback(() => {
     setShowInstallTutorialModal(false);
     onboarding.completeOnboarding();
@@ -680,9 +632,7 @@ export default function App() {
           onOpenApp={(skipSplash) => closeShowcase(skipSplash ?? true)}
           isTilawahPlaying={isTilawahPlaying}
           onToggleTilawah={handleToggleTilawah}
-          onboardingStepMode={onboarding.isActive && onboarding.step === 6}
-          onCompleteOnboarding={handleCompleteOnboarding}
-          onOnboardingBack={handleOnboardingBackFromStep6}
+          onboardingStepMode={false}
         />
       ) : (
         <>
@@ -882,13 +832,15 @@ export default function App() {
             onSelectChecklist={handleSelectChecklistTab}
             onSelectMushaf={handleSelectMushafTab}
             isOverlayVisible={
-              activeNavTab !== 'mushaf' || isMushafChromeVisible
+              activeNavTab !== 'mushaf' ||
+              isMushafChromeVisible ||
+              isMushafNavSlideVisible
             }
             hidden={
               showEdgeMenu ||
               showReminderModal ||
               showInstallTutorialModal ||
-              (onboarding.isActive && onboarding.step === 1) ||
+              onboarding.isActive ||
               isMushafQuickJumpOpen ||
               isChecklistNotesOpen ||
               checklistAyahIndex !== null
@@ -903,7 +855,7 @@ export default function App() {
               showReminderModal ||
               showPromoVideoModal ||
               showInstallTutorialModal ||
-              (onboarding.isActive && onboarding.step === 1)
+              onboarding.isActive
             }
           />
 
@@ -951,16 +903,7 @@ export default function App() {
               replaceNav({ showEdgeMenu: false });
               setShowInstallTutorialModal(true);
             }}
-            onboardingActive={false}
-            onboardingStep={onboarding.step}
             onboardingLocked={false}
-            onboardingReplayMode={onboarding.isReplayMode}
-            onboardingStatus={onboarding.status}
-            onboardingCanAdvance={onboarding.canAdvanceFromStep(onboarding.step)}
-            onOnboardingNext={handleOnboardingNext}
-            onOnboardingPrev={handleOnboardingPrev}
-            onOnboardingExitReplay={onboarding.exitReplay}
-            onStartOnboardingReplay={handleStartOnboardingReplay}
           />
           </div>
 
@@ -1099,17 +1042,14 @@ export default function App() {
         user={user}
         authReady={authReady}
         authLoading={authLoading}
-        isReplayMode={onboarding.isReplayMode}
+        authError={errorMessage}
         status={onboarding.status}
-        mushafSnapshot={onboarding.mushafSnapshot}
         tafsirSnapshot={onboarding.tafsirSnapshot}
-        murottalSnapshot={onboarding.murottalSnapshot}
-        isTilawahPlaying={isTilawahPlaying}
-        onToggleTilawah={handleToggleTilawah}
-        onConfirmHomeScreen={onboarding.confirmHomeScreenStep}
         onSignIn={signInWithGoogle}
+        onSignOut={signOutUser}
+        onClearAuthError={clearError}
+        onRetryMukhtashar={onboarding.retryMukhtasharDownload}
         onCompleteOnboarding={handleCompleteOnboarding}
-        onExitReplay={onboarding.exitReplay}
       />
 
       {/* Subtle Left-Edge Swipe Back Visual Indicator */}
@@ -1142,7 +1082,13 @@ export default function App() {
         src="/audio/al-hijr-9-husary.mp3"
         preload="auto"
         playsInline
-        onPlay={() => setIsTilawahPlaying(true)}
+        onLoadedMetadata={(e) => {
+          e.currentTarget.volume = AL_HIJR_TILAWAH_VOLUME;
+        }}
+        onPlay={(e) => {
+          e.currentTarget.volume = AL_HIJR_TILAWAH_VOLUME;
+          setIsTilawahPlaying(true);
+        }}
         onPause={() => setIsTilawahPlaying(false)}
         onEnded={() => setIsTilawahPlaying(false)}
       />

@@ -158,6 +158,23 @@ registerRoute(
 );
 
 registerRoute(
+  /^https:\/\/cdn\.jsdelivr\.net\/npm\/onnxruntime-web@.*/i,
+  new CacheFirst({
+    cacheName: 'onnx-runtime-wasm-cache-v1',
+    plugins: [
+      new ExpirationPlugin({
+        maxEntries: 10,
+        maxAgeSeconds: 60 * 60 * 24 * 365,
+      }),
+      new CacheableResponsePlugin({
+        statuses: [0, 200],
+      }),
+    ],
+  }),
+  'GET'
+);
+
+registerRoute(
   /^https:\/\/(quranenc\.com\/api\/v1\/translation\/|api\.quran\.com\/api\/v4\/(tafsirs|quran\/translations)\/|cdn\.jsdelivr\.net\/gh\/spa5k\/tafsir_api@main\/|api\.alquran\.cloud\/v1\/(ayah|surah)\/).*/i,
   new StaleWhileRevalidate({
     cacheName: 'tafsir-api-cache-v1',

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   advanceRecitationCursor,
+  extractUnseenRollingWords,
   tokenizeSpokenArabic,
   type RecitationWordToken,
 } from '../lib/quranRecitationMatcher';
@@ -12,7 +13,7 @@ import {
 
 export type RecitationMicStatus =
   | 'idle'
-  | 'preparing_offline'
+  | 'preparing'
   | 'listening'
   | 'unsupported'
   | 'error';
@@ -24,8 +25,6 @@ export type RecitationMicErrorCode =
   | 'permission_denied'
   | 'no_mic'
   | 'network'
-  | 'offline_model_required'
-  | 'model_load_failed'
   | 'generic'
   | null;
 
@@ -103,19 +102,18 @@ export interface UseQuranRecitationMicReturn {
   status: RecitationMicStatus;
   errorCode: RecitationMicErrorCode;
   isListening: boolean;
-  isPreparingOffline: boolean;
+  isPreparing: boolean;
   isSpeechActive: boolean;
   activeEngine: RecitationEngineKind;
   offlineAsr: OfflineAsrSnapshot;
+  recitedStartIndex: number;
   cursorIndex: number;
   matchedCount: number;
   totalWords: number;
   lastTranscript: string;
-  startListening: (forceEngine?: RecitationEngineKind) => void;
+  startListening: () => void;
   stopListening: () => void;
   toggleListening: () => void;
-  downloadOfflineModel: () => Promise<boolean>;
-  switchEngine: (engine: RecitationEngineKind) => void;
   resetPageProgress: () => void;
   jumpToWordKey: (wordKey: string) => void;
   peekNextWord: () => void;
@@ -142,11 +140,10 @@ export function useQuranRecitationMic({
     isSupported ? null : 'unsupported'
   );
   const [activeEngine, setActiveEngine] = useState<RecitationEngineKind>(() =>
-    offlineQuranAsrManager.getSnapshot().isCachedOnDevice
-      ? 'offline_quran'
-      : 'online_browser'
+    hasWebSpeech && isOnline ? 'online_browser' : 'offline_quran'
   );
   const [isSpeechActive, setIsSpeechActive] = useState(false);
+  const [recitedStartIndex, setRecitedStartIndex] = useState(0);
   const [cursorIndex, setCursorIndex] = useState(0);
   const [lastTranscript, setLastTranscript] = useState('');
 
@@ -158,15 +155,28 @@ export function useQuranRecitationMic({
   const restartTimerRef = useRef<number | null>(null);
   const speechPulseTimerRef = useRef<number | null>(null);
   const pageCompleteFiredRef = useRef(false);
+  const onlineNetworkRetriesRef = useRef(0);
+  const onlineSessionStartedAtRef = useRef(0);
+  const onlineGotResultInSessionRef = useRef(false);
+  const consecutiveEmptyOnlineEndsRef = useRef(0);
 
   // Refs to prevent stale closures in worker / SpeechRecognition callbacks
   const tokensRef = useRef<RecitationWordToken[]>(tokens);
   const cursorRef = useRef<number>(cursorIndex);
+  const recitedStartRef = useRef<number>(recitedStartIndex);
+  const hasMatchedOnPageRef = useRef<boolean>(false);
   const onPageCompletedRef = useRef(onPageCompleted);
   const onWillStartListeningRef = useRef(onWillStartListening);
 
+  // Per-utterance consumed word tracker for Web Speech API (prevents re-matching repeated words)
   const lastFinalResultIndexRef = useRef<number>(-1);
-  const lastInterimProcessedTextRef = useRef<string>('');
+  const consumedByResultIndexRef = useRef<Map<number, number>>(new Map());
+  // Rolling-window overlap deduplication for on-device Whisper ASR
+  const lastOfflineWindowWordsRef = useRef<string[]>([]);
+
+  // Late-bound engine launcher refs to avoid circular useCallback dependencies
+  const launchOnlineRef = useRef<() => void>(() => undefined);
+  const startOfflineRef = useRef<() => Promise<void>>(async () => undefined);
 
   useEffect(() => {
     tokensRef.current = tokens;
@@ -175,6 +185,10 @@ export function useQuranRecitationMic({
   useEffect(() => {
     cursorRef.current = cursorIndex;
   }, [cursorIndex]);
+
+  useEffect(() => {
+    recitedStartRef.current = recitedStartIndex;
+  }, [recitedStartIndex]);
 
   useEffect(() => {
     isOnlineRef.current = isOnline;
@@ -192,21 +206,30 @@ export function useQuranRecitationMic({
     onWillStartListeningRef.current = onWillStartListening;
   }, [onWillStartListening]);
 
-  // Subscribe to offline Quran ASR manager & verify browser cache on mount
+  // Subscribe to local Quran ASR manager & check existing browser cache on mount
   useEffect(() => {
     const unsub = offlineQuranAsrManager.subscribe(setOfflineAsr);
     void offlineQuranAsrManager.verifyCachePresence();
     return unsub;
   }, []);
 
+  const clearProgressState = useCallback(() => {
+    cursorRef.current = 0;
+    recitedStartRef.current = 0;
+    hasMatchedOnPageRef.current = false;
+    pageCompleteFiredRef.current = false;
+    consumedByResultIndexRef.current.clear();
+    lastOfflineWindowWordsRef.current = [];
+    setRecitedStartIndex(0);
+    setCursorIndex(0);
+    setLastTranscript('');
+    offlineQuranAsrManager.resetQueue();
+  }, []);
+
   // Reset cursor when the visible Mushaf page(s) change
   useEffect(() => {
-    setCursorIndex(0);
-    cursorRef.current = 0;
-    pageCompleteFiredRef.current = false;
-    lastInterimProcessedTextRef.current = '';
-    offlineQuranAsrManager.resetQueue();
-  }, [pageSignature]);
+    clearProgressState();
+  }, [pageSignature, clearProgressState]);
 
   const pulseSpeechActivity = useCallback(() => {
     setIsSpeechActive(true);
@@ -265,35 +288,19 @@ export function useQuranRecitationMic({
     setIsSpeechActive(false);
   }, [stopOfflineCapture, stopOnlineRecognition]);
 
-  const applySpokenAlternatives = useCallback((alternatives: string[]) => {
-    const activeTokens = tokensRef.current;
-    if (activeTokens.length === 0) return;
-
-    let bestNextCursor = cursorRef.current;
-    let anyMatched = false;
-
-    for (const alt of alternatives) {
-      const words = tokenizeSpokenArabic(alt);
-      if (words.length === 0) continue;
-      // Trailing 12-word window balances full phrase context with strict local alignment
-      const windowWords = words.length > 12 ? words.slice(-12) : words;
-      const res = advanceRecitationCursor(
-        activeTokens,
-        cursorRef.current,
-        windowWords
-      );
-      if (res.matchedAny && res.nextCursor > bestNextCursor) {
-        bestNextCursor = res.nextCursor;
-        anyMatched = true;
+  const commitCursorAdvance = useCallback(
+    (nextCursor: number, anchoredStartIndex: number | null) => {
+      const activeTokens = tokensRef.current;
+      if (anchoredStartIndex !== null && !hasMatchedOnPageRef.current) {
+        recitedStartRef.current = anchoredStartIndex;
+        setRecitedStartIndex(anchoredStartIndex);
       }
-    }
-
-    if (anyMatched && bestNextCursor !== cursorRef.current) {
-      cursorRef.current = bestNextCursor;
-      setCursorIndex(bestNextCursor);
+      hasMatchedOnPageRef.current = true;
+      cursorRef.current = nextCursor;
+      setCursorIndex(nextCursor);
 
       if (
-        bestNextCursor >= activeTokens.length &&
+        nextCursor >= activeTokens.length &&
         activeTokens.length > 0 &&
         !pageCompleteFiredRef.current
       ) {
@@ -302,10 +309,54 @@ export function useQuranRecitationMic({
           onPageCompletedRef.current?.();
         }, 700);
       }
-    }
-  }, []);
+    },
+    []
+  );
 
-  // Subscribe to offline Whisper transcripts while offline engine is listening
+  /**
+   * Matches unseen spoken word alternatives from a single utterance/window against
+   * the visible Mushaf page and returns how many spoken words were consumed.
+   */
+  const applySpokenWordLists = useCallback(
+    (wordLists: string[][]): number => {
+      const activeTokens = tokensRef.current;
+      if (activeTokens.length === 0) return 0;
+
+      let bestNextCursor = cursorRef.current;
+      let bestAnchor: number | null = null;
+      let bestConsumed = 0;
+      let anyMatched = false;
+
+      const allowPageAnchor = !hasMatchedOnPageRef.current;
+
+      for (const words of wordLists) {
+        if (words.length === 0) continue;
+        const trimmedPrefix = words.length > 14 ? words.length - 14 : 0;
+        const windowWords = trimmedPrefix > 0 ? words.slice(trimmedPrefix) : words;
+        const res = advanceRecitationCursor(
+          activeTokens,
+          cursorRef.current,
+          windowWords,
+          { allowPageAnchor }
+        );
+        if (res.matchedAny && res.nextCursor > bestNextCursor) {
+          bestNextCursor = res.nextCursor;
+          bestAnchor = res.anchoredStartIndex;
+          bestConsumed = trimmedPrefix + res.consumedSpokenCount;
+          anyMatched = true;
+        }
+      }
+
+      if (anyMatched && bestNextCursor > cursorRef.current) {
+        commitCursorAdvance(bestNextCursor, bestAnchor);
+        return bestConsumed;
+      }
+      return 0;
+    },
+    [commitCursorAdvance]
+  );
+
+  // Subscribe to on-device Whisper transcripts while local ASR engine is active
   useEffect(() => {
     return offlineQuranAsrManager.subscribeTranscripts((text) => {
       if (
@@ -317,11 +368,25 @@ export function useQuranRecitationMic({
       const trimmed = text.trim();
       if (!trimmed) return;
       pulseSpeechActivity();
+
       const displayWords = trimmed.split(/\s+/);
       setLastTranscript(displayWords.slice(-6).join(' '));
-      applySpokenAlternatives([trimmed]);
+
+      const normalizedWords = tokenizeSpokenArabic(trimmed);
+      if (normalizedWords.length === 0) return;
+
+      // Strip rolling 1.6s overlap so previously matched words never re-trigger phantom jumps
+      const unseenWords = extractUnseenRollingWords(
+        lastOfflineWindowWordsRef.current,
+        normalizedWords
+      );
+      lastOfflineWindowWordsRef.current = normalizedWords.slice(-12);
+
+      if (unseenWords.length > 0) {
+        applySpokenWordLists([unseenWords]);
+      }
     });
-  }, [applySpokenAlternatives, pulseSpeechActivity]);
+  }, [applySpokenWordLists, pulseSpeechActivity]);
 
   const startOfflineEngineSession = useCallback(async () => {
     if (!hasOfflineCapableMic) {
@@ -335,27 +400,22 @@ export function useQuranRecitationMic({
     activeEngineRef.current = 'offline_quran';
     setActiveEngine('offline_quran');
     setErrorCode(null);
+    lastOfflineWindowWordsRef.current = [];
 
     const snap = offlineQuranAsrManager.getSnapshot();
     if (!snap.isWorkerWarm) {
-      if (!snap.isCachedOnDevice && !isOnlineRef.current) {
-        wantListeningRef.current = false;
-        setStatus('error');
-        setErrorCode('offline_model_required');
-        return;
-      }
-      setStatus('preparing_offline');
+      setStatus('preparing');
       const ok = await offlineQuranAsrManager.downloadAndWarmModel();
       if (!wantListeningRef.current) return;
       if (!ok) {
-        // Fallback to online browser speech if available & online
+        // Fallback to browser speech if online and available
         if (isOnlineRef.current && getSpeechRecognitionCtor()) {
-          launchOnlineRecognitionSession();
+          launchOnlineRef.current();
           return;
         }
         wantListeningRef.current = false;
         setStatus('error');
-        setErrorCode('model_load_failed');
+        setErrorCode(isOnlineRef.current ? 'generic' : 'network');
         return;
       }
     }
@@ -397,9 +457,9 @@ export function useQuranRecitationMic({
   const launchOnlineRecognitionSession = useCallback(() => {
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor) {
-      // Browser lacks Web Speech API (e.g. Firefox) -> use on-device Whisper AI!
+      // Browser lacks Web Speech API (e.g. Firefox) -> seamlessly use local Whisper engine
       if (hasOfflineCapableMic) {
-        void startOfflineEngineSession();
+        void startOfflineRef.current();
         return;
       }
       setStatus('unsupported');
@@ -412,7 +472,7 @@ export function useQuranRecitationMic({
     activeEngineRef.current = 'online_browser';
     setActiveEngine('online_browser');
     lastFinalResultIndexRef.current = -1;
-    lastInterimProcessedTextRef.current = '';
+    consumedByResultIndexRef.current.clear();
 
     const rec = new Ctor();
     rec.lang = 'ar-SA';
@@ -422,8 +482,13 @@ export function useQuranRecitationMic({
 
     rec.onstart = () => {
       if (!wantListeningRef.current) return;
+      onlineNetworkRetriesRef.current = 0;
+      onlineSessionStartedAtRef.current = Date.now();
+      onlineGotResultInSessionRef.current = false;
       setStatus('listening');
       setErrorCode(null);
+      // Silently pre-warm local ASR cache in background so offline use works automatically later
+      offlineQuranAsrManager.warmCacheSilently();
     };
 
     rec.onspeechstart = () => {
@@ -436,13 +501,21 @@ export function useQuranRecitationMic({
 
     rec.onresult = (event: SpeechRecognitionEventLike) => {
       if (!wantListeningRef.current) return;
+      onlineGotResultInSessionRef.current = true;
+      consecutiveEmptyOnlineEndsRef.current = 0;
       pulseSpeechActivity();
 
       const results = event.results;
       if (!results || results.length === 0) return;
 
+      // iOS Safari / Chrome iOS WebKit frequently resets results array back to length 1
+      // while keeping the same session object; reset trackers so subsequent speech is never dropped.
+      if (results.length <= lastFinalResultIndexRef.current) {
+        lastFinalResultIndexRef.current = -1;
+        consumedByResultIndexRef.current.clear();
+      }
+
       let latestDisplayTranscript = '';
-      const candidatePhrases: string[] = [];
 
       const startIdx = Math.max(
         event.resultIndex ?? 0,
@@ -458,29 +531,42 @@ export function useQuranRecitationMic({
           latestDisplayTranscript = primary;
         }
 
+        const alreadyConsumed = consumedByResultIndexRef.current.get(r) ?? 0;
+        const candidateWordLists: string[][] = [];
+
+        for (let a = 0; a < Math.min(result.length, 3); a++) {
+          const altText = (result[a]?.transcript || '').trim();
+          if (!altText) continue;
+          const fullWords = tokenizeSpokenArabic(altText);
+          if (fullWords.length === 0) continue;
+          // Feed ONLY newly spoken words in this utterance slot so already-matched
+          // words cannot cause phantom jumps on repeated Qur'an words
+          const sliceStart = Math.min(alreadyConsumed, fullWords.length);
+          const deltaWords = fullWords.slice(sliceStart);
+          if (deltaWords.length > 0) {
+            candidateWordLists.push(deltaWords);
+          }
+        }
+
+        if (candidateWordLists.length > 0) {
+          const consumedDelta = applySpokenWordLists(candidateWordLists);
+          if (consumedDelta > 0) {
+            consumedByResultIndexRef.current.set(
+              r,
+              alreadyConsumed + consumedDelta
+            );
+          }
+        }
+
         if (result.isFinal) {
           lastFinalResultIndexRef.current = r;
-          lastInterimProcessedTextRef.current = '';
-          for (let a = 0; a < Math.min(result.length, 3); a++) {
-            const altText = (result[a]?.transcript || '').trim();
-            if (altText) candidatePhrases.push(altText);
-          }
-        } else if (primary && primary !== lastInterimProcessedTextRef.current) {
-          lastInterimProcessedTextRef.current = primary;
-          for (let a = 0; a < Math.min(result.length, 3); a++) {
-            const altText = (result[a]?.transcript || '').trim();
-            if (altText) candidatePhrases.push(altText);
-          }
+          consumedByResultIndexRef.current.delete(r);
         }
       }
 
       if (latestDisplayTranscript) {
         const displayWords = latestDisplayTranscript.trim().split(/\s+/);
         setLastTranscript(displayWords.slice(-6).join(' '));
-      }
-
-      if (candidatePhrases.length > 0) {
-        applySpokenAlternatives(candidatePhrases);
       }
     };
 
@@ -489,7 +575,20 @@ export function useQuranRecitationMic({
       if (err === 'no-speech' || err === 'aborted') {
         return;
       }
-      if (err === 'not-allowed' || err === 'service-not-allowed') {
+      if (err === 'service-not-allowed') {
+        // Common on iOS Safari / Chrome iOS when Siri Dictation is disabled or blocked in iframes:
+        // seamlessly switch to getUserMedia + local Whisper ASR instead of failing.
+        if (hasOfflineCapableMic) {
+          void startOfflineRef.current();
+          return;
+        }
+        wantListeningRef.current = false;
+        setStatus('error');
+        setErrorCode('permission_denied');
+        stopOnlineRecognition();
+        return;
+      }
+      if (err === 'not-allowed') {
         wantListeningRef.current = false;
         setStatus('error');
         setErrorCode('permission_denied');
@@ -504,16 +603,31 @@ export function useQuranRecitationMic({
         return;
       }
       if (err === 'network') {
-        // Auto-failover to cached offline Quran AI model if available!
-        if (offlineQuranAsrManager.getSnapshot().isCachedOnDevice) {
-          void startOfflineEngineSession();
+        // Seamlessly switch to local Whisper engine if available on device or offline
+        if (
+          hasOfflineCapableMic &&
+          (!isOnlineRef.current ||
+            offlineQuranAsrManager.getSnapshot().isCachedOnDevice ||
+            onlineNetworkRetriesRef.current >= 1)
+        ) {
+          void startOfflineRef.current();
+          return;
+        }
+        // Transient Chrome Web Speech network blip while online -> retry once smoothly
+        if (isOnlineRef.current && onlineNetworkRetriesRef.current < 1) {
+          onlineNetworkRetriesRef.current += 1;
+          stopOnlineRecognition();
+          restartTimerRef.current = window.setTimeout(() => {
+            restartTimerRef.current = null;
+            if (wantListeningRef.current) {
+              launchOnlineRef.current();
+            }
+          }, 400);
           return;
         }
         wantListeningRef.current = false;
         setStatus('error');
-        setErrorCode(
-          isOnlineRef.current ? 'network' : 'offline_model_required'
-        );
+        setErrorCode('network');
         stopOnlineRecognition();
         return;
       }
@@ -531,6 +645,17 @@ export function useQuranRecitationMic({
         wantListeningRef.current &&
         activeEngineRef.current === 'online_browser'
       ) {
+        const sessionDurationMs = Date.now() - onlineSessionStartedAtRef.current;
+        if (!onlineGotResultInSessionRef.current && sessionDurationMs < 1600) {
+          consecutiveEmptyOnlineEndsRef.current += 1;
+          if (consecutiveEmptyOnlineEndsRef.current >= 3 && hasOfflineCapableMic) {
+            consecutiveEmptyOnlineEndsRef.current = 0;
+            void startOfflineRef.current();
+            return;
+          }
+        } else {
+          consecutiveEmptyOnlineEndsRef.current = 0;
+        }
         clearRestartTimer();
         restartTimerRef.current = window.setTimeout(() => {
           restartTimerRef.current = null;
@@ -538,9 +663,9 @@ export function useQuranRecitationMic({
             wantListeningRef.current &&
             activeEngineRef.current === 'online_browser'
           ) {
-            launchOnlineRecognitionSession();
+            launchOnlineRef.current();
           }
-        }, 280);
+        }, 250);
       } else if (!wantListeningRef.current) {
         setIsSpeechActive(false);
         setStatus((prev) => (prev === 'listening' ? 'idle' : prev));
@@ -553,103 +678,92 @@ export function useQuranRecitationMic({
       setStatus('listening');
       setErrorCode(null);
     } catch {
-      wantListeningRef.current = false;
-      setStatus('error');
-      setErrorCode('generic');
+      if (hasOfflineCapableMic) {
+        void startOfflineRef.current();
+      } else {
+        wantListeningRef.current = false;
+        setStatus('error');
+        setErrorCode('generic');
+      }
     }
   }, [
-    applySpokenAlternatives,
+    applySpokenWordLists,
     clearRestartTimer,
     hasOfflineCapableMic,
     pulseSpeechActivity,
-    startOfflineEngineSession,
     stopAllCaptureEngines,
     stopOnlineRecognition,
   ]);
 
-  // Automatic hybrid failover if network drops mid-recitation while offline model is cached
+  useEffect(() => {
+    launchOnlineRef.current = launchOnlineRecognitionSession;
+  }, [launchOnlineRecognitionSession]);
+
+  useEffect(() => {
+    startOfflineRef.current = startOfflineEngineSession;
+  }, [startOfflineEngineSession]);
+
+  // Seamless automatic failover if network drops mid-recitation
   useEffect(() => {
     if (
       !isOnline &&
       wantListeningRef.current &&
       activeEngineRef.current === 'online_browser'
     ) {
-      if (offlineQuranAsrManager.getSnapshot().isCachedOnDevice) {
-        void startOfflineEngineSession();
+      if (hasOfflineCapableMic) {
+        void startOfflineRef.current();
       } else {
         wantListeningRef.current = false;
         stopAllCaptureEngines();
         setStatus('error');
-        setErrorCode('offline_model_required');
+        setErrorCode('network');
       }
     }
-  }, [isOnline, startOfflineEngineSession, stopAllCaptureEngines]);
+  }, [isOnline, hasOfflineCapableMic, stopAllCaptureEngines]);
 
-  const resolvePreferredEngine = useCallback(
-    (forced?: RecitationEngineKind): RecitationEngineKind => {
-      if (forced) return forced;
-      const snap = offlineQuranAsrManager.getSnapshot();
-      // Hybrid strategy:
-      // 1. Offline device -> always use offline Quran AI model
-      // 2. Cached local Quran AI model -> prefer it for superior Quranic accuracy (or if no Web Speech API)
-      // 3. Online without downloaded model yet -> instant browser SpeechRecognition
-      if (!isOnlineRef.current) return 'offline_quran';
-      if (snap.isCachedOnDevice) return 'offline_quran';
-      if (!hasWebSpeech) return 'offline_quran';
-      return 'online_browser';
-    },
-    [hasWebSpeech]
-  );
+  const resolvePreferredEngine = useCallback((): RecitationEngineKind => {
+    // 1. Offline -> always use on-device Whisper ASR
+    if (!isOnlineRef.current) return 'offline_quran';
+    // 2. Online with browser Web Speech API -> instant low-latency streaming recognition
+    if (hasWebSpeech) return 'online_browser';
+    // 3. Browser without Web Speech API (e.g. Firefox) -> on-device Whisper ASR
+    return 'offline_quran';
+  }, [hasWebSpeech]);
 
-  const startListening = useCallback(
-    (forceEngine?: RecitationEngineKind) => {
-      if (!isSupported) {
-        setStatus('unsupported');
-        setErrorCode('unsupported');
-        return;
-      }
+  const startListening = useCallback(() => {
+    if (!isSupported) {
+      setStatus('unsupported');
+      setErrorCode('unsupported');
+      return;
+    }
 
-      const engine = resolvePreferredEngine(forceEngine);
-      if (
-        engine === 'offline_quran' &&
-        !offlineQuranAsrManager.getSnapshot().isCachedOnDevice &&
-        !isOnlineRef.current
-      ) {
-        wantListeningRef.current = false;
-        setStatus('error');
-        setErrorCode('offline_model_required');
-        return;
-      }
+    const engine = resolvePreferredEngine();
+    onWillStartListeningRef.current?.();
+    wantListeningRef.current = true;
+    onlineNetworkRetriesRef.current = 0;
+    consecutiveEmptyOnlineEndsRef.current = 0;
+    setErrorCode(null);
 
-      onWillStartListeningRef.current?.();
-      wantListeningRef.current = true;
-      setErrorCode(null);
-
-      if (engine === 'offline_quran') {
-        void startOfflineEngineSession();
-      } else {
-        launchOnlineRecognitionSession();
-      }
-    },
-    [
-      isSupported,
-      launchOnlineRecognitionSession,
-      resolvePreferredEngine,
-      startOfflineEngineSession,
-    ]
-  );
+    if (engine === 'offline_quran') {
+      void startOfflineRef.current();
+    } else {
+      launchOnlineRef.current();
+    }
+  }, [isSupported, resolvePreferredEngine]);
 
   const stopListening = useCallback(() => {
     wantListeningRef.current = false;
     stopAllCaptureEngines();
+    clearProgressState();
+    setErrorCode(null);
     setStatus(isSupported ? 'idle' : 'unsupported');
-  }, [isSupported, stopAllCaptureEngines]);
+  }, [clearProgressState, isSupported, stopAllCaptureEngines]);
 
   const toggleListening = useCallback(() => {
     if (
       wantListeningRef.current ||
       status === 'listening' ||
-      status === 'preparing_offline'
+      status === 'preparing'
     ) {
       stopListening();
     } else {
@@ -657,42 +771,21 @@ export function useQuranRecitationMic({
     }
   }, [startListening, status, stopListening]);
 
-  const downloadOfflineModel = useCallback(async (): Promise<boolean> => {
-    const ok = await offlineQuranAsrManager.downloadAndWarmModel();
-    if (ok && wantListeningRef.current) {
-      // Automatically upgrade active session to the newly downloaded Quran AI model
-      void startOfflineEngineSession();
-    }
-    return ok;
-  }, [startOfflineEngineSession]);
-
-  const switchEngine = useCallback(
-    (engine: RecitationEngineKind) => {
-      setActiveEngine(engine);
-      activeEngineRef.current = engine;
-      if (wantListeningRef.current) {
-        startListening(engine);
-      }
-    },
-    [startListening]
-  );
-
   const resetPageProgress = useCallback(() => {
-    cursorRef.current = 0;
-    setCursorIndex(0);
-    setLastTranscript('');
-    pageCompleteFiredRef.current = false;
-    lastInterimProcessedTextRef.current = '';
-    offlineQuranAsrManager.resetQueue();
-  }, []);
+    clearProgressState();
+  }, [clearProgressState]);
 
   const jumpToWordKey = useCallback((wordKey: string) => {
     const idx = tokensRef.current.findIndex((tok) => tok.key === wordKey);
     if (idx < 0) return;
+    recitedStartRef.current = idx;
     cursorRef.current = idx;
-    setCursorIndex(idx);
+    hasMatchedOnPageRef.current = true;
     pageCompleteFiredRef.current = false;
-    lastInterimProcessedTextRef.current = '';
+    consumedByResultIndexRef.current.clear();
+    lastOfflineWindowWordsRef.current = [];
+    setRecitedStartIndex(idx);
+    setCursorIndex(idx);
     offlineQuranAsrManager.resetQueue();
   }, []);
 
@@ -700,19 +793,8 @@ export function useQuranRecitationMic({
     const activeTokens = tokensRef.current;
     if (cursorRef.current >= activeTokens.length) return;
     const next = cursorRef.current + 1;
-    cursorRef.current = next;
-    setCursorIndex(next);
-    if (
-      next >= activeTokens.length &&
-      activeTokens.length > 0 &&
-      !pageCompleteFiredRef.current
-    ) {
-      pageCompleteFiredRef.current = true;
-      window.setTimeout(() => {
-        onPageCompletedRef.current?.();
-      }, 700);
-    }
-  }, []);
+    commitCursorAdvance(next, null);
+  }, [commitCursorAdvance]);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -725,24 +807,29 @@ export function useQuranRecitationMic({
     };
   }, [stopAllCaptureEngines]);
 
+  const matchedCount = Math.max(
+    0,
+    Math.min(cursorIndex, tokens.length) -
+      Math.min(recitedStartIndex, tokens.length)
+  );
+
   return {
     isSupported,
     status,
     errorCode,
     isListening: status === 'listening',
-    isPreparingOffline: status === 'preparing_offline',
+    isPreparing: status === 'preparing',
     isSpeechActive,
     activeEngine,
     offlineAsr,
+    recitedStartIndex,
     cursorIndex,
-    matchedCount: Math.min(cursorIndex, tokens.length),
+    matchedCount,
     totalWords: tokens.length,
     lastTranscript,
     startListening,
     stopListening,
     toggleListening,
-    downloadOfflineModel,
-    switchEngine,
     resetPageProgress,
     jumpToWordKey,
     peekNextWord,

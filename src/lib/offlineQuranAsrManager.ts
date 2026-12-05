@@ -269,6 +269,32 @@ class OfflineQuranAsrManager {
     return this.loadPromise;
   }
 
+  /**
+   * Silently pre-caches the local Quran ASR model in the background when online
+   * (skipping metered/saveData connections) so the mic seamlessly works offline
+   * without requiring any manual download UI.
+   */
+  warmCacheSilently(): void {
+    if (typeof window === 'undefined' || typeof navigator === 'undefined') return;
+    if (!navigator.onLine) return;
+    if (this.snapshot.isWorkerWarm || this.snapshot.isCachedOnDevice || this.loadPromise) {
+      return;
+    }
+    const conn = (
+      navigator as Navigator & {
+        connection?: { saveData?: boolean; effectiveType?: string };
+      }
+    ).connection;
+    if (
+      conn?.saveData ||
+      conn?.effectiveType === 'slow-2g' ||
+      conn?.effectiveType === '2g'
+    ) {
+      return;
+    }
+    void this.downloadAndWarmModel().catch(() => undefined);
+  }
+
   transcribeWindow(pcm16k: Float32Array): void {
     if (!this.worker || !this.snapshot.isWorkerWarm) return;
     // Transfer the buffer for zero-copy messaging to the worker

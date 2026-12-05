@@ -1,8 +1,9 @@
 import { env, pipeline } from '@huggingface/transformers';
 
-// Always fetch from Hugging Face Hub on first download and cache permanently in Browser Cache Storage
+// Fetch on first use and cache permanently in Browser Cache Storage (models + WASM)
 env.allowLocalModels = false;
 env.useBrowserCache = true;
+env.useWasmCache = true;
 
 const PRIMARY_QURAN_MODEL = 'Mustanad/whisper-base-ar-quran-onnx';
 const FALLBACK_ARABIC_MODEL = 'onnx-community/whisper-tiny';
@@ -17,6 +18,7 @@ let loadedModelId: string | null = null;
 let isLoading = false;
 let isTranscribing = false;
 let queuedAudio: Float32Array | null = null;
+let supportsLangOptions = true;
 
 interface ProgressItem {
   status?: string;
@@ -69,14 +71,30 @@ function emitAggregateProgress(info: ProgressItem) {
 
 async function loadPipeline(modelId: string): Promise<AsrPipelineFn> {
   fileProgressMap.clear();
-  const instance = await pipeline('automatic-speech-recognition', modelId, {
-    dtype: 'q8',
-    device: 'wasm',
-    progress_callback: (info: ProgressItem) => {
-      emitAggregateProgress(info);
-    },
-  });
-  return instance as unknown as AsrPipelineFn;
+  try {
+    const instance = await pipeline('automatic-speech-recognition', modelId, {
+      dtype: 'q8',
+      device: 'wasm',
+      progress_callback: (info: ProgressItem) => {
+        emitAggregateProgress(info);
+      },
+    });
+    return instance as unknown as AsrPipelineFn;
+  } catch {
+    // Retry with repository default dtype if q8 variant is unavailable
+    fileProgressMap.clear();
+    const fallbackInstance = await pipeline(
+      'automatic-speech-recognition',
+      modelId,
+      {
+        device: 'wasm',
+        progress_callback: (info: ProgressItem) => {
+          emitAggregateProgress(info);
+        },
+      }
+    );
+    return fallbackInstance as unknown as AsrPipelineFn;
+  }
 }
 
 async function ensureModelLoaded(preferredModelId?: string) {
@@ -105,6 +123,7 @@ async function ensureModelLoaded(preferredModelId?: string) {
     try {
       transcriber = await loadPipeline(modelId);
       loadedModelId = modelId;
+      supportsLangOptions = true;
       isLoading = false;
       self.postMessage({ type: 'ready', modelId });
       return;
@@ -119,23 +138,51 @@ async function ensureModelLoaded(preferredModelId?: string) {
     message:
       lastError instanceof Error
         ? lastError.message
-        : 'Failed to load offline Quran ASR model',
+        : 'Failed to load local Quran ASR model',
   });
+}
+
+function extractText(
+  result: { text?: string } | { text?: string }[] | undefined
+): string {
+  if (!result) return '';
+  return Array.isArray(result)
+    ? result
+        .map((r) => r.text ?? '')
+        .join(' ')
+        .trim()
+    : (result.text ?? '').trim();
 }
 
 async function runTranscription(pcm16k: Float32Array) {
   if (!transcriber) return;
   isTranscribing = true;
   try {
-    const result = await transcriber(pcm16k, {
-      language: 'arabic',
-      task: 'transcribe',
-      chunk_length_s: 15,
-      return_timestamps: false,
-    });
-    const text = Array.isArray(result)
-      ? result.map((r) => r.text ?? '').join(' ').trim()
-      : (result?.text ?? '').trim();
+    let result: { text?: string } | { text?: string }[];
+    if (supportsLangOptions) {
+      try {
+        result = await transcriber(pcm16k, {
+          language: 'arabic',
+          task: 'transcribe',
+          chunk_length_s: 15,
+          return_timestamps: false,
+        });
+      } catch {
+        // Fine-tuned monolingual Arabic models may reject multilingual language/task flags
+        supportsLangOptions = false;
+        result = await transcriber(pcm16k, {
+          chunk_length_s: 15,
+          return_timestamps: false,
+        });
+      }
+    } else {
+      result = await transcriber(pcm16k, {
+        chunk_length_s: 15,
+        return_timestamps: false,
+      });
+    }
+
+    const text = extractText(result);
     if (text) {
       self.postMessage({ type: 'transcript', text });
     }

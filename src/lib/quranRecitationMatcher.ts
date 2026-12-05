@@ -39,8 +39,8 @@ function toPhoneticKey(cleaned: string): string {
 
 /**
  * Normalizes Arabic text (Uthmani Mushaf or ASR Imla'i) into four complementary forms
- * so Uthmani spelling differences (الصلوٰة / الصلاة, مَٰلِكِ / مالك, ٱلْعَٰلَمِينَ / العالمين)
- * and minor phonetic variations match reliably against both online & offline Whisper ASR.
+ * so Uthmani spelling differences (الصلوٰة / الصلاة, مَٰلِكِ / مالك, ٱلْعَٰلَمِينَ / العالمين,
+ * ٱلَّيْلِ / الليل) and minor phonetic variations match reliably across online & offline ASR.
  */
 export function normalizeArabicVariants(raw: string): {
   normalized: string;
@@ -76,12 +76,13 @@ export function normalizeArabicVariants(raw: string): {
   const normalized = cleanLetters(raw);
   const expanded = cleanLetters(uthmaniExpanded);
 
-  // Consonant skeleton: keep leading alif (for ال prefix), remove internal/trailing alif
+  // Consonant skeleton: keep leading alif (for ال prefix), strip internal/trailing alif
+  // and collapse consecutive duplicate letters (e.g. Uthmani اليل vs Imla'i الليل).
   const toSkeleton = (s: string): string => {
     if (s.length <= 2) return s;
     const head = s[0];
     const body = s.slice(1).replace(/ا/g, '');
-    return head + body;
+    return (head + body).replace(/(.)\1+/g, '$1');
   };
 
   const skeleton = toSkeleton(normalized);
@@ -99,14 +100,23 @@ export function normalizeArabicVariants(raw: string): {
  * Common spoken letter-name forms for Al-Muqatta'at (الم، يس، طه، حم، ق، ن، ص، الر...)
  */
 const MUQATTAAT_ALIASES: Record<string, string[]> = {
-  الم: ['الف لام ميم', 'الم'],
-  المص: ['الف لام ميم صاد', 'المص'],
-  الر: ['الف لام را', 'الف لام راء', 'الر'],
+  الم: [
+    'الف لام ميم',
+    'الف لاميم',
+    'الفلاميم',
+    'الاميم',
+    'الف لا ميم',
+    'ا ل م',
+    'الم',
+    'اليم',
+  ],
+  المص: ['الف لام ميم صاد', 'الف لاميم صاد', 'الف لام ميم ص', 'المص'],
+  الر: ['الف لام را', 'الف لام راء', 'الف لام ر', 'الر'],
   المر: ['الف لام ميم را', 'الف لام ميم راء', 'المر'],
-  كهيعص: ['كاف ها يا عين صاد', 'كهيعص'],
-  طه: ['طا ها', 'طاها', 'طه'],
-  طسم: ['طا سين ميم', 'طسم'],
-  طس: ['طا سين', 'طس'],
+  كهيعص: ['كاف ها يا عين صاد', 'كاف هاء ياء عين صاد', 'كهيعص'],
+  طه: ['طا ها', 'طاها', 'طا هاء', 'طه'],
+  طسم: ['طا سين ميم', 'طاسين ميم', 'طسم'],
+  طس: ['طا سين', 'طاسين', 'طس'],
   يس: ['يا سين', 'ياسين', 'يس'],
   ص: ['صاد', 'ص'],
   حم: ['حا ميم', 'حاميم', 'حم'],
@@ -170,7 +180,7 @@ export function tokenizeSpokenArabic(transcript: string): string[] {
 /**
  * Computes normalized Levenshtein similarity in [0, 1].
  */
-function levenshteinSimilarity(a: string, b: string): number {
+export function levenshteinSimilarity(a: string, b: string): number {
   if (!a || !b) return 0;
   if (a === b) return 1;
   const m = a.length;
@@ -204,6 +214,41 @@ function levenshteinSimilarity(a: string, b: string): number {
 }
 
 /**
+ * Strips overlapping suffix/prefix words between a previous rolling ASR window
+ * and a newly arrived window so already-processed words are never re-fed into
+ * the sequential matcher.
+ */
+export function extractUnseenRollingWords(
+  previousWindowWords: string[],
+  currentWindowWords: string[]
+): string[] {
+  if (currentWindowWords.length === 0) return [];
+  if (previousWindowWords.length === 0) return currentWindowWords;
+
+  const maxOverlap = Math.min(
+    previousWindowWords.length,
+    currentWindowWords.length
+  );
+
+  for (let overlap = maxOverlap; overlap >= 1; overlap--) {
+    let allMatch = true;
+    for (let k = 0; k < overlap; k++) {
+      const prevW = previousWindowWords[previousWindowWords.length - overlap + k];
+      const currW = currentWindowWords[k];
+      if (prevW !== currW && levenshteinSimilarity(prevW, currW) < 0.78) {
+        allMatch = false;
+        break;
+      }
+    }
+    if (allMatch) {
+      return currentWindowWords.slice(overlap);
+    }
+  }
+
+  return currentWindowWords;
+}
+
+/**
  * Computes similarity [0, 1] between a normalized spoken Arabic word (or merged pair)
  * and a Mushaf page token using exact, skeleton, phonetic, and prefix signals.
  */
@@ -223,7 +268,7 @@ function scoreWordMatch(
 
   const spokenVariants = normalizeArabicVariants(spokenNormalized);
 
-  // Consonant skeleton match (handles مالك/ملك, العالمين/العلمين, سماوات/سموت, الرحمان/الرحمن)
+  // Consonant skeleton match (handles مالك/ملك, العالمين/العلمين, سماوات/سموت, الليل/اليل, الرحمان/الرحمن)
   if (
     spokenVariants.skeleton.length >= 2 &&
     target.skeleton.length >= 2 &&
@@ -278,7 +323,7 @@ function scoreWordMatch(
       target.normalized.startsWith(spokenNormalized))
   ) {
     const ratio = spokenNormalized.length / Math.max(target.expanded.length, 1);
-    if (ratio >= 0.65) {
+    if (ratio >= 0.7) {
       return Math.max(bestDirect, 0.8);
     }
   }
@@ -314,164 +359,330 @@ function matchMuqattaat(
 }
 
 const BASMALAH_TOKENS = ['بسم', 'الله', 'الرحمن', 'الرحيم'];
+const TAAWUDZ_TOKENS = ['اعوذ', 'بالله', 'من', 'الشيطان', 'الرجيم'];
+
+function isTaawudzPrefix(spokenWords: string[], startIdx: number): number {
+  if (startIdx >= spokenWords.length) return 0;
+  // Detect "اعوذ بالله ..." sequence
+  if (levenshteinSimilarity(spokenWords[startIdx], 'اعوذ') < 0.75) return 0;
+  let consumed = 1;
+  let tIdx = 1;
+  while (
+    startIdx + consumed < spokenWords.length &&
+    tIdx < TAAWUDZ_TOKENS.length
+  ) {
+    if (
+      levenshteinSimilarity(
+        spokenWords[startIdx + consumed],
+        TAAWUDZ_TOKENS[tIdx]
+      ) >= 0.72
+    ) {
+      consumed += 1;
+      tIdx += 1;
+    } else {
+      break;
+    }
+  }
+  return consumed >= 2 ? consumed : 0;
+}
+
+/**
+ * Scans the entire visible page when recitation has NOT locked onto a starting word yet,
+ * allowing users to begin reciting from ANY verse on the page (e.g. the 2nd or 3rd Surah
+ * on a multi-Surah page) with high-confidence 2-word consecutive anchoring.
+ */
+function findInitialPageAnchor(
+  pageTokens: RecitationWordToken[],
+  spokenWords: string[],
+  searchFromIndex: number
+): { anchorIndex: number; spokenOffset: number } | null {
+  if (spokenWords.length < 2 || pageTokens.length < 2) return null;
+
+  const startSearch = Math.max(0, searchFromIndex);
+  let best: { anchorIndex: number; spokenOffset: number; score: number } | null =
+    null;
+
+  for (let sIdx = 0; sIdx + 1 < spokenWords.length; sIdx++) {
+    const w0 = spokenWords[sIdx];
+    const w1 = spokenWords[sIdx + 1];
+
+    // Skip Ta'awudz words when searching for a mid-page anchor
+    const taawudzLen = isTaawudzPrefix(spokenWords, sIdx);
+    if (taawudzLen > 0) {
+      sIdx += taawudzLen - 1;
+      continue;
+    }
+
+    for (let pIdx = startSearch; pIdx + 1 < pageTokens.length; pIdx++) {
+      const score0 = scoreWordMatch(w0, pageTokens[pIdx]);
+      if (score0 < 0.78) continue;
+      const score1 = scoreWordMatch(w1, pageTokens[pIdx + 1]);
+      if (score1 < 0.78) continue;
+
+      // Require combined character substance so two tiny particles don't falsely anchor
+      const combinedLen =
+        pageTokens[pIdx].normalized.length +
+        pageTokens[pIdx + 1].normalized.length;
+      if (combinedLen < 5 && (score0 < 0.92 || score1 < 0.92)) continue;
+
+      // Bonus if 3rd word also matches
+      let bonus = 0;
+      if (
+        sIdx + 2 < spokenWords.length &&
+        pIdx + 2 < pageTokens.length &&
+        scoreWordMatch(spokenWords[sIdx + 2], pageTokens[pIdx + 2]) >= 0.72
+      ) {
+        bonus = 0.25;
+      }
+
+      const totalScore = score0 + score1 + bonus;
+      if (!best || totalScore > best.score) {
+        best = { anchorIndex: pIdx, spokenOffset: sIdx, score: totalScore };
+      }
+    }
+  }
+
+  return best
+    ? { anchorIndex: best.anchorIndex, spokenOffset: best.spokenOffset }
+    : null;
+}
+
+export interface AdvanceRecitationOptions {
+  /**
+   * True when the user has not yet matched any word in the current recitation run
+   * (enables smart mid-page 2-word anchoring if they begin from a verse further down).
+   */
+  allowPageAnchor?: boolean;
+}
+
+export interface AdvanceRecitationResult {
+  nextCursor: number;
+  matchedAny: boolean;
+  /** Non-null if a mid-page anchor was discovered on the first match. */
+  anchoredStartIndex: number | null;
+  /** Number of input spoken words consumed up to the last matched token. */
+  consumedSpokenCount: number;
+}
 
 /**
  * Advances the recitation cursor forward along `pageTokens` using newly spoken Arabic words.
- * Uses strict sequential alignment + bigram confirmation on skips to maximize accuracy
- * and prevent false jumps from ambient noise or overlapping Whisper chunks.
+ * Uses strict sequential alignment + bigram confirmation on skips to prevent phantom jumps
+ * on repeated Qur'an words (e.g. الله، الرحمن، الرحيم، في، من).
  */
 export function advanceRecitationCursor(
   pageTokens: RecitationWordToken[],
   currentCursor: number,
-  spokenWords: string[]
-): {
-  nextCursor: number;
-  matchedAny: boolean;
-} {
+  spokenWords: string[],
+  options: AdvanceRecitationOptions = {}
+): AdvanceRecitationResult {
   if (
     pageTokens.length === 0 ||
     spokenWords.length === 0 ||
     currentCursor >= pageTokens.length
   ) {
-    return { nextCursor: currentCursor, matchedAny: false };
+    return {
+      nextCursor: currentCursor,
+      matchedAny: false,
+      anchoredStartIndex: null,
+      consumedSpokenCount: 0,
+    };
   }
 
   let cursor = Math.max(0, currentCursor);
   let matchedAny = false;
+  let anchoredStartIndex: number | null = null;
+  let lastMatchedSpokenEnd = 0;
   let i = 0;
 
-  while (i < spokenWords.length && cursor < pageTokens.length) {
-    const spoken = spokenWords[i];
-    const currentTarget = pageTokens[cursor];
+  const advanceLocal = (startCursor: number, startSpokenIdx: number) => {
+    let cur = startCursor;
+    let idx = startSpokenIdx;
+    let didMatch = false;
+    let lastEnd = startSpokenIdx;
 
-    // 1. Check Muqatta'at (e.g. "الف لام ميم" -> "الم")
-    const muqConsumed = matchMuqattaat(spokenWords, i, currentTarget);
-    if (muqConsumed > 0) {
-      cursor += 1;
-      i += muqConsumed;
-      matchedAny = true;
-      continue;
-    }
+    while (idx < spokenWords.length && cur < pageTokens.length) {
+      const spoken = spokenWords[idx];
+      const currentTarget = pageTokens[cur];
 
-    // 2. Direct match on immediate next expected word (highest priority)
-    const directScore = scoreWordMatch(spoken, currentTarget);
-    if (directScore >= 0.62) {
-      cursor += 1;
-      i += 1;
-      matchedAny = true;
-      continue;
-    }
-
-    // 3. Two spoken words merged into one Uthmani word (e.g., "يا" + "ايها" -> "يايها")
-    if (i + 1 < spokenWords.length) {
-      const mergedSpoken = spoken + spokenWords[i + 1];
-      if (scoreWordMatch(mergedSpoken, currentTarget) >= 0.72) {
-        cursor += 1;
-        i += 2;
-        matchedAny = true;
-        continue;
-      }
-    }
-
-    // 4. One spoken word spanning two short Uthmani words (e.g., "من ما" -> "مما", "أن لا" -> "ألا")
-    if (cursor + 1 < pageTokens.length) {
-      const mergedTarget =
-        currentTarget.expanded + pageTokens[cursor + 1].expanded;
-      if (levenshteinSimilarity(spoken, mergedTarget) >= 0.74) {
-        cursor += 2;
-        i += 1;
-        matchedAny = true;
-        continue;
-      }
-    }
-
-    // 5. Ignore Basmalah if user recites it right at the start of a Surah (other than Al-Fatihah 1:1)
-    if (
-      currentTarget.ayahNumber === 1 &&
-      currentTarget.wordPosition === 1 &&
-      currentTarget.surahId !== 1 &&
-      BASMALAH_TOKENS.some((b) => levenshteinSimilarity(spoken, b) >= 0.8)
-    ) {
-      i += 1;
-      continue;
-    }
-
-    // 6. Lookahead window (1..5 words ahead) in case ASR dropped or misheard a word.
-    //    Uses bigram confirmation for larger skips to prevent accidental leaps.
-    let jumped = false;
-    const maxLookahead = Math.min(5, pageTokens.length - 1 - cursor);
-
-    for (let offset = 1; offset <= maxLookahead; offset++) {
-      const candidate = pageTokens[cursor + offset];
-      const muqAhead = matchMuqattaat(spokenWords, i, candidate);
-      if (muqAhead > 0) {
-        cursor = cursor + offset + 1;
-        i += muqAhead;
-        matchedAny = true;
-        jumped = true;
-        break;
-      }
-
-      const candScore = scoreWordMatch(spoken, candidate);
-      const minThreshold =
-        offset === 1 ? 0.72 : offset === 2 ? 0.78 : 0.86;
-
-      if (candScore >= minThreshold) {
-        const nextMatches =
-          i + 1 < spokenWords.length &&
-          cursor + offset + 1 < pageTokens.length &&
-          scoreWordMatch(spokenWords[i + 1], pageTokens[cursor + offset + 1]) >=
-            0.66;
-
-        // Short 1-2 char words at offset >= 2 require next-word bigram confirmation
-        const isVeryShort = candidate.normalized.length <= 2;
-        if (offset >= 2 && isVeryShort) {
-          if (nextMatches) {
-            cursor = cursor + offset + 2;
-            i += 2;
-            matchedAny = true;
-            jumped = true;
-            break;
-          }
+      // 0. Skip Ta'awudz before recitation locks in (unless target itself starts with أعوذ)
+      if (
+        !didMatch &&
+        options.allowPageAnchor &&
+        scoreWordMatch(spoken, currentTarget) < 0.75
+      ) {
+        const taawudzConsumed = isTaawudzPrefix(spokenWords, idx);
+        if (taawudzConsumed > 0) {
+          idx += taawudzConsumed;
           continue;
         }
-
-        // Offset >= 3 requires either bigram confirmation OR a near-exact match on a 4+ char word
-        if (offset >= 3 && !nextMatches) {
-          if (candidate.normalized.length < 4 || candScore < 0.9) {
-            continue;
-          }
-        }
-
-        if (nextMatches) {
-          cursor = cursor + offset + 2;
-          i += 2;
-        } else {
-          cursor = cursor + offset + 1;
-          i += 1;
-        }
-        matchedAny = true;
-        jumped = true;
-        break;
       }
 
-      // Check merged 2 spoken words at offset 1..2
-      if (offset <= 2 && i + 1 < spokenWords.length) {
-        const mergedSpoken = spoken + spokenWords[i + 1];
-        if (scoreWordMatch(mergedSpoken, candidate) >= 0.8) {
-          cursor = cursor + offset + 1;
-          i += 2;
-          matchedAny = true;
+      // 1. Check Muqatta'at (e.g. "الف لام ميم" -> "الم")
+      const muqConsumed = matchMuqattaat(spokenWords, idx, currentTarget);
+      if (muqConsumed > 0) {
+        cur += 1;
+        idx += muqConsumed;
+        didMatch = true;
+        lastEnd = idx;
+        continue;
+      }
+
+      // 2. Direct match on immediate next expected word (highest priority)
+      const directScore = scoreWordMatch(spoken, currentTarget);
+      if (directScore >= 0.64) {
+        cur += 1;
+        idx += 1;
+        didMatch = true;
+        lastEnd = idx;
+        continue;
+      }
+
+      // 3. Two spoken words merged into one Uthmani word (e.g., "يا" + "ايها" -> "يايها")
+      if (idx + 1 < spokenWords.length) {
+        const mergedSpoken = spoken + spokenWords[idx + 1];
+        if (scoreWordMatch(mergedSpoken, currentTarget) >= 0.74) {
+          cur += 1;
+          idx += 2;
+          didMatch = true;
+          lastEnd = idx;
+          continue;
+        }
+      }
+
+      // 4. One spoken word spanning two short Uthmani words (e.g., "من ما" -> "مما", "أن لا" -> "ألا")
+      if (cur + 1 < pageTokens.length) {
+        const mergedTarget =
+          currentTarget.expanded + pageTokens[cur + 1].expanded;
+        if (levenshteinSimilarity(spoken, mergedTarget) >= 0.76) {
+          cur += 2;
+          idx += 1;
+          didMatch = true;
+          lastEnd = idx;
+          continue;
+        }
+      }
+
+      // 5. Ignore Basmalah if user recites it right at the start of a Surah (other than Al-Fatihah 1:1)
+      if (
+        currentTarget.ayahNumber === 1 &&
+        currentTarget.wordPosition === 1 &&
+        currentTarget.surahId !== 1 &&
+        BASMALAH_TOKENS.some((b) => levenshteinSimilarity(spoken, b) >= 0.8)
+      ) {
+        idx += 1;
+        continue;
+      }
+
+      // 6. Strict lookahead window (1..4 words ahead) in case ASR dropped or misheard a word.
+      //    Requires bigram confirmation for skips >= 2 and for short words at offset 1
+      //    so repeated words like الله / لله / الرحمن never trigger phantom leaps.
+      let jumped = false;
+      const maxLookahead = Math.min(4, pageTokens.length - 1 - cur);
+
+      for (let offset = 1; offset <= maxLookahead; offset++) {
+        const candidate = pageTokens[cur + offset];
+
+        const muqAhead = matchMuqattaat(spokenWords, idx, candidate);
+        if (muqAhead > 0) {
+          cur = cur + offset + 1;
+          idx += muqAhead;
+          didMatch = true;
+          lastEnd = idx;
           jumped = true;
           break;
         }
+
+        const candScore = scoreWordMatch(spoken, candidate);
+        const minThreshold = offset === 1 ? 0.78 : 0.82;
+
+        if (candScore >= minThreshold) {
+          const nextMatches =
+            idx + 1 < spokenWords.length &&
+            cur + offset + 1 < pageTokens.length &&
+            scoreWordMatch(spokenWords[idx + 1], pageTokens[cur + offset + 1]) >=
+              0.68;
+
+          const isShortWord = candidate.normalized.length <= 3;
+
+          if (offset === 1) {
+            // Short word at offset 1 needs either bigram confirmation or near-exact match (avoid الله -> لله false skip)
+            if (isShortWord && !nextMatches && candScore < 0.94) {
+              continue;
+            }
+          } else if (offset === 2) {
+            // Offset 2 needs bigram confirmation OR a distinctive long word (>= 5 chars, >= 0.90)
+            if (
+              !nextMatches &&
+              (candidate.normalized.length < 5 || candScore < 0.9)
+            ) {
+              continue;
+            }
+          } else {
+            // Offset 3..4 strictly requires 2-word bigram confirmation
+            if (!nextMatches) {
+              continue;
+            }
+          }
+
+          if (nextMatches) {
+            cur = cur + offset + 2;
+            idx += 2;
+          } else {
+            cur = cur + offset + 1;
+            idx += 1;
+          }
+          didMatch = true;
+          lastEnd = idx;
+          jumped = true;
+          break;
+        }
+
+        // Check merged 2 spoken words at offset 1
+        if (offset === 1 && idx + 1 < spokenWords.length) {
+          const mergedSpoken = spoken + spokenWords[idx + 1];
+          if (scoreWordMatch(mergedSpoken, candidate) >= 0.82) {
+            cur = cur + offset + 1;
+            idx += 2;
+            didMatch = true;
+            lastEnd = idx;
+            jumped = true;
+            break;
+          }
+        }
+      }
+
+      if (!jumped) {
+        idx += 1;
       }
     }
 
-    if (!jumped) {
-      i += 1;
+    return { cur, didMatch, lastEnd };
+  };
+
+  // First try normal local alignment from currentCursor
+  const local = advanceLocal(cursor, i);
+  if (local.didMatch) {
+    cursor = local.cur;
+    matchedAny = true;
+    lastMatchedSpokenEnd = local.lastEnd;
+  } else if (options.allowPageAnchor) {
+    // User may have started reciting from a verse further down the visible page
+    const anchor = findInitialPageAnchor(pageTokens, spokenWords, cursor);
+    if (anchor) {
+      const anchored = advanceLocal(anchor.anchorIndex, anchor.spokenOffset);
+      if (anchored.didMatch) {
+        anchoredStartIndex = anchor.anchorIndex;
+        cursor = anchored.cur;
+        matchedAny = true;
+        lastMatchedSpokenEnd = anchored.lastEnd;
+      }
     }
   }
 
-  return { nextCursor: cursor, matchedAny };
+  return {
+    nextCursor: cursor,
+    matchedAny,
+    anchoredStartIndex,
+    consumedSpokenCount: lastMatchedSpokenEnd,
+  };
 }

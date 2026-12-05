@@ -805,12 +805,27 @@
   will-change: transform, width;
 }
 
-.lg-sliding-pill::before {
+.lg-sliding-pill::before,
+.lg-sliding-pill-motion::before {
   content: '';
   position: absolute;
   inset: 1px 2px 48% 2px;
   border-radius: inherit;
   pointer-events: none;
+}
+
+/* Motion-driven sliding pill (no CSS transform/width transition so spring physics run uninterrupted) */
+.lg-sliding-pill-motion {
+  position: absolute;
+  pointer-events: none;
+  overflow: hidden;
+  -webkit-backdrop-filter: blur(12px) saturate(155%);
+  backdrop-filter: blur(12px) saturate(155%);
+  transition:
+    background 240ms ease,
+    border-color 240ms ease,
+    box-shadow 240ms ease;
+  will-change: transform;
 }
 
 .lg-sliding-pill--day {
@@ -1505,25 +1520,47 @@
 }
 
 .mushaf-recited-word--day {
-  color: #15803D;
+  color: #EA580C !important;
+  -webkit-text-fill-color: #EA580C !important;
   background-color: transparent;
   border-radius: 0;
   box-shadow: none;
   text-shadow:
-    0 0 6px rgba(16, 185, 129, 0.5),
-    0 0 16px rgba(52, 211, 153, 0.36);
-  transition: color 200ms ease, text-shadow 240ms ease;
+    0 0 6px rgba(234, 88, 12, 0.24),
+    0 0 12px rgba(249, 115, 22, 0.14);
+  transition: color 180ms ease, text-shadow 220ms ease;
 }
 
 .mushaf-recited-word--night {
-  color: #86EFAC;
+  color: #FB923C !important;
+  -webkit-text-fill-color: #FB923C !important;
   background-color: transparent;
   border-radius: 0;
   box-shadow: none;
   text-shadow:
-    0 0 8px rgba(74, 222, 128, 0.6),
-    0 0 18px rgba(52, 211, 153, 0.4);
-  transition: color 200ms ease, text-shadow 240ms ease;
+    0 0 8px rgba(251, 146, 60, 0.42),
+    0 0 18px rgba(249, 115, 22, 0.24);
+  transition: color 180ms ease, text-shadow 220ms ease;
+}
+
+.mushaf-recited-end--day {
+  color: #EA580C !important;
+  -webkit-text-fill-color: #EA580C !important;
+  background-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow:
+    0 0 6px rgba(234, 88, 12, 0.24);
+}
+
+.mushaf-recited-end--night {
+  color: #FB923C !important;
+  -webkit-text-fill-color: #FB923C !important;
+  background-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow:
+    0 0 8px rgba(251, 146, 60, 0.42);
 }
 
 .mushaf-next-word--day {

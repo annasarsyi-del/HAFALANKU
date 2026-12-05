@@ -459,6 +459,7 @@ interface AyahEndMarkerProps {
   useFallbackFont: boolean;
   isNightMode?: boolean;
   isActive: boolean;
+  isRecitedByMic?: boolean;
   isFluent: boolean;
   isMemorized: boolean;
   isMutasyabihat?: boolean;
@@ -470,30 +471,35 @@ const AyahEndMarker: React.FC<AyahEndMarkerProps> = React.memo(
     useFallbackFont,
     isNightMode = false,
     isActive,
+    isRecitedByMic = false,
     isFluent,
     isMemorized,
     isMutasyabihat = false,
   }) => {
     // Pure crisp ink color on the native QCF V2 ayah medallion — non-interactive per specification
     const endColorClass = isNightMode
-      ? isActive
-        ? 'mushaf-ayah-glow-end--night'
-        : isMutasyabihat
-          ? 'mushaf-mutasyabihat-end--night'
-          : isFluent
-            ? 'text-[#E3BE72]'
-            : isMemorized
-              ? 'text-[#E4A9B2]'
-              : 'text-[#D0B47E]'
-      : isActive
-        ? 'mushaf-ayah-glow-end--day'
-        : isMutasyabihat
-          ? 'mushaf-mutasyabihat-end--day'
-          : isFluent
-            ? 'text-[#9C7A3C]'
-            : isMemorized
-              ? 'text-[#4A1D24]'
-              : 'text-[#7C6335]';
+      ? isRecitedByMic
+        ? 'mushaf-recited-end--night'
+        : isActive
+          ? 'mushaf-ayah-glow-end--night'
+          : isMutasyabihat
+            ? 'mushaf-mutasyabihat-end--night'
+            : isFluent
+              ? 'text-[#E3BE72]'
+              : isMemorized
+                ? 'text-[#E4A9B2]'
+                : 'text-[#D0B47E]'
+      : isRecitedByMic
+        ? 'mushaf-recited-end--day'
+        : isActive
+          ? 'mushaf-ayah-glow-end--day'
+          : isMutasyabihat
+            ? 'mushaf-mutasyabihat-end--day'
+            : isFluent
+              ? 'text-[#9C7A3C]'
+              : isMemorized
+                ? 'text-[#4A1D24]'
+                : 'text-[#7C6335]';
 
     return (
       <span
@@ -828,12 +834,6 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
     [pageFontFamily, fontScale, useFallbackFont]
   );
 
-  const activeMicAyahKey = useMemo(() => {
-    if (!isMicFollowActive || !nextExpectedWordKey) return null;
-    const parts = nextExpectedWordKey.split(':');
-    return parts.length >= 2 ? `${parts[0]}:${parts[1]}` : null;
-  }, [isMicFollowActive, nextExpectedWordKey]);
-
   return (
     <div className="mushaf-line-row">
       <div
@@ -864,11 +864,9 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
           const isExactWordSelected =
             activeWordKey !== null && wordTokenKey === activeWordKey;
           const isCurrentAyahGlowing =
-            (activeAyahKey !== null && wordKey === activeAyahKey) ||
-            (activeMicAyahKey !== null && wordKey === activeMicAyahKey);
+            activeAyahKey !== null && wordKey === activeAyahKey;
           const isEndActive =
-            (activeAyahKey !== null && endKey === activeAyahKey) ||
-            (activeMicAyahKey !== null && endKey === activeMicAyahKey);
+            activeAyahKey !== null && endKey === activeAyahKey;
           const isEndFluent = endKey
             ? (fluentAyahSet?.has(endKey) ?? false)
             : false;
@@ -913,12 +911,22 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
           const isPeekRevealed =
             testMode !== 'normal' && isAyahRevealed && group.word !== undefined;
 
+          const isEndRecitedByMic =
+            isMicFollowActive &&
+            group.endMarker !== undefined &&
+            (isRecitedByMic ||
+              (recitedWordKeys?.has(
+                `${group.endMarker.surahId}:${group.endMarker.ayahNumber}:${group.endMarker.verseWordCount}`
+              ) ??
+                false));
+
           const markerEl = group.endMarker ? (
             <AyahEndMarker
               endMarker={group.endMarker}
               useFallbackFont={useFallbackFont}
               isNightMode={isNightMode}
               isActive={isEndActive}
+              isRecitedByMic={isEndRecitedByMic}
               isFluent={isEndFluent}
               isMemorized={isEndMemorized}
               isMutasyabihat={isEndMutasyabihat}
@@ -954,23 +962,24 @@ const MushafTextLine: React.FC<MushafTextLineProps> = ({
                     }
                   : undefined;
 
-          // Zero horizontal padding (no px-0.5) so highlighting never shifts line width or ayah position
+          // Zero horizontal padding (no px-0.5) so highlighting never shifts line width or ayah position.
+          // When Mic is active, unread words stay normal black/ivory ink; only recited words turn persistent orange.
           const wordVisualClass = isWordHiddenByTest
             ? isNextMicWord
-              ? 'blur-[5.5px] opacity-50 underline decoration-[#10B981] decoration-2 underline-offset-4 cursor-pointer select-none'
+              ? 'blur-[5.5px] opacity-50 underline decoration-[#F97316] decoration-2 underline-offset-4 cursor-pointer select-none'
               : 'blur-[5.5px] opacity-35 hover:opacity-55 cursor-pointer select-none'
-            : isNextMicWord || isExactWordSelected
+            : isRecitedByMic
               ? isNightMode
-                ? `mushaf-next-word--night${isMicFollowActive ? ' cursor-pointer' : ''}`
-                : `mushaf-next-word--day${isMicFollowActive ? ' cursor-pointer' : ''}`
-              : isRecitedByMic
+                ? 'mushaf-recited-word--night cursor-pointer'
+                : 'mushaf-recited-word--day cursor-pointer'
+              : isExactWordSelected
                 ? isNightMode
-                  ? 'mushaf-recited-word--night cursor-pointer'
-                  : 'mushaf-recited-word--day cursor-pointer'
+                  ? 'mushaf-next-word--night'
+                  : 'mushaf-next-word--day'
                 : isCurrentAyahGlowing
                   ? isNightMode
-                    ? `mushaf-ayah-glow-word--night${isMicFollowActive ? ' cursor-pointer' : ''}`
-                    : `mushaf-ayah-glow-word--day${isMicFollowActive ? ' cursor-pointer' : ''}`
+                    ? 'mushaf-ayah-glow-word--night'
+                    : 'mushaf-ayah-glow-word--day'
                   : isMutasyabihatWord && testMode === 'normal'
                     ? isNightMode
                       ? 'mushaf-mutasyabihat-word--night cursor-pointer'
@@ -1046,10 +1055,16 @@ interface MushafBasmalahLineProps {
   useBasmalahFallback: boolean;
   fontVersion: number;
   isNightMode?: boolean;
+  isRecitedByMic?: boolean;
 }
 
 const MushafBasmalahLine: React.FC<MushafBasmalahLineProps> = React.memo(
-  ({ useBasmalahFallback, fontVersion, isNightMode = false }) => {
+  ({
+    useBasmalahFallback,
+    fontVersion,
+    isNightMode = false,
+    isRecitedByMic = false,
+  }) => {
     const rowRef = useRef<HTMLDivElement | null>(null);
     const [fontScale, setFontScale] = useState(1);
     const basmalahFontFamily = getQcfFontFamily(1);
@@ -1154,14 +1169,28 @@ const MushafBasmalahLine: React.FC<MushafBasmalahLineProps> = React.memo(
           style={basmalahStyle}
         >
           {useBasmalahFallback ? (
-            <span className="mushaf-qcf-word inline-block shrink-0">
+            <span
+              className={`mushaf-qcf-word inline-block shrink-0 ${
+                isRecitedByMic
+                  ? isNightMode
+                    ? 'mushaf-recited-word--night'
+                    : 'mushaf-recited-word--day'
+                  : ''
+              }`}
+            >
               {BASMALAH_TEXT}
             </span>
           ) : (
             basmalahWords.map((glyph, idx) => (
               <span
                 key={`basmalah-w-${idx}`}
-                className="mushaf-qcf-word inline-block shrink-0"
+                className={`mushaf-qcf-word inline-block shrink-0 ${
+                  isRecitedByMic
+                    ? isNightMode
+                      ? 'mushaf-recited-word--night'
+                      : 'mushaf-recited-word--day'
+                    : ''
+                }`}
               >
                 {glyph}
               </span>
@@ -1490,6 +1519,10 @@ const MushafPageColumn: React.FC<MushafPageColumnProps> = React.memo(
                           useBasmalahFallback={useBasmalahFallback}
                           fontVersion={loaded.fontReadyVersion}
                           isNightMode={isNightMode}
+                          isRecitedByMic={
+                            isMicFollowActive &&
+                            (recitedWordKeys?.has(`${slot.surahId}:1:1`) ?? false)
+                          }
                         />
                       );
                     }
@@ -2476,35 +2509,49 @@ export const LiquidGlassMushafReader: React.FC<
     onWillStartListening: handleMicWillStartListening,
   });
 
+  const isMicActivelyRunning =
+    isRecitationSessionActive &&
+    (recitationMic.isListening ||
+      recitationMic.isPreparing ||
+      recitationMic.cursorIndex > recitationMic.recitedStartIndex);
+
   const recitedWordKeys = useMemo(() => {
-    if (!isRecitationSessionActive || recitationMic.cursorIndex <= 0) {
+    if (
+      !isMicActivelyRunning ||
+      recitationMic.cursorIndex <= recitationMic.recitedStartIndex
+    ) {
       return undefined;
     }
     const set = new Set<string>();
+    const start = Math.max(
+      0,
+      Math.min(recitationMic.recitedStartIndex, visibleRecitationTokens.length)
+    );
     const limit = Math.min(
       recitationMic.cursorIndex,
       visibleRecitationTokens.length
     );
-    for (let i = 0; i < limit; i++) {
+    for (let i = start; i < limit; i++) {
       set.add(visibleRecitationTokens[i].key);
     }
     return set;
   }, [
-    isRecitationSessionActive,
+    isMicActivelyRunning,
+    recitationMic.recitedStartIndex,
     recitationMic.cursorIndex,
     visibleRecitationTokens,
   ]);
 
   const nextExpectedWordKey = useMemo(() => {
-    if (!isRecitationSessionActive) return null;
+    if (!isMicActivelyRunning) return null;
     return visibleRecitationTokens[recitationMic.cursorIndex]?.key ?? null;
   }, [
-    isRecitationSessionActive,
+    isMicActivelyRunning,
     recitationMic.cursorIndex,
     visibleRecitationTokens,
   ]);
 
-  // Toolbar Mic icon: starts session + opens panel when off; stops session + mic when already active
+  // Toolbar Mic icon: starts session + opens panel when off; stops mic + clears all orange words back to black when active
   const handleToggleMicFollowBar = useCallback(() => {
     setIsPageJumpPopoverOpen(false);
     setIsTestModePopoverOpen(false);
@@ -2523,7 +2570,18 @@ export const LiquidGlassMushafReader: React.FC<
     }
   }, [isRecitationSessionActive, recitationMic]);
 
-  // Panel X button strictly hides the floating panel WITHOUT stopping the microphone or clearing green glow
+  // Floating bar round Mic button: turning OFF stops mic and resets all verses back to normal ink
+  const handleToggleMicInBar = useCallback(() => {
+    if (recitationMic.isListening || recitationMic.isPreparing) {
+      recitationMic.stopListening();
+    } else {
+      murottalAudioEngine.closePlayer();
+      setIsRecitationSessionActive(true);
+      recitationMic.startListening();
+    }
+  }, [recitationMic]);
+
+  // Panel X button hides the floating panel WITHOUT stopping the microphone or clearing orange progress
   const handleMinimizeMicPanel = useCallback(() => {
     setIsMicPanelOpen(false);
   }, []);
@@ -3277,9 +3335,9 @@ export const LiquidGlassMushafReader: React.FC<
             revealedAyahs={revealedAyahs}
             memorizedAyahSet={rightMemorizedSet}
             fluentAyahSet={rightFluentSet}
-            isMicFollowActive={isRecitationSessionActive}
+            isMicFollowActive={isMicActivelyRunning}
             isMicHideWords={
-              isRecitationSessionActive && isMicHideRecitationMode
+              isMicActivelyRunning && isMicHideRecitationMode
             }
             recitedWordKeys={recitedWordKeys}
             nextExpectedWordKey={nextExpectedWordKey}
@@ -3313,9 +3371,9 @@ export const LiquidGlassMushafReader: React.FC<
             revealedAyahs={revealedAyahs}
             memorizedAyahSet={leftMemorizedSet}
             fluentAyahSet={leftFluentSet}
-            isMicFollowActive={isRecitationSessionActive}
+            isMicFollowActive={isMicActivelyRunning}
             isMicHideWords={
-              isRecitationSessionActive && isMicHideRecitationMode
+              isMicActivelyRunning && isMicHideRecitationMode
             }
             recitedWordKeys={recitedWordKeys}
             nextExpectedWordKey={nextExpectedWordKey}
@@ -3349,8 +3407,8 @@ export const LiquidGlassMushafReader: React.FC<
           revealedAyahs={revealedAyahs}
           getMemorizedSetForPage={getMemorizedSetForPage}
           getFluentSetForPage={getFluentSetForPage}
-          isMicFollowActive={isRecitationSessionActive}
-          isMicHideWords={isRecitationSessionActive && isMicHideRecitationMode}
+          isMicFollowActive={isMicActivelyRunning}
+          isMicHideWords={isMicActivelyRunning && isMicHideRecitationMode}
           recitedWordKeys={recitedWordKeys}
           nextExpectedWordKey={nextExpectedWordKey}
           onMicTapWord={handleMicTapWord}
@@ -3381,7 +3439,7 @@ export const LiquidGlassMushafReader: React.FC<
       isNightMode,
       isOnline,
       isPhoneLandscape,
-      isRecitationSessionActive,
+      isMicActivelyRunning,
       isSpreadMode,
       isTabletLandscape,
       leftFluentSet,
@@ -3914,21 +3972,16 @@ export const LiquidGlassMushafReader: React.FC<
         isOpen={isMicPanelOpen}
         isChromeVisible={isChromeVisible}
         isNightMode={isNightMode}
-        isOnline={isOnline}
         status={recitationMic.status}
         errorCode={recitationMic.errorCode}
         isListening={recitationMic.isListening}
-        isPreparingOffline={recitationMic.isPreparingOffline}
+        isPreparing={recitationMic.isPreparing}
         isSpeechActive={recitationMic.isSpeechActive}
-        activeEngine={recitationMic.activeEngine}
-        offlineAsr={recitationMic.offlineAsr}
         matchedCount={recitationMic.matchedCount}
         totalWords={recitationMic.totalWords}
         lastTranscript={recitationMic.lastTranscript}
         isHideRecitationMode={isMicHideRecitationMode}
-        onToggleListening={recitationMic.toggleListening}
-        onDownloadOfflineModel={() => void recitationMic.downloadOfflineModel()}
-        onSwitchEngine={recitationMic.switchEngine}
+        onToggleListening={handleToggleMicInBar}
         onToggleHideRecitationMode={() =>
           setIsMicHideRecitationMode((prev) => !prev)
         }
@@ -4263,7 +4316,7 @@ export const LiquidGlassMushafReader: React.FC<
                 )}
               </button>
 
-              {/* 4B. Follow Recitation with Microphone (Ikuti Bacaan — Emerald Liquid Glass) */}
+              {/* 4B. Follow Recitation with Microphone (Ikuti Bacaan) */}
               <button
                 type="button"
                 tabIndex={isChromeVisible ? 0 : -1}
@@ -4282,11 +4335,15 @@ export const LiquidGlassMushafReader: React.FC<
                     ? micStrings.toolbarStopAria
                     : micStrings.toolbarTitle
                 }
-                className={`lg-ctrl relative flex flex-1 h-10 items-center justify-center rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                className={`lg-ctrl relative flex flex-1 h-10 items-center justify-center rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${
+                  isNightMode
+                    ? 'focus-visible:ring-[#D4B475]'
+                    : 'focus-visible:ring-[#4A1D24]'
+                } ${
                   isRecitationSessionActive || recitationMic.isListening
                     ? isNightMode
-                      ? 'lg-ctrl--active-olive-night'
-                      : 'lg-ctrl--active-olive-day'
+                      ? 'lg-ctrl--active-gold-night'
+                      : 'lg-ctrl--active-gold-day'
                     : isNightMode
                       ? 'lg-ctrl--idle-night'
                       : 'lg-ctrl--idle-day'
@@ -4298,11 +4355,18 @@ export const LiquidGlassMushafReader: React.FC<
                   }`}
                   strokeWidth={isRecitationSessionActive ? 2.4 : 2}
                 />
-                {(recitationMic.isListening ||
-                  recitationMic.isPreparingOffline) && (
+                {(recitationMic.isListening || recitationMic.isPreparing) && (
                   <span className="absolute top-1.5 right-2 flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[#22C55E]" />
+                    <span
+                      className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
+                        isNightMode ? 'bg-[#E5C158]' : 'bg-[#8B2635]'
+                      }`}
+                    />
+                    <span
+                      className={`relative inline-flex rounded-full h-2 w-2 ${
+                        isNightMode ? 'bg-[#D4B475]' : 'bg-[#4A0E17]'
+                      }`}
+                    />
                   </span>
                 )}
               </button>

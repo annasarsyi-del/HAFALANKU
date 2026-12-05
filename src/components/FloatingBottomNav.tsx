@@ -1,5 +1,6 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { startTransition, useEffect, useState } from 'react';
 import { BookHeart, BookOpen, ListChecks, PieChart } from 'lucide-react';
+import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { useLanguage } from '../i18n/LanguageContext';
 
 export type BottomNavTab = 'progress' | 'doa' | 'checklist' | 'mushaf';
@@ -23,14 +24,16 @@ export const FloatingBottomNav: React.FC<FloatingBottomNavProps> = ({
   hidden = false,
   isOverlayVisible = true,
 }) => {
-  const { language, t } = useLanguage();
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const btnRefs = useRef<Record<BottomNavTab, HTMLButtonElement | null>>({
-    progress: null,
-    doa: null,
-    checklist: null,
-    mushaf: null,
-  });
+  const { t } = useLanguage();
+  const prefersReducedMotion = useReducedMotion();
+
+  // Optimistic active tab so the sliding pill glides immediately on tap
+  // without waiting for heavier tab content (e.g. Mushaf/Checklist) to mount.
+  const [visualTab, setVisualTab] = useState<BottomNavTab>(activeTab);
+
+  useEffect(() => {
+    setVisualTab(activeTab);
+  }, [activeTab]);
 
   // Sync smoothly with Mushaf Night Mode when viewing the Mushaf tab
   const [mushafNightMode, setMushafNightMode] = useState<boolean>(() => {
@@ -57,52 +60,9 @@ export const FloatingBottomNav: React.FC<FloatingBottomNavProps> = ({
     };
   }, []);
 
-  const isDarkGlass = activeTab === 'mushaf' && mushafNightMode;
-
-  // Measure active button geometry so the Liquid Glass pill glides seamlessly in both LTR and Arabic RTL
-  const [pillStyle, setPillStyle] = useState<{
-    left: number;
-    width: number;
-    ready: boolean;
-  }>({ left: 0, width: 0, ready: false });
-
-  useLayoutEffect(() => {
-    if (hidden) return;
-    const measure = () => {
-      const trackEl = trackRef.current;
-      const activeEl = btnRefs.current[activeTab];
-      if (!trackEl || !activeEl) return;
-      const left = activeEl.offsetLeft;
-      const width = activeEl.offsetWidth;
-      if (width <= 0) return;
-      setPillStyle((prev) =>
-        prev.ready &&
-        Math.abs(prev.left - left) < 0.5 &&
-        Math.abs(prev.width - width) < 0.5
-          ? prev
-          : { left, width, ready: true }
-      );
-    };
-
-    measure();
-    const rafId = window.requestAnimationFrame(measure);
-    const ro =
-      typeof ResizeObserver !== 'undefined' && trackRef.current
-        ? new ResizeObserver(measure)
-        : null;
-    if (ro && trackRef.current) {
-      ro.observe(trackRef.current);
-    }
-    window.addEventListener('resize', measure);
-
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      ro?.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, [activeTab, hidden, language]);
-
   if (hidden) return null;
+
+  const isDarkGlass = visualTab === 'mushaf' && mushafNightMode;
 
   const tabs: {
     id: BottomNavTab;
@@ -136,6 +96,15 @@ export const FloatingBottomNav: React.FC<FloatingBottomNavProps> = ({
     },
   ];
 
+  const pillTransition = prefersReducedMotion
+    ? { duration: 0.14, ease: 'easeOut' as const }
+    : {
+        type: 'spring' as const,
+        stiffness: 360,
+        damping: 28,
+        mass: 0.85,
+      };
+
   return (
     <nav
       aria-label={t.nav.ariaLabel}
@@ -149,66 +118,88 @@ export const FloatingBottomNav: React.FC<FloatingBottomNavProps> = ({
           : 'opacity-0 translate-y-4 pointer-events-none'
       }`}
     >
-      <div
-        ref={trackRef}
-        className={`relative overflow-hidden grid grid-cols-4 gap-1 p-1 rounded-full border transition-colors duration-250 ${
-          isDarkGlass ? 'lg-bar-night' : 'lg-bar-day'
-        }`}
-      >
-        {/* Smoothly Gliding iOS Liquid Glass Active Capsule */}
-        <span
-          aria-hidden="true"
-          className={`lg-sliding-pill top-1 bottom-1 left-0 rounded-full ${
-            isDarkGlass ? 'lg-sliding-pill--night' : 'lg-sliding-pill--day'
+      <LayoutGroup id="floating-bottom-nav">
+        <div
+          className={`relative overflow-hidden grid grid-cols-4 gap-1 p-1 rounded-full border transition-colors duration-250 ${
+            isDarkGlass ? 'lg-bar-night' : 'lg-bar-day'
           }`}
-          style={{
-            width: `${pillStyle.width}px`,
-            transform: `translate3d(${pillStyle.left}px, 0, 0)`,
-            opacity: pillStyle.ready ? 1 : 0,
-          }}
-        />
-
-        {tabs.map(({ id, label, Icon, onClick }) => {
-          const isActive = activeTab === id;
-          return (
-            <button
-              key={id}
-              ref={(el) => {
-                btnRefs.current[id] = el;
-              }}
-              type="button"
-              tabIndex={isOverlayVisible ? 0 : -1}
-              onClick={(e) => {
-                e.stopPropagation();
-                onClick();
-              }}
-              aria-pressed={isActive}
-              className={`relative z-10 flex min-h-[42px] min-w-0 items-center justify-center gap-1 sm:gap-1.5 rounded-full py-1.5 px-1.5 sm:px-2.5 text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition-[color,transform,background-color] duration-200 ease-out active:scale-[0.955] cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${
-                isDarkGlass
-                  ? 'focus-visible:ring-[#D4B475]'
-                  : 'focus-visible:ring-[#4A1D24]'
-              } ${
-                isActive
-                  ? 'text-[#FDFBF7]'
-                  : isDarkGlass
-                    ? 'text-[#E8E1D3]/85 hover:text-[#FDFBF7] hover:bg-white/[0.06]'
-                    : 'text-[#4A1D24]/82 hover:text-[#4A1D24] hover:bg-white/45'
-              }`}
-            >
-              <Icon
-                className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 transition-colors duration-200 ${
-                  isActive
-                    ? 'text-[#FDFBF7]'
-                    : isDarkGlass
-                      ? 'text-[#D4B475]'
-                      : 'text-[#9A7B2C]'
-                }`}
-              />
-              <span className="truncate">{label}</span>
-            </button>
-          );
-        })}
-      </div>
+        >
+          {tabs.map(({ id, label, Icon, onClick }) => {
+            const isActive = visualTab === id;
+            return (
+              <div key={id} className="relative min-w-0">
+                {isActive && (
+                  <motion.span
+                    layoutId="floating-bottom-nav-sliding-pill"
+                    aria-hidden="true"
+                    transition={pillTransition}
+                    style={{ borderRadius: 9999 }}
+                    className={`lg-sliding-pill-motion inset-0 ${
+                      isDarkGlass
+                        ? 'lg-sliding-pill--night'
+                        : 'lg-sliding-pill--day'
+                    }`}
+                  />
+                )}
+                <button
+                  type="button"
+                  tabIndex={isOverlayVisible ? 0 : -1}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (id !== visualTab) {
+                      setVisualTab(id);
+                    }
+                    startTransition(() => {
+                      onClick();
+                    });
+                  }}
+                  aria-pressed={isActive}
+                  className={`relative z-10 flex w-full min-h-[42px] min-w-0 items-center justify-center gap-1 sm:gap-1.5 rounded-full py-1.5 px-1.5 sm:px-2.5 text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition-[color,transform,background-color] duration-200 ease-out active:scale-[0.955] cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${
+                    isDarkGlass
+                      ? 'focus-visible:ring-[#D4B475]'
+                      : 'focus-visible:ring-[#4A1D24]'
+                  } ${
+                    isActive
+                      ? 'text-[#FDFBF7]'
+                      : isDarkGlass
+                        ? 'text-[#E8E1D3]/85 hover:text-[#FDFBF7] hover:bg-white/[0.06]'
+                        : 'text-[#4A1D24]/82 hover:text-[#4A1D24] hover:bg-white/45'
+                  }`}
+                >
+                  <motion.span
+                    aria-hidden="true"
+                    animate={
+                      prefersReducedMotion
+                        ? undefined
+                        : isActive
+                          ? { scale: 1.08, y: -0.5 }
+                          : { scale: 1, y: 0 }
+                    }
+                    transition={{
+                      type: 'spring',
+                      stiffness: 460,
+                      damping: 26,
+                    }}
+                    className="inline-flex shrink-0 items-center justify-center"
+                  >
+                    <Icon
+                      className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 transition-colors duration-200 ${
+                        isActive
+                          ? 'text-[#FDFBF7]'
+                          : isDarkGlass
+                            ? 'text-[#D4B475]'
+                            : 'text-[#9A7B2C]'
+                      }`}
+                    />
+                  </motion.span>
+                  <span className="truncate">{label}</span>
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </LayoutGroup>
     </nav>
   );
 };
+
